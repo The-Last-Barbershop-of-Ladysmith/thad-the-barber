@@ -6,5 +6,8 @@ public enum TwilioReply
     None,
     Stop,
     Start,
+
+    /// <summary>NEWSOFF: leave the shop news and keep the booking texts, which STOP can't do.</summary>
+    NewsOff,
     Help,
 }

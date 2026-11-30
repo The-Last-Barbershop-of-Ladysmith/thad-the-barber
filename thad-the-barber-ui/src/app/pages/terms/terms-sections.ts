@@ -98,7 +98,7 @@ export const TERMS_SECTIONS: readonly LegalSection[] = [
           kind: LegalPartKind.Text,
           text: 'Expect no more than 4 messages a month. Message and data rates may apply. Reply STOP at any time '
             + 'to stop them, or HELP for help. Replying STOP stops every text from the number the shop texts from, '
-            + 'booking texts included. Your number is never shared or sold, and is not used for anything else.',
+            + 'booking texts included. To stop only the shop news and keep your booking texts, reply NEWSOFF. Your number is never shared or sold, and is not used for anything else.',
         },
       ],
     ],

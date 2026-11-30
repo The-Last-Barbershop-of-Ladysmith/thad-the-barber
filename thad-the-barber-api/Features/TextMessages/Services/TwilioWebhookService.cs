@@ -1,12 +1,13 @@
 using Microsoft.Extensions.Options;
 using ThadTheBarber.Api.Features.MarketingTexts.Services;
 using ThadTheBarber.Api.Features.TextMessages.Models;
+using ThadTheBarber.Api.Square.Services;
 using ThadTheBarber.Api.Twilio.Services;
 
 namespace ThadTheBarber.Api.Features.TextMessages.Services;
 
 /// <summary>
-/// What Twilio tells us after a text goes out. A customer's reply (STOP, START) updates the news-texts list: Twilio
+/// What Twilio tells us after a text goes out. A customer's reply (STOP, START, NEWSOFF) updates the news-texts list: Twilio
 /// itself already blocks and answers STOP and HELP for the shop's number (Advanced Opt-Out, with the help text set in its
 /// console), so this only keeps our list in step. A delivery report goes into the month's log and, when a text
 /// couldn't be delivered, into telemetry as a warning with Twilio's error code and never the phone, so an alert can see it.
@@ -14,6 +15,7 @@ namespace ThadTheBarber.Api.Features.TextMessages.Services;
 public sealed partial class TwilioWebhookService(
     TwilioSignatureValidator signatures,
     MarketingOptInService optIns,
+    ISquareService square,
     TextLog log,
     ILogger<TwilioWebhookService> logger)
 {
@@ -32,13 +34,14 @@ public sealed partial class TwilioWebhookService(
         "delivered", "undelivered", "failed",
     };
 
-    public async Task HandleIncomingAsync(string path, IReadOnlyDictionary<string, string> form, string? signature, CancellationToken cancellationToken)
+    /// <summary>Updates the list for a reply; the text to answer with when this reply gets an answer from us (STOP and HELP are answered by Twilio), else null.</summary>
+    public async Task<string?> HandleIncomingAsync(string path, IReadOnlyDictionary<string, string> form, string? signature, CancellationToken cancellationToken)
     {
         signatures.EnsureValid(path, form, signature);
         string phone = form.GetValueOrDefault("From", string.Empty);
         if (phone.Length == 0)
         {
-            return;
+            return null;
         }
 
         switch (ReadReply(form))
@@ -51,7 +54,13 @@ public sealed partial class TwilioWebhookService(
                 bool isListedAgain = await optIns.OptInAgainAsync(phone, cancellationToken);
                 LogReply(logger, isListedAgain ? "start" : "start-ignored");
                 break;
+            case TwilioReply.NewsOff:
+                await optIns.OptOutAsync(phone, cancellationToken);
+                LogReply(logger, "newsoff");
+                return NewsTextMessages.NewsOffReply((await square.GetShopDetailsAsync(cancellationToken)).Name);
         }
+
+        return null;
     }
 
     public async Task HandleStatusAsync(string path, IReadOnlyDictionary<string, string> form, string? signature, CancellationToken cancellationToken)
@@ -92,6 +101,11 @@ public sealed partial class TwilioWebhookService(
         if (StartWords.Contains(keyword))
         {
             return TwilioReply.Start;
+        }
+
+        if (keyword.Replace(" ", string.Empty, StringComparison.Ordinal).Equals("NEWSOFF", StringComparison.OrdinalIgnoreCase))
+        {
+            return TwilioReply.NewsOff;
         }
 
         return keyword.Equals("HELP", StringComparison.OrdinalIgnoreCase) ? TwilioReply.Help : TwilioReply.None;

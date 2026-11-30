@@ -81,8 +81,8 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
           text: 'If you choose it, the shop keeps your phone number, the date you agreed and where you agreed '
             + '(the booking form or the sign-up) in a private list in its Azure storage, so the shop can send you '
             + 'its news and show that you agreed. A sign-up stays pending until you reply YES to the confirmation text '
-            + 'the shop sends you. The list is never shared or sold. Reply STOP to any news text to '
-            + 'stop them, or call or text the shop to be taken off the list. Message and data rates may apply.',
+            + 'the shop sends you. The list is never shared or sold. Reply NEWSOFF to any news text to '
+            + 'stop the news only, or STOP to stop all texts from the shop, or call or text the shop to be taken off the list. Message and data rates may apply.',
         },
       ],
     ],

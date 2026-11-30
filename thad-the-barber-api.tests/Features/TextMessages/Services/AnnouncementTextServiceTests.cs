@@ -32,7 +32,7 @@ public sealed class AnnouncementTextServiceTests
         Assert.False(preview.IsScheduled);
         Assert.Null(preview.AlreadyTexted);
         Assert.Equal(
-            "O'Neil & Søn Barbershop: Open late Fridays. We are open until 8 PM on Fridays. https://www.example.com Reply STOP to opt out.",
+            "O'Neil & Søn Barbershop: Open late Fridays. We are open until 8 PM on Fridays. https://www.example.com Reply NEWSOFF to stop shop news only. Reply STOP to opt out.",
             preview.Message);
     }
 
@@ -57,7 +57,7 @@ public sealed class AnnouncementTextServiceTests
 
         Assert.Equal(AnnouncementSendState.Queued, status.State);
         Assert.Equal(3, texts.Twilio.Sent.Count);
-        Assert.All(texts.Twilio.Sent, text => Assert.Equal("Open late Fridays! Reply STOP to opt out.", text.Body));
+        Assert.All(texts.Twilio.Sent, text => Assert.Equal("Open late Fridays! Reply STOP to opt out. Reply NEWSOFF to stop shop news only.", text.Body));
         AnnouncementTextStatus done = (await texts.Announcements.GetStatusAsync(status.Id, Cancellation))!;
         Assert.Equal((AnnouncementSendState.Done, 3, 0), (done.State, done.SentCount, done.FailedCount));
     }
@@ -261,7 +261,7 @@ public sealed class AnnouncementTextServiceTests
 
         await texts.AnnouncementWorker.RunAsync(Cancellation);
 
-        Assert.Equal("Late Fridays now Reply STOP to opt out.", Assert.Single(texts.Twilio.Sent).Body);
+        Assert.Equal("Late Fridays now Reply NEWSOFF to stop shop news only. Reply STOP to opt out.", Assert.Single(texts.Twilio.Sent).Body);
     }
 
     [Fact]

@@ -8,11 +8,16 @@ namespace ThadTheBarber.Api.Features.TextMessages.Services;
 /// <summary>Turns an announcement into text-message wording, and names its send record.</summary>
 public static partial class AnnouncementTextComposer
 {
-    public const string OptOutNotice = "Reply STOP to opt out.";
+    public const string NewsOffNotice = "Reply NEWSOFF to stop shop news only.";
+
+    public const string StopNotice = "Reply STOP to opt out.";
+
+    /// <summary>What ends every news text: NEWSOFF leaves the news and keeps the booking texts, STOP ends them all.</summary>
+    public const string OptOutNotice = NewsOffNotice + " " + StopNotice;
 
     private const int MaxBodyLength = 240;
 
-    /// <summary>"Shop: Title. First part of the body… https://site Reply STOP to opt out."</summary>
+    /// <summary>"Shop: Title. First part of the body… https://site Reply NEWSOFF to stop shop news only. Reply STOP to opt out."</summary>
     public static string Compose(string shopName, string title, string? bodyHtml, string siteUrl)
     {
         string body = ToPlainText(bodyHtml ?? string.Empty);
@@ -26,11 +31,15 @@ public static partial class AnnouncementTextComposer
         return $"{lead} {siteUrl.TrimEnd('/')} {OptOutNotice}";
     }
 
-    /// <summary>The admin's wording with the opt-out line added unless it already says "Reply STOP", since every text must carry one; a bare "stop" in the wording doesn't count.</summary>
+    /// <summary>
+    /// The admin's wording with the missing opt-out lines added, since every news text must carry both: "Reply STOP"
+    /// (a bare "stop" in the wording doesn't count) and NEWSOFF.
+    /// </summary>
     public static string EnsureOptOutNotice(string message)
     {
         string trimmed = message.Trim();
-        return trimmed.Contains("Reply STOP", StringComparison.OrdinalIgnoreCase) ? trimmed : $"{trimmed} {OptOutNotice}";
+        string withNewsOff = trimmed.Contains("NEWSOFF", StringComparison.OrdinalIgnoreCase) ? trimmed : $"{trimmed} {NewsOffNotice}";
+        return withNewsOff.Contains("Reply STOP", StringComparison.OrdinalIgnoreCase) ? withNewsOff : $"{withNewsOff} {StopNotice}";
     }
 
     /// <summary>The send record's id: the first day and the title, so the same announcement is the same id however it was edited otherwise.</summary>

@@ -74,6 +74,41 @@ public sealed class TwilioWebhookEndpointsTests
         Assert.Equal(Phone, Assert.Single(await optIns.ListActiveAsync(Cancellation)).Phone);
     }
 
+    [Theory]
+    [InlineData("NEWSOFF")]
+    [InlineData("news off")]
+    [InlineData(" Newsoff ")]
+    public async Task NEWSOFFTakesTheNewsSubscriberOffTheListAndAnswersWithOurOwnMessage(string body)
+    {
+        (_, HttpClient client, MarketingOptInService optIns) = await HostWithSignedUpPhoneAsync();
+
+        using HttpResponseMessage response = await client.SendAsync(
+            TwilioWebhooks.SignedRequest(Incoming, new() { ["From"] = Phone, ["Body"] = body }),
+            Cancellation);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        string twiml = await response.Content.ReadAsStringAsync(Cancellation);
+        Assert.StartsWith("<Response><Message>", twiml, StringComparison.Ordinal);
+        Assert.Contains("Your booking texts continue.", twiml, StringComparison.Ordinal);
+        Assert.Empty(await optIns.ListActiveAsync(Cancellation));
+    }
+
+    [Fact]
+    public async Task NEWSOFFFromAPhoneNotOnTheListStillGetsTheAnswerAndAddsNothing()
+    {
+        FakeMediaStorage media = new();
+        using ApiFactory api = new(media: media);
+        using HttpClient client = api.WithTwilioWebhooks().CreateClient();
+
+        using HttpResponseMessage response = await client.SendAsync(
+            TwilioWebhooks.SignedRequest(Incoming, new() { ["From"] = Phone, ["Body"] = "NEWSOFF" }),
+            Cancellation);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("<Message>", await response.Content.ReadAsStringAsync(Cancellation), StringComparison.Ordinal);
+        Assert.DoesNotContain(media.ContentFiles.Keys, name => name.StartsWith("optins/", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task STARTFromAPhoneThatNeverSignedUpDoesNotAddItToTheNewsList()
     {
