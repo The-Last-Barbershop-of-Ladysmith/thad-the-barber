@@ -15,7 +15,7 @@ public sealed class BookingTextMessagesTests
         string text = BookingTextMessages.Confirmation("Made-Up Fades", zone, start, ManageLink);
 
         Assert.Equal(
-            $"Made-Up Fades: you're booked for Tue, Dec 1 at 3:30 PM. Add it to your calendar, or see, change, or cancel it: {ManageLink} Reply STOP to opt out.",
+            $"Made-Up Fades: you're booked for Tue, Dec 1 at 3:30 PM. Add to calendar, change, or cancel here: {ManageLink} Reply STOP to opt out, HELP for help.",
             text
         );
     }
@@ -26,6 +26,6 @@ public sealed class BookingTextMessagesTests
         string text = BookingTextMessages.Reminder("Made-Up Fades", zone, start, ManageLink);
 
         Assert.Contains(ManageLink, text, StringComparison.Ordinal);
-        Assert.EndsWith("Reply STOP to opt out.", text, StringComparison.Ordinal);
+        Assert.EndsWith("Reply STOP to opt out, HELP for help.", text, StringComparison.Ordinal);
     }
 }

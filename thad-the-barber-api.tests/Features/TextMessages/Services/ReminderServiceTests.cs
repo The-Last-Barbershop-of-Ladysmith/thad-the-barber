@@ -82,7 +82,7 @@ public sealed class ReminderServiceTests
         Assert.Equal(Phone, text.Phone);
         Assert.Contains("Thu, Nov 19 at 3:00 PM", text.Body, StringComparison.Ordinal);
         Assert.Contains($"{TextHarness.SiteUrl}/book/manage/BOOKING1#t={ManageTokens.Signer.Sign("BOOKING1")}", text.Body, StringComparison.Ordinal);
-        Assert.Contains("Reply STOP to opt out.", text.Body, StringComparison.Ordinal);
+        Assert.Contains("Reply STOP to opt out, HELP for help.", text.Body, StringComparison.Ordinal);
         JsonElement job = ReadJob(texts, JobName);
         Assert.Equal("sent", job.GetProperty("state").GetString());
         Assert.Equal(text.Sid, job.GetProperty("messageSid").GetString());
