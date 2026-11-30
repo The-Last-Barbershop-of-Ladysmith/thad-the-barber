@@ -62,6 +62,19 @@ public sealed class BookingServiceTests
     }
 
     [Fact]
+    public async Task ARetriedBookingStillRecordsTheNewsTextsChoiceTheFirstAttemptLost()
+    {
+        FakeMediaStorage storage = new();
+        BookingService service = Service(new FakeSquareService(), storage: storage);
+        BookingRequest first = Request(openTime);
+        await service.BookAsync(first, Cancellation);
+
+        await service.BookAsync(first with { HasMarketingConsent = true }, Cancellation);
+
+        Assert.Contains("+15550100187", storage.ContentFiles[MarketingOptInService.BlobNameFor("+15550100187")], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ABookingWithoutTheTextBoxTickedGetsNoConfirmationOrReminder()
     {
         FakeSquareService square = new();

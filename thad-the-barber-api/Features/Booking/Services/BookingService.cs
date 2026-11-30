@@ -110,19 +110,23 @@ public sealed class BookingService(
         string customerId = customerIds.FirstOrDefault()
             ?? await square.CreateCustomerAsync(request.Name, request.Phone, idempotencyKey, cancellationToken);
         Appointment appointment = await square.CreateBookingAsync(customerId, openTimeSlot, idempotencyKey, cancellationToken);
+        await RecordTextChoicesAsync(appointment, request, cancellationToken);
+
+        return appointment.ToBookingConfirmationDto(manageTokens.Sign(appointment.Id));
+    }
+
+    /// <summary>
+    /// Records the news texts choice (BR-35), and texts the confirmation and sets the reminder only for a customer who
+    /// ticked the box for them (BR-25). A retried booking comes through here again, so a choice lost with the first
+    /// attempt is still recorded.
+    /// </summary>
+    private async Task RecordTextChoicesAsync(Appointment appointment, BookingRequest request, CancellationToken cancellationToken)
+    {
         if (request.HasMarketingConsent)
         {
             await marketingOptIns.AddAsync(request.Phone, MarketingOptInSource.Booking, cancellationToken);
         }
 
-        await TextBookingAsync(appointment, request, cancellationToken);
-
-        return appointment.ToBookingConfirmationDto(manageTokens.Sign(appointment.Id));
-    }
-
-    /// <summary>Texts the confirmation and sets the reminder, but only for a customer who ticked the box for them (BR-25).</summary>
-    private async Task TextBookingAsync(Appointment appointment, BookingRequest request, CancellationToken cancellationToken)
-    {
         if (request.HasTextConsent)
         {
             await bookingTexts.AfterBookedAsync(appointment, request.Phone, cancellationToken);
@@ -209,7 +213,7 @@ public sealed class BookingService(
         TimeSlot bookedTimeSlot = await square.FindBookedTimeSlotAsync(shopDetails.LocationId, customerId, request.StartAt, cancellationToken)
             ?? throw new SlotUnavailableException("The time is taken or outside the booking window.");
         Appointment appointment = await square.CreateBookingAsync(customerId, bookedTimeSlot, idempotencyKey, cancellationToken);
-        await TextBookingAsync(appointment, request, cancellationToken);
+        await RecordTextChoicesAsync(appointment, request, cancellationToken);
 
         return appointment.ToBookingConfirmationDto(manageTokens.Sign(appointment.Id));
     }

@@ -19,9 +19,9 @@ public sealed class TwilioSettings
     public string ApiKeySecret { get; set; } = string.Empty;
 
     /// <summary>
-    /// The Messaging Service (<c>MG…</c>) that holds the registered 10DLC number and sends every text. Leave it empty
-    /// until the campaign is approved; texts stay off. Twilio's test credentials can't use a Messaging Service, so dev
-    /// and test send from <see cref="FromNumber"/> instead.
+    /// The Messaging Service (<c>MG…</c>) that holds the registered 10DLC number and sends every text; setting it turns
+    /// the shop's own texts on. Twilio's test credentials can't use a Messaging Service, so a local run with them sends from
+    /// <see cref="FromNumber"/> instead.
     /// </summary>
     public string MessagingServiceSid { get; set; } = string.Empty;
 
@@ -51,7 +51,6 @@ public sealed class TwilioSettings
     public const string IncomingWebhookPath = "/api/webhooks/twilio/incoming";
 
     public string StatusCallbackUrl => WebhookBaseUrl.Length > 0 ? WebhookBaseUrl.TrimEnd('/') + StatusWebhookPath : string.Empty;
-
 
     public bool IsConfigured => AccountSid.Length > 0 && VerifyServiceSid.Length > 0 && ApiKeySid.Length > 0 && ApiKeySecret.Length > 0;
 

@@ -2,8 +2,9 @@ namespace ThadTheBarber.Api.Features.TextMessages.Configuration;
 
 /// <summary>
 /// The shop's own booking texts (confirmation with the manage link, one reminder) and its announcement texts. They are on
-/// wherever Twilio can send texts (a Messaging Service or a sender number is set), which in the deployed environments is
-/// only prod, where the registered campaign is; everywhere else Square's own texts are the ones customers get.
+/// wherever Twilio can send texts (a Messaging Service or a sender number is set). Dev, test and prod all use the one
+/// registered Messaging Service for now, so all three text real phones; Square's own confirmations and reminders must be
+/// off in any environment where these are on, or customers get two.
 /// </summary>
 public sealed class TextMessagesSettings
 {

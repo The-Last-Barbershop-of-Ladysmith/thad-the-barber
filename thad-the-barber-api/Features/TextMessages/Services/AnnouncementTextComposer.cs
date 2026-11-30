@@ -26,11 +26,11 @@ public static partial class AnnouncementTextComposer
         return $"{lead} {siteUrl.TrimEnd('/')} {OptOutNotice}";
     }
 
-    /// <summary>The admin's wording with the opt-out line added when it has none, since every text must carry one.</summary>
+    /// <summary>The admin's wording with the opt-out line added unless it already says "Reply STOP", since every text must carry one; a bare "stop" in the wording doesn't count.</summary>
     public static string EnsureOptOutNotice(string message)
     {
         string trimmed = message.Trim();
-        return trimmed.Contains("STOP", StringComparison.OrdinalIgnoreCase) ? trimmed : $"{trimmed} {OptOutNotice}";
+        return trimmed.Contains("Reply STOP", StringComparison.OrdinalIgnoreCase) ? trimmed : $"{trimmed} {OptOutNotice}";
     }
 
     /// <summary>The send record's id: the first day and the title, so the same announcement is the same id however it was edited otherwise.</summary>

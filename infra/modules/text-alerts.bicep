@@ -1,6 +1,6 @@
 // Three log alerts for the shop's own texts (issue #338), checked every 15 minutes (~$0.50/month each). Deploy them only
 // where texts are on (a Twilio Messaging Service is set): the third one fires when the reminder run is silent, which is what an
-// environment with texts switched off looks like. The API logs these events with a text's kind and Twilio's error code
+// environment without a Messaging Service looks like. The API logs these events with a text's kind and Twilio's error code
 // only, never a phone number or the message.
 // - send-failed: a text didn't go out or may not have (Twilio refused it or didn't answer), or a run that sends texts failed.
 // - not-delivered: Twilio accepted a text but the carrier reported it undelivered or failed (error code in the trace).

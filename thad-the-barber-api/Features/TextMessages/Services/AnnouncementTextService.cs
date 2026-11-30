@@ -40,7 +40,7 @@ public sealed partial class AnnouncementTextService(
         ShopDetails shop = await square.GetShopDetailsAsync(cancellationToken);
         TimeZoneInfo zone = shop.GetTimeZone();
         string id = AnnouncementTextComposer.SendId(request.StartDate, request.Title);
-        AnnouncementSend? existing = (await ReadAsync(id, cancellationToken))?.Send;
+        AnnouncementSend? existing = await ReadAsync(id, cancellationToken);
         return new AnnouncementTextPreview(
             AnnouncementTextComposer.Compose(shop.Name, request.Title, request.BodyHtml, settings.Value.SiteUrl),
             (await optIns.ListActiveAsync(cancellationToken)).Count,
@@ -54,7 +54,7 @@ public sealed partial class AnnouncementTextService(
     {
         if (!settings.Value.IsEnabled)
         {
-            throw new TextsUnavailableException("Texting is switched off in this environment.");
+            throw new TextsUnavailableException("Texting isn't set up in this environment.");
         }
 
         ShopDetails shop = await square.GetShopDetailsAsync(cancellationToken);
@@ -62,11 +62,12 @@ public sealed partial class AnnouncementTextService(
         DateTimeOffset now = time.GetUtcNow();
         DateOnly today = zone.ToLocalDate(now);
         string id = AnnouncementTextComposer.SendId(request.StartDate, request.Title);
+        bool isFuture = request.StartDate > today;
         AnnouncementSend send = new(
             id,
             AnnouncementTextComposer.EnsureOptOutNotice(request.Message),
-            request.StartDate > today ? request.StartDate : today,
-            request.StartDate > today ? AnnouncementSendState.Scheduled : AnnouncementSendState.Queued,
+            isFuture ? request.StartDate : today,
+            isFuture ? AnnouncementSendState.Scheduled : AnnouncementSendState.Queued,
             now,
             null,
             null,
@@ -96,7 +97,7 @@ public sealed partial class AnnouncementTextService(
 
     public async Task<AnnouncementTextStatus?> GetStatusAsync(string id, CancellationToken cancellationToken)
     {
-        AnnouncementSend? send = (await ReadAsync(id, cancellationToken))?.Send;
+        AnnouncementSend? send = await ReadAsync(id, cancellationToken);
         return send is null ? null : ToStatus(send);
     }
 
@@ -222,10 +223,10 @@ public sealed partial class AnnouncementTextService(
         return await storage.TryReplaceTextAsync(container, blobName, TextJson.Write(next), stored.ETag, cancellationToken) ? next : null;
     }
 
-    private async Task<(AnnouncementSend Send, string ETag)?> ReadAsync(string id, CancellationToken cancellationToken)
+    private async Task<AnnouncementSend?> ReadAsync(string id, CancellationToken cancellationToken)
     {
         StoredText? stored = await storage.ReadTextWithETagAsync(storageSettings.Value.ContentContainerName, TextBlobNames.AnnouncementSend(id), cancellationToken);
-        return stored is null ? null : (TextJson.Read<AnnouncementSend>(stored.Text), stored.ETag);
+        return stored is null ? null : TextJson.Read<AnnouncementSend>(stored.Text);
     }
 
     private static AnnouncementTextStatus ToStatus(AnnouncementSend send) => new(
@@ -236,7 +237,6 @@ public sealed partial class AnnouncementTextService(
         send.SentCount,
         send.FailedCount
     );
-
 
     [LoggerMessage(EventName = "AnnouncementTextDone", Level = LogLevel.Information, Message = "Announcement text {Id} finished: {Sent} sent, {Failed} not delivered to Twilio.")]
     private static partial void LogDone(ILogger logger, string id, int sent, int failed);

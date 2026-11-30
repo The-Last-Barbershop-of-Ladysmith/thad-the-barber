@@ -6,7 +6,7 @@ public enum SendOutcome
     /// <summary>Twilio accepted the text.</summary>
     Sent,
 
-    /// <summary>Texting is switched off, or no sender is set up, so nothing was tried.</summary>
+    /// <summary>No sender is set up, so nothing was tried.</summary>
     Disabled,
 
     /// <summary>The phone replied STOP to the shop's number, and Twilio refused to text it.</summary>

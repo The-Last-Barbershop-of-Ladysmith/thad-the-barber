@@ -32,6 +32,22 @@ public sealed class ReminderServiceTests
     }
 
     [Fact]
+    public async Task ARetriedBookingDoesNotMakeASentReminderPendingAgain()
+    {
+        TextHarness texts = Harness();
+        await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
+        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromHours(20));
+        await texts.Reminders.RunAsync(Cancellation);
+
+        await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
+        int second = await texts.Reminders.RunAsync(Cancellation);
+
+        Assert.Equal("sent", ReadJob(texts, JobName).GetProperty("state").GetString());
+        Assert.Equal(0, second);
+        Assert.Single(texts.Twilio.Sent);
+    }
+
+    [Fact]
     public async Task ALateNightBookingIsFiledUnderTheShopsDateNotUtcs()
     {
         TextHarness texts = Harness();

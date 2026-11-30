@@ -59,8 +59,8 @@ public sealed partial class ReminderWorker(
                 return false;
             }
 
-            _lastRun = slot;
             int sent = await reminders.RunAsync(cancellationToken);
+            _lastRun = slot;
             LogRan(logger, sent);
             return true;
         }

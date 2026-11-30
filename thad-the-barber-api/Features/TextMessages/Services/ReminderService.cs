@@ -31,6 +31,7 @@ public sealed partial class ReminderService(
     /// <summary>A reminder falls within its lead of the start, so the start is at most this many local days ahead.</summary>
     private const int DaysAhead = 2;
 
+    /// <summary>Creates the booking's job, and leaves an existing one alone, so a retried booking can't make a sent reminder pending again.</summary>
     public async Task ScheduleAsync(Appointment appointment, string phone, CancellationToken cancellationToken)
     {
         if (appointment.StartAt - time.GetUtcNow() < settings.Value.ReminderLead)
@@ -47,7 +48,7 @@ public sealed partial class ReminderService(
             null,
             null
         );
-        await storage.WriteTextAsync(
+        await storage.TryWriteNewTextAsync(
             storageSettings.Value.ContentContainerName,
             TextBlobNames.Reminder(zone.ToLocalDate(appointment.StartAt), appointment.Id),
             TextJson.Write(job),

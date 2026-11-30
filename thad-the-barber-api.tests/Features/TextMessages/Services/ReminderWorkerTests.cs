@@ -87,6 +87,19 @@ public sealed class ReminderWorkerTests
         Assert.False(didRun);
     }
 
+    [Fact]
+    public async Task AFailedRunIsTriedAgainAtTheNextCheckInTheSameHour()
+    {
+        TextHarness texts = await HarnessWithJobAsync(atNoon);
+        texts.Storage.Failure = new InvalidOperationException("storage is down");
+        await texts.Worker.RunIfDueAsync(Cancellation);
+        texts.Storage.Failure = null;
+
+        bool didRun = await texts.Worker.RunIfDueAsync(Cancellation);
+
+        Assert.True(didRun);
+    }
+
     private static async Task<TextHarness> HarnessWithJobAsync(DateTimeOffset now)
     {
         TextHarness texts = TextHarness.Create(time: new FakeTimeProvider(now - TimeSpan.FromDays(3)));

@@ -82,6 +82,21 @@ public sealed class TextMessageSenderTests
     }
 
     [Fact]
+    public async Task ATwilioServerErrorKeepsTheClaimBecauseTheTextMayHaveGoneOut()
+    {
+        TextHarness texts = TextHarness.Create();
+        texts.Twilio.Failure = new TwilioRequestFailedException(503, null);
+
+        SendAttempt? attempt = await texts.Sender.SendOnceAsync(TextKind.Confirmation, Marker, "BOOKING1", Phone, "Hi", Cancellation);
+        texts.Twilio.Failure = null;
+        SendAttempt? retried = await texts.Sender.SendOnceAsync(TextKind.Confirmation, Marker, "BOOKING1", Phone, "Hi", Cancellation);
+
+        Assert.Equal(SendOutcome.Uncertain, attempt?.Outcome);
+        Assert.Null(retried);
+        Assert.Empty(texts.Twilio.Sent);
+    }
+
+    [Fact]
     public async Task ATwilioThatDidNotAnswerKeepsTheClaimSoTheTextIsNeverSentTwice()
     {
         TextHarness texts = TextHarness.Create();

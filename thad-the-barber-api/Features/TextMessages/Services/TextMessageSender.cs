@@ -55,7 +55,7 @@ public sealed partial class TextMessageSender(
             await log.RecordAsync(kind, reference, null, "recipient-opted-out", cancellationToken);
             return new SendAttempt(SendOutcome.OptedOut, null);
         }
-        catch (TwilioRequestFailedException exception) when (exception.StatusCode > 0)
+        catch (TwilioRequestFailedException exception) when (exception.StatusCode is > 0 and < 500)
         {
             LogRefused(logger, kind, exception.StatusCode, exception.TwilioErrorCode);
             await log.RecordAsync(kind, reference, null, $"refused-{exception.TwilioErrorCode}", cancellationToken);
