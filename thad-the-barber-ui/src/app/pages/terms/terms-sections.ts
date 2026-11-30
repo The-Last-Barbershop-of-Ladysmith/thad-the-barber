@@ -89,15 +89,16 @@ export const TERMS_SECTIONS: readonly LegalSection[] = [
         {
           kind: LegalPartKind.Text,
           text: '. This is optional and never needed to book a haircut or to get your booking texts. You choose it '
-            + 'with its own box, which starts unticked, or on the text updates sign-up in the footer.',
+            + 'with its own box, which starts unticked, or on the text updates sign-up in the footer. The shop then '
+            + 'texts you once to confirm: you are on the list only after you reply YES.',
         },
       ],
       [
         {
           kind: LegalPartKind.Text,
           text: 'Expect no more than 4 messages a month. Message and data rates may apply. Reply STOP at any time '
-            + 'to stop them, or HELP for help. Stopping shop news texts does not stop your booking texts, and the '
-            + 'other way round. Your number is never shared or sold, and is not used for anything else.',
+            + 'to stop them, or HELP for help. Replying STOP stops every text from the number the shop texts from, '
+            + 'booking texts included. Your number is never shared or sold, and is not used for anything else.',
         },
       ],
     ],

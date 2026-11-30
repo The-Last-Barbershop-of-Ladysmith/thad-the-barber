@@ -15,6 +15,7 @@ public sealed class TextAlertEventTests
         "RemindersFailed",
         "AnnouncementTextsFailed",
         "BookingTextNotHandled",
+        "NewsConfirmationNotHandled",
         "TextNotDelivered",
         "RemindersRan",
     ];

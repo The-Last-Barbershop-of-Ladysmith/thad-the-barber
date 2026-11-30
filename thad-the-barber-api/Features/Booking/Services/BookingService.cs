@@ -5,8 +5,6 @@ using ThadTheBarber.Api.Features.Booking.Configuration;
 using ThadTheBarber.Api.Features.Booking.Exceptions;
 using ThadTheBarber.Api.Features.Booking.Mappers;
 using ThadTheBarber.Api.Features.Booking.Models;
-using ThadTheBarber.Api.Features.MarketingTexts.Models;
-using ThadTheBarber.Api.Features.MarketingTexts.Services;
 using ThadTheBarber.Api.Features.TextMessages.Services;
 using ThadTheBarber.Api.Square.Exceptions;
 using ThadTheBarber.Api.Square.Models;
@@ -25,7 +23,7 @@ public sealed class BookingService(
     ManageTokenSigner manageTokens,
     LookupTokenSigner lookupTokens,
     ITwilioVerifyService twilioVerify,
-    MarketingOptInService marketingOptIns,
+    NewsSignUpTextService newsSignUps,
     BookingTextService bookingTexts,
     IOptions<BookingSettings> settings,
     TimeProvider time)
@@ -124,7 +122,7 @@ public sealed class BookingService(
     {
         if (request.HasMarketingConsent)
         {
-            await marketingOptIns.AddAsync(request.Phone, MarketingOptInSource.Booking, cancellationToken);
+            await newsSignUps.SignUpFromBookingAsync(request.Phone, cancellationToken);
         }
 
         if (request.HasTextConsent)

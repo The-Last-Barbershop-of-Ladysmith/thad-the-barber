@@ -280,7 +280,7 @@ public sealed class AnnouncementTextServiceTests
         TextHarness texts = TextHarness.Create(time: new FakeTimeProvider(now - TimeSpan.FromHours(1)));
         for (int index = 0; index < count; index++)
         {
-            await texts.OptIns.SignUpAsync($"+155501001{80 + index}", Cancellation);
+            await texts.OptIns.ConfirmedSignUpAsync($"+155501001{80 + index}", Cancellation);
             texts.Time.Advance(TimeSpan.FromSeconds(1));
         }
 

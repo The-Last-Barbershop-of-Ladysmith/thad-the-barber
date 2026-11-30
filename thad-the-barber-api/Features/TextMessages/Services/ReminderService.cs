@@ -31,21 +31,21 @@ public sealed partial class ReminderService(
     /// <summary>A reminder falls within its lead of the start, so the start is at most this many local days ahead.</summary>
     private const int DaysAhead = 2;
 
-    /// <summary>Creates the booking's job, and leaves an existing one alone, so a retried booking can't make a sent reminder pending again.</summary>
+    /// <summary>
+    /// Creates the booking's job, and leaves an existing one alone, so a retried booking can't make a sent reminder pending
+    /// again. A booking made too close to its start gets a skipped job, which keeps its phone for a reschedule to a later time.
+    /// </summary>
     public async Task ScheduleAsync(Appointment appointment, string phone, CancellationToken cancellationToken)
     {
-        if (appointment.StartAt - time.GetUtcNow() < settings.Value.ReminderLead)
-        {
-            return;
-        }
-
+        DateTimeOffset now = time.GetUtcNow();
+        bool isTooSoon = appointment.StartAt - now < settings.Value.ReminderLead;
         TimeZoneInfo zone = await GetShopZoneAsync(cancellationToken);
         ReminderJob job = new(
             appointment.Id,
             phone,
             appointment.StartAt,
-            ReminderState.Pending,
-            null,
+            isTooSoon ? ReminderState.Skipped : ReminderState.Pending,
+            isTooSoon ? now : null,
             null
         );
         await storage.TryWriteNewTextAsync(
@@ -56,7 +56,7 @@ public sealed partial class ReminderService(
         );
     }
 
-    /// <summary>The phone the booking's reminder was set for, or null when it had none (it was made too close to its start).</summary>
+    /// <summary>The phone the booking's texts are for, or null when the customer didn't ask for them.</summary>
     public async Task<string?> FindPhoneAsync(Appointment appointment, CancellationToken cancellationToken)
     {
         TimeZoneInfo zone = await GetShopZoneAsync(cancellationToken);
@@ -125,6 +125,14 @@ public sealed partial class ReminderService(
         }
 
         if (untilStart < settings.Value.ReminderMinimumNotice)
+        {
+            await storage.TryReplaceTextAsync(container, blobName, TextJson.Write(job with { State = ReminderState.Skipped, FinishedAt = now }), stored.ETag, cancellationToken);
+            return false;
+        }
+
+        Appointment? booking = await square.GetBookingAsync(job.BookingId, cancellationToken);
+        bool isStillOn = booking is not null && booking.IsActive && booking.StartAt == job.StartAt;
+        if (!isStillOn)
         {
             await storage.TryReplaceTextAsync(container, blobName, TextJson.Write(job with { State = ReminderState.Skipped, FinishedAt = now }), stored.ETag, cancellationToken);
             return false;

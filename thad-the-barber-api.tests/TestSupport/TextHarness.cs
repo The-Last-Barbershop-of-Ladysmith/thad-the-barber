@@ -4,6 +4,7 @@ using Microsoft.Extensions.Time.Testing;
 using ThadTheBarber.Api.Features.MarketingTexts.Services;
 using ThadTheBarber.Api.Features.TextMessages.Configuration;
 using ThadTheBarber.Api.Features.TextMessages.Services;
+using ThadTheBarber.Api.Square.Models;
 using ThadTheBarber.Api.Tests.TestSupport.Fakes;
 
 namespace ThadTheBarber.Api.Tests.TestSupport;
@@ -33,6 +34,7 @@ public sealed class TextHarness
         Sender = new TextMessageSender(Twilio, storage, storageSettings, options, OptIns, Log, time, NullLogger<TextMessageSender>.Instance);
         Reminders = new ReminderService(square, storage, storageSettings, options, ManageTokens.Signer, Sender, time, NullLogger<ReminderService>.Instance);
         Bookings = new BookingTextService(square, Sender, Reminders, options, NullLogger<BookingTextService>.Instance);
+        NewsSignUps = new NewsSignUpTextService(OptIns, square, Sender, options, NullLogger<NewsSignUpTextService>.Instance);
         Worker = new ReminderWorker(Reminders, square, options, time, NullLogger<ReminderWorker>.Instance);
         Signal = new AnnouncementTextSignal();
         Announcements = new AnnouncementTextService(square, OptIns, Sender, Signal, storage, storageSettings, options, time, NullLogger<AnnouncementTextService>.Instance);
@@ -59,6 +61,8 @@ public sealed class TextHarness
 
     public BookingTextService Bookings { get; }
 
+    public NewsSignUpTextService NewsSignUps { get; }
+
     public ReminderWorker Worker { get; }
 
     public AnnouncementTextSignal Signal { get; }
@@ -66,6 +70,15 @@ public sealed class TextHarness
     public AnnouncementTextService Announcements { get; }
 
     public AnnouncementTextWorker AnnouncementWorker { get; }
+
+    /// <summary>Puts the booking in Square as it stands, which a due reminder checks before it is sent.</summary>
+    public void HasSquareBooking(Appointment appointment) =>
+        Square.Bookings.Add(new FakeBooking(
+            "CUSTOMER1",
+            new TimeSlot(appointment.StartAt, "LOCATION1", "TEAM1", "SERVICE1", 1),
+            $"key-{appointment.Id}",
+            appointment
+        ));
 
     public static TextHarness Create(FakeSquareService? square = null, FakeMediaStorage? storage = null, FakeTimeProvider? time = null) =>
         new(square ?? new FakeSquareService(), storage ?? new FakeMediaStorage(), time ?? new FakeTimeProvider(), true);

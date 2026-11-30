@@ -17,6 +17,7 @@ public static class TextMessagesSetup
         services.AddSingleton<TextMessageSender>();
         services.AddSingleton<ReminderService>();
         services.AddSingleton<BookingTextService>();
+        services.AddSingleton<NewsSignUpTextService>();
         services.AddSingleton<TwilioWebhookService>();
         services.AddSingleton<AnnouncementTextSignal>();
         services.AddSingleton<AnnouncementTextService>();

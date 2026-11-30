@@ -59,13 +59,48 @@ public sealed class ReminderServiceTests
     }
 
     [Fact]
-    public async Task ABookingMadeCloserToItsStartThanTheLeadGetsNoJob()
+    public async Task ABookingMadeCloserToItsStartThanTheLeadGetsASkippedJobThatKeepsItsPhone()
     {
         TextHarness texts = Harness();
+        Appointment booking = Booking(now + TimeSpan.FromHours(23));
 
-        await texts.Reminders.ScheduleAsync(Booking(now + TimeSpan.FromHours(23)), Phone, Cancellation);
+        await texts.Reminders.ScheduleAsync(booking, Phone, Cancellation);
 
-        Assert.Empty(texts.Storage.ContentFiles);
+        Assert.Equal("skipped", ReadJob(texts, "reminders/2026-11-19/BOOKING1.json").GetProperty("state").GetString());
+        Assert.Equal(Phone, await texts.Reminders.FindPhoneAsync(booking, Cancellation));
+        Assert.Equal(0, await texts.Reminders.RunAsync(Cancellation));
+        Assert.Empty(texts.Twilio.Sent);
+    }
+
+    [Fact]
+    public async Task AReminderForABookingTheShopCancelledInSquareIsSkippedNotSent()
+    {
+        TextHarness texts = Harness();
+        await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
+        texts.Square.Bookings.Clear();
+        texts.HasSquareBooking(new Appointment("BOOKING1", 2, AppointmentStatus.CancelledBySeller, bookingStart));
+        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromHours(20));
+
+        int sent = await texts.Reminders.RunAsync(Cancellation);
+
+        Assert.Equal(0, sent);
+        Assert.Empty(texts.Twilio.Sent);
+        Assert.Equal("skipped", ReadJob(texts, JobName).GetProperty("state").GetString());
+    }
+
+    [Fact]
+    public async Task AReminderForABookingTheShopMovedInSquareIsSkippedNotSentForTheOldTime()
+    {
+        TextHarness texts = Harness();
+        await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
+        texts.Square.Bookings.Clear();
+        texts.HasSquareBooking(Booking(bookingStart + TimeSpan.FromDays(2)));
+        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromHours(20));
+
+        int sent = await texts.Reminders.RunAsync(Cancellation);
+
+        Assert.Equal(0, sent);
+        Assert.Empty(texts.Twilio.Sent);
     }
 
     [Fact]
@@ -165,7 +200,7 @@ public sealed class ReminderServiceTests
     public async Task APhoneThatRepliedSTOPIsSkippedAndOptedOut()
     {
         TextHarness texts = Harness();
-        await texts.OptIns.SignUpAsync(Phone, Cancellation);
+        await texts.OptIns.ConfirmedSignUpAsync(Phone, Cancellation);
         await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
         texts.Time.SetUtcNow(bookingStart - TimeSpan.FromHours(20));
         texts.Twilio.Failure = new TwilioRequestFailedException(400, 21610);
@@ -216,7 +251,12 @@ public sealed class ReminderServiceTests
         Assert.Null(await texts.Reminders.FindPhoneAsync(booking, Cancellation));
     }
 
-    private static TextHarness Harness() => TextHarness.Create(time: new Microsoft.Extensions.Time.Testing.FakeTimeProvider(now));
+    private static TextHarness Harness()
+    {
+        TextHarness texts = TextHarness.Create(time: new Microsoft.Extensions.Time.Testing.FakeTimeProvider(now));
+        texts.HasSquareBooking(Booking(bookingStart));
+        return texts;
+    }
 
     private static Appointment Booking(DateTimeOffset startAt) => new(
         "BOOKING1",

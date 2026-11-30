@@ -1,7 +1,7 @@
 @if (status() === requestStatus.Success) {
   <p-message severity="success" icon="pi pi-check" data-testid="text-updates-done"
-    >Thanks! We'll let you know by text when {{ shopName() }} has news. Reply STOP to any text to
-    stop them.</p-message
+    >Thanks! We just texted you. Reply YES to finish signing up for news from {{ shopName() }}.
+    Reply STOP to any text to stop them.</p-message
   >
 } @else {
   <form
@@ -34,8 +34,8 @@
             offers.</span
           >
           <span class="small-print"
-            >Up to 4 messages a month. Message and data rates may apply. Reply STOP to opt out, HELP
-            for help. Your number is never shared or sold. Agreeing is not needed to book or buy
+            >Up to 4 messages a month. We'll text you once to confirm: reply YES. Message and data
+            rates may apply. Reply STOP to opt out, HELP for help. Your number is never shared or sold. Agreeing is not needed to book or buy
             anything. See the
             <a class="inline-link external-link" routerLink="/terms" target="_blank"
               >Terms and conditions<span class="sr-only"> (opens in a new tab)</span></a

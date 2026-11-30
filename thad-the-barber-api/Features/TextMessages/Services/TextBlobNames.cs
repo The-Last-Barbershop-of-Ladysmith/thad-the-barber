@@ -9,6 +9,10 @@ public static class TextBlobNames
 
     public static string Confirmation(string bookingId) => $"confirmations/{bookingId}.json";
 
+    /// <summary>One per sign-up, so signing up again after opting out gets a new confirmation text but a retry doesn't send a second.</summary>
+    public static string NewsConfirmation(string phoneHash, DateTimeOffset pendingSince) =>
+        $"news-confirmations/{phoneHash}-{pendingSince.UtcTicks}.json";
+
     /// <summary>A day's reminders are listed together, so a run reads only the days it can send for.</summary>
     public static string ReminderDayPrefix(DateOnly startDate) => $"{ReminderPrefix}{startDate:yyyy-MM-dd}/";
 

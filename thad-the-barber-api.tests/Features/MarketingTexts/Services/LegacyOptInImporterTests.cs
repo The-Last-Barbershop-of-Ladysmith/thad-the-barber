@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using ThadTheBarber.Api.Features.MarketingTexts.Models;
 using ThadTheBarber.Api.Features.MarketingTexts.Services;
+using ThadTheBarber.Api.Tests.TestSupport;
 using ThadTheBarber.Api.Tests.TestSupport.Fakes;
 
 namespace ThadTheBarber.Api.Tests.Features.MarketingTexts.Services;
@@ -120,7 +121,7 @@ public sealed class LegacyOptInImporterTests : IDisposable
     {
         _storage.ContentFiles[LegacyOptInImporter.LegacyFileName] = "not json";
 
-        await _lazyOptIns.SignUpAsync(FirstPhone, Cancellation);
+        await _lazyOptIns.ConfirmedSignUpAsync(FirstPhone, Cancellation);
 
         Assert.Equal(FirstPhone, Assert.Single(await _optIns.ListActiveAsync(Cancellation)).Phone);
     }

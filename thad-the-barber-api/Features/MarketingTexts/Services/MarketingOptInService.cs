@@ -46,23 +46,26 @@ public sealed partial class MarketingOptInService(
 
     public static string BlobNameFor(string phone) => $"{Prefix}{HashFor(phone)}.json";
 
-    public async Task AddAsync(string phone, MarketingOptInSource source, CancellationToken cancellationToken)
+    /// <summary>Lists a booking's sign-up as pending; the moment it was made when the phone now needs a confirmation text, else null.</summary>
+    public async Task<DateTimeOffset?> AddAsync(string phone, MarketingOptInSource source, CancellationToken cancellationToken)
     {
         try
         {
-            await SaveAsync(phone, source, cancellationToken);
+            return await SaveAsync(phone, source, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             LogNotSaved(logger, exception, source);
+            return null;
         }
     }
 
-    public async Task SignUpAsync(string phone, CancellationToken cancellationToken)
+    /// <summary>Lists the form's sign-up as pending; the moment it was made when the phone now needs a confirmation text, else null.</summary>
+    public async Task<DateTimeOffset?> SignUpAsync(string phone, CancellationToken cancellationToken)
     {
         try
         {
-            await SaveAsync(phone, MarketingOptInSource.SignUp, cancellationToken);
+            return await SaveAsync(phone, MarketingOptInSource.SignUp, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -85,7 +88,7 @@ public sealed partial class MarketingOptInService(
             }
 
             MarketingOptIn current = Read(stored.Text);
-            if (!current.IsActive)
+            if (current.OptedOutAt is not null)
             {
                 return;
             }
@@ -101,8 +104,9 @@ public sealed partial class MarketingOptInService(
     }
 
     /// <summary>
-    /// Puts back a phone that had opted out and now replies START. A phone that never signed up stays off the list: a
-    /// reply to a booking text is not consent to news texts. True when the phone is listed again.
+    /// Makes a phone active when it replies YES or START: a pending sign-up is confirmed, and a phone that had opted out
+    /// is listed again. A phone that never signed up stays off the list: a reply to a booking text is not consent to
+    /// news texts. True when the phone is active now and wasn't before.
     /// </summary>
     public async Task<bool> OptInAgainAsync(string phone, CancellationToken cancellationToken)
     {
@@ -112,9 +116,20 @@ public sealed partial class MarketingOptInService(
         for (int attempt = 0; attempt < MaxAttempts; attempt++)
         {
             StoredText? stored = await storage.ReadTextWithETagAsync(container, blobName, cancellationToken);
-            if (stored is null || Read(stored.Text).IsActive)
+            if (stored is null || Read(stored.Text) is { IsActive: true })
             {
                 return false;
+            }
+
+            MarketingOptIn existing = Read(stored.Text);
+            if (existing.IsPending)
+            {
+                if (await storage.TryReplaceTextAsync(container, blobName, Serialize(existing with { PendingSince = null }), stored.ETag, cancellationToken))
+                {
+                    return true;
+                }
+
+                continue;
             }
 
             MarketingOptIn again = new(
@@ -160,17 +175,19 @@ public sealed partial class MarketingOptInService(
         return [.. active.OrderBy(optIn => optIn.ConsentedAt).ThenBy(optIn => optIn.Phone, StringComparer.Ordinal)];
     }
 
-    private async Task SaveAsync(string phone, MarketingOptInSource source, CancellationToken cancellationToken)
+    private async Task<DateTimeOffset?> SaveAsync(string phone, MarketingOptInSource source, CancellationToken cancellationToken)
     {
         await EnsureImportedAsync(cancellationToken);
         string container = settings.Value.ContentContainerName;
         string blobName = BlobNameFor(phone);
+        DateTimeOffset now = time.GetUtcNow();
         MarketingOptIn fresh = new(
             phone,
-            time.GetUtcNow(),
+            now,
             source,
             MarketingOptIn.CurrentConsentTextVersion,
-            null
+            null,
+            now
         );
         for (int attempt = 0; attempt < MaxAttempts; attempt++)
         {
@@ -179,20 +196,21 @@ public sealed partial class MarketingOptInService(
             {
                 if (await storage.TryWriteNewTextAsync(container, blobName, Serialize(fresh), cancellationToken))
                 {
-                    return;
+                    return now;
                 }
 
                 continue;
             }
 
-            if (Read(stored.Text).IsActive)
+            MarketingOptIn current = Read(stored.Text);
+            if (current.IsActive || current.IsPending)
             {
-                return;
+                return null;
             }
 
             if (await storage.TryReplaceTextAsync(container, blobName, Serialize(fresh), stored.ETag, cancellationToken))
             {
-                return;
+                return now;
             }
         }
 

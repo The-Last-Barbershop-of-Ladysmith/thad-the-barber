@@ -575,6 +575,7 @@ public sealed class BookingServiceTests
         TextHarness? texts = null)
     {
         FakeTimeProvider time = clock ?? new FakeTimeProvider(now);
+        TextHarness harness = texts ?? TextHarness.Disabled(square, storage, time);
         return new BookingService(
             square,
             new AvailabilityService(
@@ -585,13 +586,8 @@ public sealed class BookingServiceTests
             ManageTokens.Signer,
             LookupTokens.CreateSigner(time),
             twilio ?? new FakeTwilioVerifyService(),
-            new MarketingOptInService(
-                storage ?? new FakeMediaStorage(),
-                Options.Create(FakeMediaStorageSettings.Create()),
-                time,
-                NullLogger<MarketingOptInService>.Instance
-            ),
-            (texts ?? TextHarness.Disabled(square, storage, time)).Bookings,
+            harness.NewsSignUps,
+            harness.Bookings,
             Options.Create(new BookingSettings
             {
                 MaxUpcomingPerPhone = MaxUpcomingPerPhone,

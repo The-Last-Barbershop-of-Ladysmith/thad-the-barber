@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.Time.Testing;
 using ThadTheBarber.Api.Features.TextMessages.Services;
 using ThadTheBarber.Api.Square.Models;
@@ -47,7 +48,7 @@ public sealed class BookingTextServiceTests
         await texts.Bookings.AfterBookedAsync(Booking(now + TimeSpan.FromHours(5)), Phone, Cancellation);
 
         Assert.Single(texts.Twilio.Sent);
-        Assert.DoesNotContain(texts.Storage.ContentFiles.Keys, name => name.StartsWith("reminders/", StringComparison.Ordinal));
+        Assert.Equal("skipped", JsonDocument.Parse(texts.Storage.ContentFiles["reminders/2026-11-18/BOOKING1.json"]).RootElement.GetProperty("state").GetString());
     }
 
     [Fact]
@@ -110,10 +111,21 @@ public sealed class BookingTextServiceTests
     }
 
     [Fact]
-    public async Task ReschedulingABookingThatHadNoReminderStaysWithoutOne()
+    public async Task ReschedulingABookingMadeWithinADayOfItsStartGivesItAReminderForTheNewTime()
     {
         TextHarness texts = Harness();
         await texts.Bookings.AfterBookedAsync(Booking(now + TimeSpan.FromHours(5)), Phone, Cancellation);
+
+        await texts.Bookings.AfterRescheduledAsync(Booking(now + TimeSpan.FromHours(5)), Booking(bookingStart), Cancellation);
+
+        Assert.DoesNotContain("reminders/2026-11-18/BOOKING1.json", texts.Storage.ContentFiles.Keys);
+        Assert.Equal("pending", JsonDocument.Parse(texts.Storage.ContentFiles["reminders/2026-11-20/BOOKING1.json"]).RootElement.GetProperty("state").GetString());
+    }
+
+    [Fact]
+    public async Task ReschedulingABookingWhoseCustomerDidNotAskForTextsStaysWithoutAnyJob()
+    {
+        TextHarness texts = Harness();
 
         await texts.Bookings.AfterRescheduledAsync(Booking(now + TimeSpan.FromHours(5)), Booking(bookingStart), Cancellation);
 

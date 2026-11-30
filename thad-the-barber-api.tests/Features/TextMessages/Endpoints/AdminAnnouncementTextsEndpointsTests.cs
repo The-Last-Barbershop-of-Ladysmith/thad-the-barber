@@ -162,7 +162,7 @@ public sealed class AdminAnnouncementTextsEndpointsTests
         MarketingOptInService optIns = host.Services.GetRequiredService<MarketingOptInService>();
         for (int index = 0; index < subscribers; index++)
         {
-            await optIns.SignUpAsync($"+155501002{10 + index}", Cancellation);
+            await optIns.ConfirmedSignUpAsync($"+155501002{10 + index}", Cancellation);
         }
 
         return (twilio, AdminClient(host, api), media);

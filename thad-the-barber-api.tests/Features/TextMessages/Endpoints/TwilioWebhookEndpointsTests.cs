@@ -217,7 +217,7 @@ public sealed class TwilioWebhookEndpointsTests
         ApiFactory api = new(media: media);
         Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> host = api.WithTwilioWebhooks();
         MarketingOptInService optIns = host.Services.GetRequiredService<MarketingOptInService>();
-        await optIns.SignUpAsync(Phone, Cancellation);
+        await optIns.ConfirmedSignUpAsync(Phone, Cancellation);
         return (media, host.CreateClient(), optIns);
     }
 

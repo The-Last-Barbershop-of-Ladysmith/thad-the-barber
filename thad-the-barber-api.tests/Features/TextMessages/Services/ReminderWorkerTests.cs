@@ -103,11 +103,9 @@ public sealed class ReminderWorkerTests
     private static async Task<TextHarness> HarnessWithJobAsync(DateTimeOffset now)
     {
         TextHarness texts = TextHarness.Create(time: new FakeTimeProvider(now - TimeSpan.FromDays(3)));
-        await texts.Reminders.ScheduleAsync(
-            new Appointment("BOOKING1", 1, AppointmentStatus.Accepted, bookingStart),
-            Phone,
-            Cancellation
-        );
+        Appointment booking = new("BOOKING1", 1, AppointmentStatus.Accepted, bookingStart);
+        texts.HasSquareBooking(booking);
+        await texts.Reminders.ScheduleAsync(booking, Phone, Cancellation);
         texts.Time.SetUtcNow(now);
         return texts;
     }

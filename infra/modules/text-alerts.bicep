@@ -15,7 +15,7 @@ param tags object
 var sendFailedQuery = '''
 AppTraces
 | where _ResourceId has 'APP_INSIGHTS'
-| where tostring(Properties.EventName) in ('TextUnreachable', 'TextRefused', 'RemindersFailed', 'AnnouncementTextsFailed', 'BookingTextNotHandled')
+| where tostring(Properties.EventName) in ('TextUnreachable', 'TextRefused', 'RemindersFailed', 'AnnouncementTextsFailed', 'BookingTextNotHandled', 'NewsConfirmationNotHandled')
 | project TimeGenerated, EventName = tostring(Properties.EventName), Message
 '''
 
