@@ -10,7 +10,7 @@ namespace ThadTheBarber.Api.Features.Shop.Services;
 /// </summary>
 public static class ShopContactCard
 {
-    public const string Path = "/api/shop/contact.vcf";
+    private const string Path = "/api/shop/contact.vcf";
 
     private const int MaxLineLength = 75;
     private const string LineBreak = "\r\n";

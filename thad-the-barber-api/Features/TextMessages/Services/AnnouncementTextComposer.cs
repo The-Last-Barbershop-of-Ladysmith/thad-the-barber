@@ -2,33 +2,39 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using ThadTheBarber.Api.Features.TextMessages.Models;
 
 namespace ThadTheBarber.Api.Features.TextMessages.Services;
 
 /// <summary>Turns an announcement into text-message wording, and names its send record.</summary>
 public static partial class AnnouncementTextComposer
 {
-    public const string NewsOffNotice = "Reply NEWSOFF to stop shop news only.";
+    private const string NewsOffNotice = "Reply NEWSOFF to stop shop news only.";
 
-    public const string StopNotice = "Reply STOP to opt out.";
+    private const string StopNotice = "Reply STOP to opt out.";
 
     /// <summary>What ends every news text: NEWSOFF leaves the news and keeps the booking texts, STOP ends them all.</summary>
     public const string OptOutNotice = NewsOffNotice + " " + StopNotice;
 
     private const int MaxBodyLength = 240;
 
-    /// <summary>"Shop: Title. First part of the body… https://site Reply NEWSOFF to stop shop news only. Reply STOP to opt out."</summary>
+    /// <summary>Three dots, not the one-character ellipsis: that character would make the whole text Unicode, which fits far fewer characters in a segment.</summary>
+    private const string Ellipsis = "...";
+
+    /// <summary>"Shop: Title. First part of the body... https://site Reply NEWSOFF to stop shop news only. Reply STOP to opt out."</summary>
     public static string Compose(string shopName, string title, string? bodyHtml, string siteUrl)
     {
+        string headline = title.Trim().TrimEnd('.', '!', '?');
+        string head = $"{shopName}: {headline}.";
+        string tail = $" {siteUrl.TrimEnd('/')} {OptOutNotice}";
+        int room = Math.Min(MaxBodyLength, AnnouncementTextRequest.MaxMessageLength - head.Length - tail.Length - 1);
         string body = ToPlainText(bodyHtml ?? string.Empty);
-        if (body.Length > MaxBodyLength)
+        if (body.Length > room)
         {
-            body = body[..MaxBodyLength].TrimEnd() + "…";
+            body = room > Ellipsis.Length ? body[..(room - Ellipsis.Length)].TrimEnd() + Ellipsis : string.Empty;
         }
 
-        string headline = title.Trim().TrimEnd('.', '!', '?');
-        string lead = body.Length > 0 ? $"{shopName}: {headline}. {body}" : $"{shopName}: {headline}.";
-        return $"{lead} {siteUrl.TrimEnd('/')} {OptOutNotice}";
+        return (body.Length > 0 ? $"{head} {body}" : head) + tail;
     }
 
     /// <summary>

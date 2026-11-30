@@ -35,37 +35,55 @@ public sealed partial class TextMessageSender(
     {
         if (!IsEnabled)
         {
-            return new SendAttempt(SendOutcome.Disabled, null);
+            return new SendAttempt(
+                SendOutcome.Disabled,
+                null
+            );
         }
 
         try
         {
             string sid = await twilio.SendAsync(phone, body, cancellationToken);
             await log.RecordAsync(kind, reference, sid, "sent", cancellationToken);
-            return new SendAttempt(SendOutcome.Sent, sid);
+            return new SendAttempt(
+                SendOutcome.Sent,
+                sid
+            );
         }
         catch (TwilioNotConfiguredException)
         {
             LogNotConfigured(logger, kind);
-            return new SendAttempt(SendOutcome.Disabled, null);
+            return new SendAttempt(
+                SendOutcome.Disabled,
+                null
+            );
         }
         catch (TwilioRequestFailedException exception) when (exception.TwilioErrorCode == RecipientOptedOutErrorCode)
         {
             await optIns.OptOutAsync(phone, cancellationToken);
             await log.RecordAsync(kind, reference, null, "recipient-opted-out", cancellationToken);
-            return new SendAttempt(SendOutcome.OptedOut, null);
+            return new SendAttempt(
+                SendOutcome.OptedOut,
+                null
+            );
         }
         catch (TwilioRequestFailedException exception) when (exception.StatusCode is > 0 and < 500)
         {
             LogRefused(logger, kind, exception.StatusCode, exception.TwilioErrorCode);
             await log.RecordAsync(kind, reference, null, $"refused-{exception.TwilioErrorCode}", cancellationToken);
-            return new SendAttempt(SendOutcome.Failed, null);
+            return new SendAttempt(
+                SendOutcome.Failed,
+                null
+            );
         }
         catch (TwilioRequestFailedException)
         {
             LogUnreachable(logger, kind);
             await log.RecordAsync(kind, reference, null, "unreachable", cancellationToken);
-            return new SendAttempt(SendOutcome.Uncertain, null);
+            return new SendAttempt(
+                SendOutcome.Uncertain,
+                null
+            );
         }
     }
 
@@ -80,7 +98,10 @@ public sealed partial class TextMessageSender(
     {
         if (!IsEnabled)
         {
-            return new SendAttempt(SendOutcome.Disabled, null);
+            return new SendAttempt(
+                SendOutcome.Disabled,
+                null
+            );
         }
 
         string container = storageSettings.Value.ContentContainerName;

@@ -185,11 +185,12 @@ public sealed class MarketingOptInServiceTests
     }
 
     [Fact]
-    public async Task SigningUpAgainWhileStillPendingOrOnceActiveAsksForNoSecondConfirmation()
+    public async Task SigningUpAgainWhilePendingNamesTheSameConfirmationAndOnceActiveAsksForNone()
     {
-        await _optIns.SignUpAsync(FirstPhone, Cancellation);
+        DateTimeOffset? pendingSince = await _optIns.SignUpAsync(FirstPhone, Cancellation);
+        _time.Advance(TimeSpan.FromHours(2));
 
-        Assert.Null(await _optIns.SignUpAsync(FirstPhone, Cancellation));
+        Assert.Equal(pendingSince, await _optIns.SignUpAsync(FirstPhone, Cancellation));
         await _optIns.OptInAgainAsync(FirstPhone, Cancellation);
         Assert.Null(await _optIns.SignUpAsync(FirstPhone, Cancellation));
     }

@@ -55,6 +55,15 @@ public sealed class TextMessagesSettingsValidatorTests
         Assert.False(Validate(settings).Succeeded);
     }
 
+    [Fact]
+    public void ALeadLongerThanTheReminderRunLooksAheadFails()
+    {
+        TextMessagesSettings settings = EnabledSettings();
+        settings.ReminderLead = TimeSpan.FromHours(72);
+
+        Assert.Contains(nameof(TextMessagesSettings.ReminderLead), Validate(settings).FailureMessage, StringComparison.Ordinal);
+    }
+
     private static ValidateOptionsResult Validate(TextMessagesSettings settings) =>
         new TextMessagesSettingsValidator().Validate(null, settings);
 

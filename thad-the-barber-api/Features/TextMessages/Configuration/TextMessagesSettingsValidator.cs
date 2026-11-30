@@ -23,6 +23,11 @@ public sealed class TextMessagesSettingsValidator : IValidateOptions<TextMessage
             failures.Add($"{TextMessagesSettings.SectionName}:{nameof(TextMessagesSettings.ReminderLead)} must be longer than {nameof(TextMessagesSettings.ReminderMinimumNotice)}, which must be positive.");
         }
 
+        if (options.ReminderLead > TimeSpan.FromHours(48))
+        {
+            failures.Add($"{TextMessagesSettings.SectionName}:{nameof(TextMessagesSettings.ReminderLead)} can be at most 48 hours: the reminder run only looks two days ahead.");
+        }
+
         if (options.ReminderHours.Count == 0 || options.ReminderHours.Any(hour => hour is < 0 or > 23))
         {
             failures.Add($"{TextMessagesSettings.SectionName}:{nameof(TextMessagesSettings.ReminderHours)} needs at least one hour from 0 to 23.");

@@ -120,15 +120,9 @@ public sealed class BookingService(
     /// </summary>
     private async Task RecordTextChoicesAsync(Appointment appointment, BookingRequest request, CancellationToken cancellationToken)
     {
-        if (request.HasMarketingConsent)
-        {
-            await newsSignUps.SignUpFromBookingAsync(request.Phone, cancellationToken);
-        }
-
-        if (request.HasTextConsent)
-        {
-            await bookingTexts.AfterBookedAsync(appointment, request.Phone, cancellationToken);
-        }
+        Task newsSignUp = request.HasMarketingConsent ? newsSignUps.SignUpFromBookingAsync(request.Phone, cancellationToken) : Task.CompletedTask;
+        Task bookingText = request.HasTextConsent ? bookingTexts.AfterBookedAsync(appointment, request.Phone, cancellationToken) : Task.CompletedTask;
+        await Task.WhenAll(newsSignUp, bookingText);
     }
 
     /// <summary>

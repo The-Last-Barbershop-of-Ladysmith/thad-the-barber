@@ -93,9 +93,16 @@ public sealed partial class ReminderService(
             List<StoredBlob> jobs = await storage.ListAsync(container, TextBlobNames.ReminderDayPrefix(today.AddDays(dayOffset)), cancellationToken);
             foreach (StoredBlob blob in jobs)
             {
-                if (await TrySendReminderAsync(container, blob.Name, shop, zone, now, cancellationToken))
+                try
                 {
-                    sentCount++;
+                    if (await TrySendReminderAsync(container, blob.Name, shop, zone, now, cancellationToken))
+                    {
+                        sentCount++;
+                    }
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    LogJobFailed(logger, exception);
                 }
             }
         }
@@ -126,15 +133,15 @@ public sealed partial class ReminderService(
 
         if (untilStart < settings.Value.ReminderMinimumNotice)
         {
-            await storage.TryReplaceTextAsync(container, blobName, TextJson.Write(job with { State = ReminderState.Skipped, FinishedAt = now }), stored.ETag, cancellationToken);
+            await SkipAsync(container, blobName, job, stored, now, cancellationToken);
             return false;
         }
 
         Appointment? booking = await square.GetBookingAsync(job.BookingId, cancellationToken);
-        bool isStillOn = booking is not null && booking.IsActive && booking.StartAt == job.StartAt;
+        bool isStillOn = booking is not null && booking.IsHeldAt(job.StartAt);
         if (!isStillOn)
         {
-            await storage.TryReplaceTextAsync(container, blobName, TextJson.Write(job with { State = ReminderState.Skipped, FinishedAt = now }), stored.ETag, cancellationToken);
+            await SkipAsync(container, blobName, job, stored, now, cancellationToken);
             return false;
         }
 
@@ -160,6 +167,9 @@ public sealed partial class ReminderService(
 
         return attempt.Outcome == SendOutcome.Sent;
     }
+
+    private async Task SkipAsync(string container, string blobName, ReminderJob job, StoredText stored, DateTimeOffset now, CancellationToken cancellationToken) =>
+        await storage.TryReplaceTextAsync(container, blobName, TextJson.Write(job with { State = ReminderState.Skipped, FinishedAt = now }), stored.ETag, cancellationToken);
 
     private async Task ReplaceAfterClaimAsync(string container, string blobName, ReminderJob finished, CancellationToken cancellationToken)
     {
@@ -188,4 +198,7 @@ public sealed partial class ReminderService(
 
     [LoggerMessage(EventName = "ReminderNotUpdated", Level = LogLevel.Warning, Message = "A reminder's job couldn't be moved to {State} after its text was handled.")]
     private static partial void LogJobNotUpdated(ILogger logger, Exception exception, ReminderState state);
+
+    [LoggerMessage(EventName = "RemindersFailed", Level = LogLevel.Error, Message = "One reminder couldn't be handled, so the run went on to the others.")]
+    private static partial void LogJobFailed(ILogger logger, Exception exception);
 }

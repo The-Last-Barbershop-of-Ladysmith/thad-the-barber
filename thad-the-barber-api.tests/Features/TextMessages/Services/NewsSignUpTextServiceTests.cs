@@ -51,6 +51,20 @@ public sealed class NewsSignUpTextServiceTests
     }
 
     [Fact]
+    public async Task ASignUpWhoseConfirmationNeverWentOutIsTextedWhenTheyTryAgain()
+    {
+        TextHarness texts = TextHarness.Create();
+        texts.Twilio.Failure = new TwilioRequestFailedException(400, 21211);
+        await texts.NewsSignUps.SignUpAsync(Phone, Cancellation);
+        texts.Twilio.Failure = null;
+
+        await texts.NewsSignUps.SignUpAsync(Phone, Cancellation);
+        await texts.NewsSignUps.SignUpAsync(Phone, Cancellation);
+
+        Assert.Single(texts.Twilio.Sent);
+    }
+
+    [Fact]
     public async Task SigningUpAgainAfterOptingOutIsTextedAgain()
     {
         TextHarness texts = TextHarness.Create();

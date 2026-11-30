@@ -94,6 +94,27 @@ public sealed class TwilioWebhookEndpointsTests
     }
 
     [Fact]
+    public async Task NEWSOFFStillTakesThePhoneOffTheListWhenSquareIsDownAndTheShopNameCantBeHad()
+    {
+        FakeMediaStorage media = new();
+        using ApiFactory api = new(media: media, square: new FakeSquareService
+        {
+            ReadFailure = new HttpRequestException("Square is down."),
+        });
+        Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> host = api.WithTwilioWebhooks();
+        MarketingOptInService optIns = host.Services.GetRequiredService<MarketingOptInService>();
+        await optIns.ConfirmedSignUpAsync(Phone, Cancellation);
+
+        using HttpResponseMessage response = await host.CreateClient().SendAsync(
+            TwilioWebhooks.SignedRequest(Incoming, new() { ["From"] = Phone, ["Body"] = "NEWSOFF" }),
+            Cancellation);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("<Response></Response>", await response.Content.ReadAsStringAsync(Cancellation));
+        Assert.Empty(await optIns.ListActiveAsync(Cancellation));
+    }
+
+    [Fact]
     public async Task NEWSOFFFromAPhoneNotOnTheListStillGetsTheAnswerAndAddsNothing()
     {
         FakeMediaStorage media = new();

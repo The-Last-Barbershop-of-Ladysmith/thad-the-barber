@@ -124,6 +124,20 @@ public sealed class ReminderServiceTests
     }
 
     [Fact]
+    public async Task OneJobThatCantBeReadDoesNotStopTheOthersFromBeingSent()
+    {
+        TextHarness texts = Harness();
+        texts.Storage.ContentFiles["reminders/2026-11-19/AAA-BROKEN.json"] = "not json";
+        await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
+        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromHours(20));
+
+        int sent = await texts.Reminders.RunAsync(Cancellation);
+
+        Assert.Equal(1, sent);
+        Assert.Single(texts.Twilio.Sent);
+    }
+
+    [Fact]
     public async Task ARunThatComesAgainSendsNothingMore()
     {
         TextHarness texts = Harness();

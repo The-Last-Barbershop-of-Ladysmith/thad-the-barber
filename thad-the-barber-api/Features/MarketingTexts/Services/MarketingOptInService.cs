@@ -46,7 +46,10 @@ public sealed partial class MarketingOptInService(
 
     public static string BlobNameFor(string phone) => $"{Prefix}{HashFor(phone)}.json";
 
-    /// <summary>Lists a booking's sign-up as pending; the moment it was made when the phone now needs a confirmation text, else null.</summary>
+    /// <summary>
+    /// Lists a booking's sign-up as pending. Null when the phone is already active; otherwise the moment its sign-up became
+    /// pending, which names its confirmation text, so asking again while pending retries a text that never went out.
+    /// </summary>
     public async Task<DateTimeOffset?> AddAsync(string phone, MarketingOptInSource source, CancellationToken cancellationToken)
     {
         try
@@ -60,7 +63,7 @@ public sealed partial class MarketingOptInService(
         }
     }
 
-    /// <summary>Lists the form's sign-up as pending; the moment it was made when the phone now needs a confirmation text, else null.</summary>
+    /// <summary>Lists the form's sign-up as pending, like <see cref="AddAsync"/>.</summary>
     public async Task<DateTimeOffset?> SignUpAsync(string phone, CancellationToken cancellationToken)
     {
         try
@@ -116,12 +119,17 @@ public sealed partial class MarketingOptInService(
         for (int attempt = 0; attempt < MaxAttempts; attempt++)
         {
             StoredText? stored = await storage.ReadTextWithETagAsync(container, blobName, cancellationToken);
-            if (stored is null || Read(stored.Text) is { IsActive: true })
+            if (stored is null)
             {
                 return false;
             }
 
             MarketingOptIn existing = Read(stored.Text);
+            if (existing.IsActive)
+            {
+                return false;
+            }
+
             if (existing.IsPending)
             {
                 if (await storage.TryReplaceTextAsync(container, blobName, Serialize(existing with { PendingSince = null }), stored.ETag, cancellationToken))
@@ -203,9 +211,14 @@ public sealed partial class MarketingOptInService(
             }
 
             MarketingOptIn current = Read(stored.Text);
-            if (current.IsActive || current.IsPending)
+            if (current.IsActive)
             {
                 return null;
+            }
+
+            if (current.IsPending)
+            {
+                return current.PendingSince;
             }
 
             if (await storage.TryReplaceTextAsync(container, blobName, Serialize(fresh), stored.ETag, cancellationToken))

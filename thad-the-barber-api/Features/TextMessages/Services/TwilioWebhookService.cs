@@ -57,10 +57,24 @@ public sealed partial class TwilioWebhookService(
             case TwilioReply.NewsOff:
                 await optIns.OptOutAsync(phone, cancellationToken);
                 LogReply(logger, "newsoff");
-                return NewsTextMessages.NewsOffReply((await square.GetShopDetailsAsync(cancellationToken)).Name);
+                return await NewsOffReplyAsync(cancellationToken);
         }
 
         return null;
+    }
+
+    /// <summary>The answer to NEWSOFF, or null when the shop's name can't be had: the customer is off the list either way.</summary>
+    private async Task<string?> NewsOffReplyAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return NewsTextMessages.NewsOffReply((await square.GetShopDetailsAsync(cancellationToken)).Name);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogNewsOffReplyNotSent(logger, exception);
+            return null;
+        }
     }
 
     public async Task HandleStatusAsync(string path, IReadOnlyDictionary<string, string> form, string? signature, CancellationToken cancellationToken)
@@ -110,6 +124,9 @@ public sealed partial class TwilioWebhookService(
 
         return keyword.Equals("HELP", StringComparison.OrdinalIgnoreCase) ? TwilioReply.Help : TwilioReply.None;
     }
+
+    [LoggerMessage(EventName = "NewsOffReplyNotSent", Level = LogLevel.Warning, Message = "A customer left the shop news but the answer couldn't be built.")]
+    private static partial void LogNewsOffReplyNotSent(ILogger logger, Exception exception);
 
     [LoggerMessage(EventName = "TwilioReply", Level = LogLevel.Information, Message = "A customer replied {Reply} to the shop's number.")]
     private static partial void LogReply(ILogger logger, string reply);
