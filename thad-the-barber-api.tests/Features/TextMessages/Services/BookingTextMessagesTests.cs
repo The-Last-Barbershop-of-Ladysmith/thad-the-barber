@@ -1,0 +1,31 @@
+using ThadTheBarber.Api.Features.TextMessages.Services;
+
+namespace ThadTheBarber.Api.Tests.Features.TextMessages.Services;
+
+public sealed class BookingTextMessagesTests
+{
+    private const string ManageLink = "https://www.example.com/book/manage/BOOKING1#t=made-up";
+
+    private static readonly TimeZoneInfo zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+    private static readonly DateTimeOffset start = new(2026, 12, 1, 20, 30, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void TheConfirmationSaysWhenOffersTheCalendarAndTheManageLinkAndTheOptOut()
+    {
+        string text = BookingTextMessages.Confirmation("Made-Up Fades", zone, start, ManageLink);
+
+        Assert.Equal(
+            $"Made-Up Fades: you're booked for Tue, Dec 1 at 3:30 PM. Add it to your calendar, or see, change, or cancel it: {ManageLink} Reply STOP to opt out.",
+            text
+        );
+    }
+
+    [Fact]
+    public void TheReminderCarriesTheManageLinkAndTheOptOut()
+    {
+        string text = BookingTextMessages.Reminder("Made-Up Fades", zone, start, ManageLink);
+
+        Assert.Contains(ManageLink, text, StringComparison.Ordinal);
+        Assert.EndsWith("Reply STOP to opt out.", text, StringComparison.Ordinal);
+    }
+}

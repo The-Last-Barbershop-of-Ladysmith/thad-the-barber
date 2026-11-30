@@ -6,7 +6,7 @@ namespace ThadTheBarber.Api.Features.TextMessages.Services;
 public static class BookingTextMessages
 {
     public static string Confirmation(string shopName, TimeZoneInfo zone, DateTimeOffset startAt, string manageLink) =>
-        $"{shopName}: you're booked for {Format(zone, startAt)}. See, change or cancel it here: {manageLink} Reply STOP to opt out.";
+        $"{shopName}: you're booked for {Format(zone, startAt)}. Add it to your calendar, or see, change, or cancel it: {manageLink} Reply STOP to opt out.";
 
     public static string Reminder(string shopName, TimeZoneInfo zone, DateTimeOffset startAt, string manageLink) =>
         $"{shopName}: a reminder that you're booked for {Format(zone, startAt)}. Need to change or cancel? {manageLink} Reply STOP to opt out.";
