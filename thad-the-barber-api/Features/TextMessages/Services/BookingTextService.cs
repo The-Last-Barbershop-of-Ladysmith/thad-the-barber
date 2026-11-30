@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Options;
 using ThadTheBarber.Api.Features.TextMessages.Configuration;
+using ThadTheBarber.Api.Features.Shop.Services;
 using ThadTheBarber.Api.Features.TextMessages.Models;
 using ThadTheBarber.Api.Square.Models;
 using ThadTheBarber.Api.Square.Services;
+using ThadTheBarber.Api.Twilio.Configuration;
 
 namespace ThadTheBarber.Api.Features.TextMessages.Services;
 
@@ -15,6 +17,7 @@ public sealed partial class BookingTextService(
     TextMessageSender sender,
     ReminderService reminders,
     IOptions<TextMessagesSettings> settings,
+    IOptions<TwilioSettings> twilio,
     ILogger<BookingTextService> logger)
 {
     public async Task AfterBookedAsync(Appointment appointment, string phone, CancellationToken cancellationToken)
@@ -28,7 +31,7 @@ public sealed partial class BookingTextService(
         {
             ShopDetails shop = await square.GetShopDetailsAsync(cancellationToken);
             TimeZoneInfo zone = shop.GetTimeZone();
-            string body = BookingTextMessages.Confirmation(shop.Name, zone, appointment.StartAt, reminders.ManageLink(appointment.Id));
+            string body = BookingTextMessages.Confirmation(shop.Name, zone, appointment.StartAt, reminders.ManageLink(appointment.Id), ShopContactCard.Link(twilio.Value.WebhookBaseUrl));
             await sender.SendOnceAsync(TextKind.Confirmation, TextBlobNames.Confirmation(appointment.Id), appointment.Id, phone, body, cancellationToken);
             await reminders.ScheduleAsync(appointment, phone, cancellationToken);
         }

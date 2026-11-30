@@ -1,4 +1,7 @@
+using System.Text;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Options;
+using ThadTheBarber.Api.Features.TextMessages.Configuration;
 using ThadTheBarber.Api.Features.Shop.Mappers;
 using ThadTheBarber.Api.Features.Shop.Models;
 using ThadTheBarber.Api.Features.Shop.Services;
@@ -15,7 +18,22 @@ public static class ShopEndpoints
             .AllowAnonymous()
             .WithName("GetShop")
             .WithTags("Shop");
+        api.MapGet("/shop/contact.vcf", GetContactCardAsync)
+            .AllowAnonymous()
+            .WithName("GetShopContactCard")
+            .WithTags("Shop");
         return api;
+    }
+
+    /// <summary>The shop as a contact card to save, which a customer opens from a link in the booking text.</summary>
+    internal static async Task<FileContentHttpResult> GetContactCardAsync(
+        ISquareService square,
+        IOptions<TextMessagesSettings> textSettings,
+        CancellationToken cancellationToken)
+    {
+        ShopDetails shopDetails = await square.GetShopDetailsAsync(cancellationToken);
+        string card = ShopContactCard.Build(shopDetails, textSettings.Value.SiteUrl);
+        return TypedResults.File(Encoding.UTF8.GetBytes(card), "text/vcard; charset=utf-8", "contact.vcf");
     }
 
     internal static async Task<Ok<ShopInfo>> GetShopAsync(
