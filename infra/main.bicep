@@ -25,7 +25,7 @@ type environmentConfig = {
   @description('Emails the shared action group when a contact-page question or issue arrives. On unless set to false.')
   contactAlerts: bool?
 
-  @description('Three alerts for the shop\'s own texts (a send failed, a text not delivered, no reminder run in a day). Off unless set: turn on where TextMessages:IsEnabled is true.')
+  @description('Three alerts for the shop\'s own texts (a send failed, a text not delivered, no reminder run in a day). Off unless set: turn on where texts are on (a Twilio Messaging Service is set).')
   textAlerts: bool?
 
   @description('Lets the admin (adminPrincipalId) sign with this environment\'s session-JWT key, so local runs under az login can issue session tokens. Dev only.')

@@ -1,14 +1,15 @@
 namespace ThadTheBarber.Api.Features.TextMessages.Configuration;
 
 /// <summary>
-/// The shop's own booking texts (confirmation with the manage link, one reminder) and its announcement texts. Everything
-/// stays off until <see cref="IsEnabled"/> is true, which is set only once Twilio is set up and the campaign is approved;
-/// until then Square's own texts are the ones customers get, and turning both on would send two.
+/// The shop's own booking texts (confirmation with the manage link, one reminder) and its announcement texts. They are on
+/// wherever Twilio can send texts (a Messaging Service or a sender number is set), which in the deployed environments is
+/// only prod, where the registered campaign is; everywhere else Square's own texts are the ones customers get.
 /// </summary>
 public sealed class TextMessagesSettings
 {
     public const string SectionName = "TextMessages";
 
+    /// <summary>Set at startup from the Twilio settings, not from configuration.</summary>
     public bool IsEnabled { get; set; }
 
     /// <summary>The site customers open, <c>https://…</c> with no trailing slash needed; the manage link is built from it.</summary>

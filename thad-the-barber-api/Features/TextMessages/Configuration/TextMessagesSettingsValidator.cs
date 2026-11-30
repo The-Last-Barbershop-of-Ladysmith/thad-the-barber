@@ -1,10 +1,9 @@
 using Microsoft.Extensions.Options;
-using ThadTheBarber.Api.Twilio.Configuration;
 
 namespace ThadTheBarber.Api.Features.TextMessages.Configuration;
 
-/// <summary>Fails startup when texts are switched on without what they need, so a half-set-up environment doesn't start texting.</summary>
-public sealed class TextMessagesSettingsValidator(IOptions<TwilioSettings> twilio) : IValidateOptions<TextMessagesSettings>
+/// <summary>Fails startup when Twilio can send texts but the texts' own settings are missing, so a half-set-up environment doesn't start texting.</summary>
+public sealed class TextMessagesSettingsValidator : IValidateOptions<TextMessagesSettings>
 {
     public ValidateOptionsResult Validate(string? name, TextMessagesSettings options)
     {
@@ -17,11 +16,6 @@ public sealed class TextMessagesSettingsValidator(IOptions<TwilioSettings> twili
         if (!Uri.TryCreate(options.SiteUrl, UriKind.Absolute, out Uri? siteUrl) || siteUrl.Scheme != Uri.UriSchemeHttps)
         {
             failures.Add($"{TextMessagesSettings.SectionName}:{nameof(TextMessagesSettings.SiteUrl)} must be an https URL while texts are enabled.");
-        }
-
-        if (!twilio.Value.CanSendTexts)
-        {
-            failures.Add($"{TextMessagesSettings.SectionName}:{nameof(TextMessagesSettings.IsEnabled)} needs Twilio set up with a Messaging Service or a sender number.");
         }
 
         if (options.ReminderMinimumNotice <= TimeSpan.Zero || options.ReminderLead <= options.ReminderMinimumNotice)

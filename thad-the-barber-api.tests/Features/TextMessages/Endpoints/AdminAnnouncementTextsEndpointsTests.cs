@@ -156,7 +156,6 @@ public sealed class AdminAnnouncementTextsEndpointsTests
         {
             TwilioWebhooks.ConfigureTwilio(builder);
             builder.UseSetting("Twilio:FromNumber", "+15005550006");
-            builder.UseSetting("TextMessages:IsEnabled", "true");
             builder.UseSetting("TextMessages:SiteUrl", "https://www.example.com");
             builder.ConfigureTestServices(services => services.AddSingleton<ITwilioMessageService>(twilio));
         });

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using ThadTheBarber.Api.Features.TextMessages.Services;
+using ThadTheBarber.Api.Twilio.Configuration;
 
 namespace ThadTheBarber.Api.Features.TextMessages.Configuration;
 
@@ -9,6 +10,7 @@ public static class TextMessagesSetup
     {
         services.AddOptions<TextMessagesSettings>()
             .Bind(configuration.GetSection(TextMessagesSettings.SectionName))
+            .Configure<IOptions<TwilioSettings>>((settings, twilio) => settings.IsEnabled = twilio.Value.CanSendTexts)
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<TextMessagesSettings>, TextMessagesSettingsValidator>();
         services.AddSingleton<TextLog>();
