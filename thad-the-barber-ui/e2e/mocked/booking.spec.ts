@@ -81,6 +81,25 @@ test.describe(
     );
 
     test(
+      'pages to the next month and back, and stays on it once the days of that month arrive',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        await page.goto('/book');
+        const calendar: Locator = page.getByTestId('date-picker');
+        const month: Locator = calendar.locator('.p-datepicker-select-month');
+        await expect(month).toBeVisible();
+        const firstMonth: string = await month.innerText();
+
+        await calendar.locator('.p-datepicker-next-button').click();
+        await expect(page.getByTestId('dates-loading')).toHaveCount(0);
+
+        await expect(month).not.toHaveText(firstMonth);
+        await expect(openDays(page).first()).toBeVisible();
+        await calendar.locator('.p-datepicker-prev-button').click();
+        await expect(month).toHaveText(firstMonth);
+      },
+    );
+
+    test(
       'shows the shop notice above the form with its line breaks kept',
       async ({ page }: { page: Page; }): Promise<void> => {
         const noticeText: string = 'Park behind the shop.\nSide door is on Pretend Alley.';
