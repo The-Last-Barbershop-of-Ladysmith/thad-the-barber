@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using ThadTheBarber.Api.Infrastructure.Storage.Models;
 using ThadTheBarber.Api.Infrastructure.Storage.Services;
 
@@ -17,7 +18,7 @@ public sealed class FakeMediaStorage : IMediaStorage
     ];
 
     /// <summary>Text files by name; a name with no entry doesn't exist.</summary>
-    public Dictionary<string, string> ContentFiles { get; } = [];
+    public ConcurrentDictionary<string, string> ContentFiles { get; } = [];
 
     /// <summary>Image files written through <see cref="WriteNewBytesAsync"/> by blob name, with the content type given.</summary>
     public Dictionary<string, (byte[] Bytes, string ContentType)> MediaFiles { get; } = [];
@@ -168,7 +169,7 @@ public sealed class FakeMediaStorage : IMediaStorage
 
         bool removed = MediaFiles.Remove(blobName);
         removed |= GalleryBlobs.RemoveAll(blob => blob.Name == blobName) > 0;
-        removed |= ContentFiles.Remove(blobName);
+        removed |= ContentFiles.TryRemove(blobName, out _);
         return Task.FromResult(removed);
     }
 }
