@@ -197,15 +197,12 @@ public sealed class ReminderWorkerTests
     private static async Task<TextHarness> HarnessWithJobAsync(DateTimeOffset now, List<OpeningPeriod>? hours = null)
     {
         FakeSquareService square = new();
-        if (hours is not null)
+        FakeSquareService squareWithHours = new()
         {
-            square = new FakeSquareService
-            {
-                ShopDetails = square.ShopDetails with { Hours = hours },
-            };
-        }
+            ShopDetails = square.ShopDetails with { Hours = hours ?? square.ShopDetails.Hours },
+        };
 
-        TextHarness texts = TextHarness.Create(square, time: new FakeTimeProvider(now - TimeSpan.FromDays(3)));
+        TextHarness texts = TextHarness.Create(squareWithHours, time: new FakeTimeProvider(now - TimeSpan.FromDays(3)));
         Appointment booking = new("BOOKING1", 1, AppointmentStatus.Accepted, bookingStart);
         texts.HasSquareBooking(booking);
         await texts.Reminders.ScheduleAsync(booking, Phone, Cancellation);
