@@ -1,0 +1,110 @@
+@if (announcements().length > 0) {
+  <section class="announcements site-gutter site-section" data-testid="announcements">
+    <p-carousel
+      class="slider"
+      [loop]="true"
+      [spacing]="24"
+      aria-label="Announcements"
+      [slide]="shownIndex()"
+      (onSlideChange)="showSlide($event.value)"
+    >
+      <p-carousel-content>
+        @for (item of announcements(); track $index) {
+          <p-carousel-item>
+            <div class="slide" [class.has-image]="item.image" data-testid="announcement">
+              <div class="slide-copy">
+                <p class="eyebrow">
+                  Shop news ·
+                  @if (item.startDate === item.endDate) {
+                    {{ item.endDate | date: "MMM d" }}
+                  } @else {
+                    Thru {{ item.endDate | date: "MMM d" }}
+                  }
+                </p>
+                <h2 class="section-title slide-title">{{ item.title }}</h2>
+                @if (item.bodyHtml) {
+                  <div
+                    class="body-copy rich-text max-w-[34em]"
+                    data-testid="announcement-body"
+                    [innerHTML]="item.bodyHtml"
+                  ></div>
+                }
+
+                @if (item.buttons.length > 0) {
+                  <div class="actions">
+                    @for (button of item.buttons; track $index) {
+                      @let isExternal = button.kind === linkKinds.External;
+                      <a
+                        pButton
+                        [href]="button.url"
+                        [attr.target]="isExternal ? '_blank' : null"
+                        [attr.rel]="isExternal ? 'noopener' : null"
+                        [severity]="buttonStyles[button.variant].severity"
+                        [variant]="buttonStyles[button.variant].variant"
+                      >
+                        {{ button.label }}
+                        @if (isExternal) {
+                          <i class="pi pi-external-link"></i>
+                        }
+                      </a>
+                    }
+                  </div>
+                }
+              </div>
+
+              @if (item.image; as image) {
+                <img
+                  [src]="image.src"
+                  loading="lazy"
+                  decoding="async"
+                  [alt]="image.alt"
+                  class="slide-media"
+                  [class.md:order-first]="image.position === imagePositions.Left"
+                  data-testid="announcement-image"
+                />
+              }
+            </div>
+          </p-carousel-item>
+        }
+      </p-carousel-content>
+
+      @if (announcements().length > 1) {
+        <div class="controls">
+          <div class="p-carousel-indicator-list">
+            @for (item of announcements(); track $index; let i = $index) {
+              <button
+                type="button"
+                pCarouselIndicator
+                [page]="i"
+                [attr.aria-label]="'Go to announcement ' + (i + 1) + ' of ' + announcements().length"
+                [attr.aria-current]="i === shownIndex() ? 'true' : null"
+              ></button>
+            }
+          </div>
+          <span class="count">{{ shownIndex() + 1 | number: "2.0-0" }} / {{ announcements().length | number: "2.0-0" }}</span>
+          <button
+            pButton
+            pCarouselPrev
+            type="button"
+            severity="secondary"
+            [rounded]="true"
+            [iconOnly]="true"
+            aria-label="Previous announcement"
+          >
+            <i class="pi pi-arrow-left"></i>
+          </button>
+          <button
+            pButton
+            pCarouselNext
+            type="button"
+            [rounded]="true"
+            [iconOnly]="true"
+            aria-label="Next announcement"
+          >
+            <i class="pi pi-arrow-right"></i>
+          </button>
+        </div>
+      }
+    </p-carousel>
+  </section>
+}

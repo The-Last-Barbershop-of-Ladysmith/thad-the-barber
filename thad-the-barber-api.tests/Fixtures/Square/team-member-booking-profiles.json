@@ -1,0 +1,10 @@
+{
+  "team_member_booking_profiles": [
+    {
+      "team_member_id": "TM_test-Barber01",
+      "display_name": "Sandbox Seller",
+      "is_bookable": true
+    }
+  ],
+  "errors": []
+}

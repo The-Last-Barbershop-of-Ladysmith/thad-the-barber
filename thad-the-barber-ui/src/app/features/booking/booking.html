@@ -1,0 +1,176 @@
+<app-titled-page>
+  @if (isRescheduling()) {
+    <span pageEyebrow class="eyebrow">Reschedule</span>
+  } @else {
+    <span pageEyebrow class="eyebrow">Book an appointment</span>
+  }
+  @if (isRescheduling()) {
+    <h1 pageHeading class="page-title">Pick a new time</h1>
+  } @else {
+    <h1 pageHeading class="page-title">Schedule your cut</h1>
+  }
+  @if (isRescheduling()) {
+    <div pageSubtitle class="stack items-start gap-2">
+      @if (currentTimeLabel(); as currentTime) {
+        <p class="m-0 text-muted-color" data-testid="current-time">Currently {{ currentTime }}</p>
+      }
+      @if (manageToken()) {
+        <button
+          pButton
+          type="button"
+          [link]="true"
+          data-testid="back-to-booking"
+          (click)="returnToBooking()"
+        >
+          <i class="pi pi-arrow-left"></i>
+          Back to your appointment
+        </button>
+      }
+    </div>
+  } @else {
+    <p pageSubtitle class="find-bookings-prompt m-0 text-muted-color">
+      Already booked?
+      <a class="inline-link" data-testid="find-bookings-link" routerLink="/book/manage"
+        >Find your bookings here</a
+      >
+    </p>
+  }
+
+  @if (shopNotice(); as notice) {
+    <p-message
+      severity="info"
+      icon="pi pi-info-circle"
+      styleClass="w-full"
+      data-testid="shop-notice"
+    >
+      <span class="whitespace-pre-line">{{ notice }}</span>
+    </p-message>
+  }
+
+  @if (isBotCheckFailed()) {
+    <app-notice-message data-testid="bot-check-failed" [notice]="botCheckFailedNotice" />
+  }
+
+  @if (isRescheduling() && !manageToken()) {
+    <app-notice-message data-testid="reschedule-not-found" [notice]="bookingNotFoundNotice" />
+  } @else {
+    @if (submitNotice(); as failureNotice) {
+      <app-notice-message [notice]="failureNotice" (retry)="confirm()" />
+    }
+    <form
+      class="booking-form relative"
+      [class.is-holding-height]="openStep() === bookingStep.Day"
+      [formGroup]="bookingForm"
+      (ngSubmit)="confirm()"
+    >
+      <!-- Browser only: PrimeNG's p-motion leaves a prerendered open panel display:none after hydration (22.1.5). -->
+      @defer (on immediate) {
+        <p-stepper class="booking-steps" [(value)]="openStep" [pt]="stepperPt">
+          <p-step-item [value]="bookingStep.Day">
+            <p-step [pt]="stepPt" [class.is-done]="isDayDone()">
+              <span class="step-title">Pick a day</span>
+              @if (pickedDayLabel(); as pickedDay) {
+                <span class="step-pick">{{ pickedDay }}</span>
+              } @else {
+                <span class="step-pick is-empty">Not picked yet</span>
+              }
+            </p-step>
+            <p-step-panel>
+              <ng-template #content>
+                <div class="step-content stack gap-4">
+                  <app-date-step [dateControl]="bookingForm.controls.date" />
+                </div>
+              </ng-template>
+            </p-step-panel>
+          </p-step-item>
+
+          <p-step-item [value]="bookingStep.Time">
+            <p-step
+              [pt]="stepPt"
+              [class.is-done]="isTimeDone()"
+              [disabled]="!bookingFormValue().date"
+            >
+              <span class="step-title">Select a time</span>
+              @if (pickedTimeLabel(); as pickedTime) {
+                <span class="step-pick">{{ pickedTime }}</span>
+              } @else {
+                <span class="step-pick is-empty">Not picked yet</span>
+              }
+            </p-step>
+            <p-step-panel>
+              <ng-template #content>
+                <div class="step-content stack gap-4">
+                  <app-time-step
+                    [startAtControl]="bookingForm.controls.startAt"
+                    [selectedDate]="bookingFormValue().date"
+                  />
+                </div>
+              </ng-template>
+            </p-step-panel>
+          </p-step-item>
+
+          <p-step-item [value]="bookingStep.Confirm">
+            <p-step [pt]="stepPt" [disabled]="!bookingFormValue().startAt">
+              <span class="step-title">{{
+                isRescheduling() ? 'Confirm' : 'Details & confirm'
+              }}</span>
+            </p-step>
+            <p class="sr-only" role="status" data-testid="submit-status">
+              @if (isSubmitting()) {
+                {{ isRescheduling() ? 'Moving your appointment' : 'Booking your appointment' }}
+              }
+            </p>
+            @if (isSubmitting()) {
+              <div class="steps-progress" aria-hidden="true">
+                <p-progressbar mode="indeterminate" />
+              </div>
+            }
+            <p-step-panel>
+              <ng-template #content>
+                <div class="step-content confirm-layout">
+                  <div class="confirm-form stack gap-4">
+                    @if (!isRescheduling()) {
+                      <app-details-step
+                        [nameControl]="bookingForm.controls.name"
+                        [phoneControl]="bookingForm.controls.phone"
+                        [consentControl]="bookingForm.controls.hasTextConsent"
+                        [marketingConsentControl]="bookingForm.controls.hasMarketingConsent"
+                      />
+                    }
+                    <button
+                      pButton
+                      type="submit"
+                      class="confirm-booking"
+                      data-testid="confirm-booking"
+                      [fluid]="true"
+                      [disabled]="!canConfirm()"
+                    >
+                      @if (isSubmitting()) {
+                        <svg data-p-icon="spinner" class="animate-spin"></svg>
+                      }
+                      {{ confirmLabel() }}
+                    </button>
+                  </div>
+                  @if (pickedDayLabel(); as pickedDay) {
+                    @if (pickedTimeLabel(); as pickedTime) {
+                      <app-appointment-summary [dayLabel]="pickedDay" [timeLabel]="pickedTime" />
+                    }
+                  }
+                </div>
+              </ng-template>
+            </p-step-panel>
+          </p-step-item>
+        </p-stepper>
+      } @placeholder {
+        <div class="steps-placeholder">
+          <p-skeleton width="100%" height="100%" />
+        </div>
+      }
+    </form>
+  }
+</app-titled-page>
+
+<p-confirmdialog
+  key="leave-booking"
+  [pt]="{ pcCloseButton: { root: { 'aria-label': 'Close' } } }"
+/>

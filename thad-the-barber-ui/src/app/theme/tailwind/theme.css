@@ -1,0 +1,398 @@
+/*
+ * Tailwind bridge for the PrimeNG theme.
+ * `tailwindcss-primeui` already maps primary-*, surface-*, text-color, text-muted-color,
+ * border-surface, rounded-border and bg-emphasis to the PrimeNG CSS variables.
+ * This file adds the brand tokens it doesn't cover, plus the repeated type and surface
+ * patterns from the wireframe as named utilities. Values live in ../tokens; here we only
+ * point at the CSS variables PrimeNG generates from them.
+ */
+
+@custom-variant dark (&:where(.app-dark, .app-dark *));
+
+@theme inline {
+  --font-sans: var(--p-font-family-sans);
+  --font-display: var(--p-font-family-display);
+
+  --color-ink: var(--p-ink);
+  --color-mint: var(--p-brand-success);
+  --color-divider: var(--p-brand-divider);
+
+  --radius-control: var(--p-border-radius-md);
+  --radius-tile: var(--p-border-radius-lg);
+  --radius-panel: var(--p-border-radius-xl);
+
+  --ease-brand: var(--p-brand-ease);
+
+  --text-shadow-hero: 0 2px 24px rgb(0 0 0 / 0.55);
+  --text-shadow-nav: 0 1px 8px rgb(0 0 0 / 0.8);
+
+  --drop-shadow-logo: 0 1px 6px rgb(0 0 0 / 0.6);
+}
+
+@layer base {
+  html {
+    scroll-padding-top: var(--p-brand-page-top-offset);
+
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    margin: 0;
+    background: var(--p-surface-950);
+    color: var(--p-text-color);
+    font-family: var(--p-font-family-sans);
+    letter-spacing: 0.01em;
+    word-spacing: 0.06em;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--p-font-family-display);
+    overflow-wrap: break-word;
+  }
+}
+
+/* ---- Typography ---------------------------------------------------------- */
+
+/* Children stacked in one grid cell, so the tallest sets the height. Pair with `crossfade-item` on each child. */
+@utility crossfade-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/*
+ * One of a crossfade-stack: waits below, rises in when `is-shown` is set, and lifts away when it was just shown.
+ * Set `--crossfade-lift` and `--crossfade-duration` on the stack.
+ */
+@utility crossfade-item {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(var(--crossfade-lift));
+  transition:
+    opacity var(--crossfade-duration) var(--p-brand-ease),
+    transform var(--crossfade-duration) var(--p-brand-ease);
+
+  &.is-shown {
+    opacity: 1;
+    transform: none;
+  }
+
+  &.is-leaving:not(.is-shown) {
+    transform: translateY(calc(var(--crossfade-lift) * -1));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* Small copper label above headings: "VISIT US", "TESTIMONIALS" */
+@utility eyebrow {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--p-primary-color);
+}
+
+/* Hero wordmark */
+@utility display-title {
+  margin: 0;
+  font-family: var(--p-font-family-display);
+  font-size: clamp(2.25rem, 5.4vw, 5.25rem);
+  line-height: 0.95;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--p-text-color);
+}
+
+/* Page title in the TitledPage band */
+@utility page-title {
+  margin: 0;
+  font-family: var(--p-font-family-display);
+  /* On phones the width of the screen decides, so the longest title word ("APPOINTMENT") fits at 320px. */
+  font-size: clamp(1.25rem, 6.2vw, 2.5rem);
+  line-height: 0.95;
+  font-weight: 800;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--p-text-color);
+
+  @media (min-width: 48rem) {
+    font-size: clamp(2.25rem, 5vw, 4.25rem);
+  }
+}
+
+/* Section headings */
+@utility section-title {
+  margin: 0;
+  font-family: var(--p-font-family-display);
+  font-size: clamp(2rem, 4.6vw, 4rem);
+  line-height: 0.95;
+  font-weight: 800;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--p-text-color);
+}
+
+/* Muted uppercase label over a value: "LOCATION", "PHONE", form field labels */
+@utility field-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--p-text-muted-color);
+}
+
+/* The asterisk after a required field's label; hide it from screen readers and mark the field aria-required */
+@utility required-mark {
+  margin-inline-start: 0.25rem;
+  color: var(--p-primary-color);
+}
+
+/* Fine print under a form or action: the privacy line, the reCAPTCHA notice */
+@utility small-print {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+  color: var(--p-text-muted-color);
+}
+
+/* A consent checkbox beside its label, with the rates and STOP wording under the label's first line */
+@utility consent-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+@utility consent-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  line-height: 1.4;
+  cursor: pointer;
+
+  & .small-print {
+    display: block;
+  }
+}
+
+/* Body paragraph inside panels */
+@utility body-copy {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--p-surface-100);
+}
+
+/* Muted line under a value or a section: "Next open chair", the tap-a-time hint */
+@utility caption {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--p-text-muted-color);
+  @media (min-width: 64rem) {
+    font-size: 1.0625rem;
+  }
+}
+
+/* "AM"/"PM" set small after a time in the display font */
+@utility time-period {
+  font-family: var(--p-font-family);
+  font-size: 0.8125rem;
+  letter-spacing: 0.05em;
+  color: var(--p-surface-100);
+}
+
+/* Formatting inside rich text from content (announcement bodies); the markup comes in through [innerHTML] */
+@utility rich-text {
+  & > * + * {
+    margin-top: 0.75em;
+  }
+  & a {
+    @apply inline-link;
+  }
+  & a[target='_blank'] {
+    @apply external-link;
+  }
+  & ul {
+    padding-left: 1.25em;
+    list-style: disc;
+  }
+  & ol {
+    padding-left: 1.25em;
+    list-style: decimal;
+  }
+  & h2,
+  & h3 {
+    font-family: var(--p-font-family-display);
+    font-weight: 800;
+    line-height: 1.05;
+    text-transform: uppercase;
+  }
+  & h2 {
+    font-size: 1.1em;
+  }
+  & mark {
+    background: var(--p-primary-300);
+    color: var(--p-surface-950);
+  }
+  & blockquote {
+    padding-left: 1em;
+    border-left: 3px solid var(--p-primary-color);
+    color: var(--p-surface-100);
+  }
+}
+
+/* A narrow reading column of titled sections split by hairlines (privacy, accessibility) */
+@utility legal-copy {
+  max-width: 68ch;
+  & section {
+    padding-block: 2.25rem;
+    border-top: 1px solid var(--p-brand-divider);
+    &:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+  }
+  & h2 {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--p-text-color);
+  }
+}
+
+/* Intro paragraph under a heading */
+@utility lead {
+  margin: 0;
+  font-size: clamp(1.0625rem, 2vw, 1.1875rem);
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--p-surface-100);
+}
+
+/*
+ * Link that turns copper on hover. Set the resting color with `--link-color` (not `color`),
+ * because component SCSS is unlayered and a plain `color` there would also override the hover.
+ */
+@utility nav-link {
+  color: var(--link-color, var(--p-text-color));
+  transition: color 0.2s ease;
+  &:hover {
+    color: var(--p-primary-hover-color);
+  }
+}
+
+/* Link inside running text: text-colored with a copper underline. Set the resting color with `--link-color`. */
+/*
+ * The underline is a 1px background line along the link's bottom edge rather than text-decoration, so it runs
+ * unbroken under the text, the gap and an external-link icon.
+ */
+@utility inline-link {
+  --underline-color: color-mix(in srgb, var(--p-primary-color) 60%, transparent);
+  color: var(--link-color, inherit);
+  text-decoration: none;
+  background: linear-gradient(var(--underline-color), var(--underline-color)) 0 100% / 100% 1px
+    no-repeat;
+  transition: color 0.2s ease;
+  &:hover {
+    --underline-color: currentColor;
+    color: var(--p-primary-hover-color);
+  }
+  &:is(button) {
+    cursor: pointer;
+  }
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+}
+
+/*
+ * A link that opens a new tab ends with PrimeIcons' external-link icon (pi-external-link's glyph), hidden from
+ * screen readers; its markup still adds the hidden "(opens in a new tab)" text.
+ */
+@utility external-link {
+  &::after {
+    content: '\e97f' / '';
+    margin-inline-start: 0.35em;
+    font-family: primeicons;
+    font-size: 0.75em;
+    font-weight: normal;
+    font-style: normal;
+    speak: none;
+  }
+}
+
+/* ---- Layout -------------------------------------------------------------- */
+
+/* Vertical flex column. Pair with a gap: `stack gap-3` */
+@utility stack {
+  display: flex;
+  flex-direction: column;
+}
+
+/*
+ * Side padding of the header, the hero and every home section: the mock's 4vw gutter (16px to 48px), or more once the
+ * screen is wider than 80rem, which centres their content in one column so all their edges line up.
+ */
+@utility site-gutter {
+  padding-inline: max(clamp(1rem, 4vw, 3rem), calc((100% - 80rem) / 2));
+}
+
+/*
+ * Vertical padding of a home section, taller from 48rem. A section that differs from the default sets
+ * `--section-padding` (below 48rem) or `--section-padding-lg` (from 48rem) on itself.
+ */
+@utility site-section {
+  position: relative;
+  padding-block: var(--section-padding, 3.5rem);
+
+  @media (min-width: 48rem) {
+    padding-block: var(--section-padding-lg, 5.5rem);
+  }
+}
+
+/*
+ * A page's content column below the fixed header, with its blocks stacked. It shares the footer's width and gutters
+ * (`--p-brand-page-width`, `--p-brand-page-gutter`), so their edges line up at every width; pages set no width or
+ * padding of their own.
+ */
+@utility page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  width: 100%;
+  max-width: calc(var(--p-brand-page-width) + 2 * var(--p-brand-page-gutter));
+  margin-inline: auto;
+  padding: 8rem var(--p-brand-page-gutter) 1.5rem;
+}
+
+/* ---- Surfaces ------------------------------------------------------------ */
+
+/* Gallery print: black frame around a cream mat */
+@utility photo-frame {
+  background: #000;
+  padding: 6px;
+  border-radius: var(--p-border-radius-xs);
+  box-shadow:
+    0 14px 30px -12px rgb(0 0 0 / 0.8),
+    0 2px 4px rgb(0 0 0 / 0.5);
+}
+
+@utility photo-mat {
+  background: #fbfaf6;
+  padding: clamp(6px, 1vw, 10px);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.06),
+    inset 0 2px 6px rgb(0 0 0 / 0.12);
+}

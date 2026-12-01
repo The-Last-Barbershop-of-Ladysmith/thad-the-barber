@@ -1,0 +1,76 @@
+// Padding, logo height and nav/menu visibility change per breakpoint, so they stay inline
+// as md: and lg: utilities; component SCSS would otherwise override them at every width.
+
+// The announcement strip and the bar, fixed together so the bar sits below the strip when there is one.
+.top {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 20;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--p-brand-header-border-color);
+  background: var(--p-brand-header-background);
+
+  .home-link {
+    display: block;
+    line-height: 0;
+
+    .logo {
+      display: block;
+      width: auto;
+    }
+  }
+
+  .bar-link {
+    --link-color: var(--p-text-muted-color);
+
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    white-space: nowrap;
+
+    &.back-link {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+  }
+
+  .section-nav {
+    flex-wrap: wrap;
+    gap: 0.5rem 1.75rem;
+  }
+
+  .actions {
+    align-items: center;
+    gap: 1.25rem;
+
+    .phone-link {
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      white-space: nowrap;
+
+      .pi {
+        font-size: 0.875rem;
+        color: var(--p-primary-color);
+      }
+    }
+  }
+}
+
+// Drawer content renders in PrimeNG's overlay panel, outside .bar.
+.drawer-link {
+  padding-block: 0.875rem;
+  border-bottom: 1px solid var(--p-brand-divider);
+  font-size: 1.125rem;
+  font-weight: 600;
+}

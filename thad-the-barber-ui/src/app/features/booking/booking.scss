@@ -1,0 +1,140 @@
+// On the narrowest phones this line sits right at the edge of wrapping, and the web font arriving can tip it onto a
+// second line. Two lines are held there so the page doesn't jump; from 24rem it is always one.
+.find-bookings-prompt {
+  min-height: 3rem;
+
+  @media (min-width: 24rem) {
+    min-height: 0;
+  }
+}
+
+// The height of the first step open, at each width (its text wraps less as the screen widens; from lg the steps are
+// tabs). The form holds it while the first step is open, which covers the stepper loading and its first frames being
+// collapsed, so the footer stays put. Later steps are shorter, so the hold ends when the visitor moves on.
+.booking-form {
+  --steps-height: 54rem;
+
+  &.is-holding-height {
+    min-height: var(--steps-height);
+  }
+
+  @media (min-width: 25rem) {
+    --steps-height: 58rem;
+  }
+
+  @media (min-width: 30rem) {
+    --steps-height: 62rem;
+  }
+
+  @media (min-width: 64rem) {
+    --steps-height: 38rem;
+  }
+
+  @media (min-width: 80rem) {
+    --steps-height: 40.5rem;
+  }
+}
+
+.steps-placeholder {
+  height: var(--steps-height);
+}
+
+.booking-steps {
+  border-top: 1px solid var(--p-brand-hairline);
+
+  p-step-item {
+    display: block;
+    border-bottom: 1px solid var(--p-brand-hairline);
+  }
+
+  .steps-progress {
+    margin-bottom: 1.125rem;
+  }
+
+  // From lg the step headers are tabs in a row over one hairline, and the open step's panel spans the width beneath
+  // them; phones keep PrimeNG's vertical rows. One template, so the steps and their panels never exist twice.
+  @media (min-width: 64rem) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(5, auto);
+    border-top: 0;
+
+    // The hairline under the tabs; while a booking is sent the progress bar takes its place.
+    &::before {
+      content: '';
+      grid-row: 2;
+      grid-column: 1 / -1;
+      height: 1px;
+      background: var(--p-brand-hairline);
+    }
+
+    p-step-item {
+      display: contents;
+    }
+
+    p-step {
+      grid-row: 1;
+    }
+
+    .steps-progress {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      margin-bottom: 0;
+    }
+
+    // Each panel has its own row under the tabs, so PrimeNG's own collapse and expand run here as on phones: the
+    // step that closes shrinks while the next one opens, and the page moves with them.
+    p-step-panel {
+      grid-column: 1 / -1;
+    }
+
+    p-step-item:nth-child(1) p-step-panel {
+      grid-row: 3;
+    }
+
+    p-step-item:nth-child(2) p-step-panel {
+      grid-row: 4;
+    }
+
+    p-step-item:nth-child(3) p-step-panel {
+      grid-row: 5;
+    }
+  }
+}
+
+.step-pick {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--p-text-muted-color);
+
+  // Tabs say "Not picked yet"; the phone rows stay as short as the title.
+  &.is-empty {
+    display: none;
+
+    @media (min-width: 64rem) {
+      display: block;
+    }
+  }
+}
+
+.step-content {
+  padding-block: 0.5rem 1rem;
+
+  // The label names the picked day and time, too long for one line on phones.
+  .confirm-booking {
+    white-space: normal;
+  }
+
+  @media (min-width: 64rem) {
+    padding-top: 2rem;
+  }
+}
+
+.confirm-layout {
+  @media (min-width: 64rem) {
+    display: grid;
+    grid-template-columns: minmax(0, 37.5rem) minmax(0, 1fr);
+    gap: 4rem;
+    align-items: start;
+  }
+}

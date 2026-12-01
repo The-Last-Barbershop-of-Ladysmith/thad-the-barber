@@ -1,0 +1,51 @@
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 40;
+  padding: 0.5rem 1rem;
+  border-radius: var(--p-border-radius-md);
+  background: var(--p-brand-header-background);
+  color: var(--p-text-color);
+  transform: translateY(-200%);
+
+  &:focus {
+    transform: none;
+  }
+}
+
+// The page is a column at least as tall as the screen and the content grows, so a short page (the 404, privacy on a
+// tall phone) still has the footer at the bottom of the screen.
+.app-shell {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+
+  .main-content {
+    flex: 1 0 auto;
+  }
+}
+
+// Focused only by the skip link, so no ring around the whole page.
+.main-content:focus {
+  outline: none;
+}
+
+// Above the fixed header, along the top of the screen.
+.page-loading {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 30;
+  border-radius: 0;
+  animation: page-loading-in 0.2s 150ms both;
+
+  .p-progressbar {
+    border-radius: 0;
+  }
+}
+
+@keyframes page-loading-in {
+  from {
+    opacity: 0;
+  }
+}

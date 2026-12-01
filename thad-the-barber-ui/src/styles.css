@@ -1,0 +1,28 @@
+/* Layer order: PrimeNG sits after Tailwind's base and before its utilities, so utilities win. */
+@layer theme, base, primeng, components, utilities;
+
+@import "tailwindcss";
+@import "tailwindcss-primeui";
+@import "./app/theme/tailwind/theme.css";
+/* Words in the rich text toolbar's code ("italic", "underline") are names, not classes. */
+@source not "./app/shared/utils/rich-text-tools.utils.ts";
+@source not "./app/shared/models/rich-text-tool-id.model.ts";
+@source not "./app/shared/components/rich-text-editor";
+
+/* Google allows hiding the reCAPTCHA badge when its notice is shown: the footer carries it on every page. */
+.grecaptcha-badge {
+  visibility: hidden;
+}
+
+/* Links and anything else PrimeNG doesn't style get the same ring as PrimeNG's own controls, from the same tokens. */
+@layer base {
+  :focus-visible {
+    outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
+    outline-offset: var(--p-focus-ring-offset);
+  }
+
+  /* A long word breaks instead of widening its box past a narrow screen when text is enlarged. */
+  main :is(h1, h2, h3, p, dt, dd, li) {
+    overflow-wrap: anywhere;
+  }
+}

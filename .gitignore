@@ -1,0 +1,14 @@
+*.vscode
+*.angular
+*.vs
+*/bin
+!thad-the-barber-express/bin
+*/node_modules
+*/obj
+*.user
+*/TestResults
+tools/*/bin
+tools/*/obj
+tools/*/TestResults
+__pycache__/
+tools/backdrop-frames/replacements/

@@ -1,0 +1,11 @@
+{
+  "location_booking_profiles": [
+    {
+      "location_id": "LOCATION0TEST",
+      "booking_enabled": true,
+      "online_booking_enabled": true,
+      "booking_site_url": "https://square.site/book/LOCATION0TEST/test-shop"
+    }
+  ],
+  "errors": []
+}

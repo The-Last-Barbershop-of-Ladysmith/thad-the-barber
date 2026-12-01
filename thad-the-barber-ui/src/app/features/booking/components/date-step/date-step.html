@@ -1,0 +1,61 @@
+<section class="date-step">
+  @if (notice(); as availabilityNotice) {
+    <app-notice-message class="w-full" [notice]="availabilityNotice" (retry)="reloadMonth()" />
+  }
+  <p class="sr-only" role="status" data-testid="dates-status">
+    {{ isLoading() ? 'Loading open days' : '' }}
+  </p>
+  <div class="calendar-column stack gap-3">
+    <div class="calendar-frame">
+      @if (bookingWindow(); as bookingWindow) {
+        <p-datepicker
+          data-testid="date-picker"
+          [pt]="{
+            pcPrevButton: { root: { disabled: isFirstMonth() } },
+            pcNextButton: { root: { disabled: isLastMonth() } },
+            day: { 'aria-selected': null },
+            panel: { role: 'group' },
+          }"
+          [inline]="true"
+          [formControl]="dateControl()"
+          dataType="string"
+          dateFormat="yy-mm-dd"
+          [defaultDate]="defaultDate()"
+          [minDate]="bookingWindow.min"
+          [maxDate]="bookingWindow.max"
+          [disabledDates]="closedDates()"
+          [showOtherMonths]="false"
+          (onMonthChange)="showMonth($event)"
+        >
+          <ng-template #date let-dateMeta>
+            <span class="calendar-day">
+              {{ dateMeta.day }}
+              @if (isFillingUp(dateMeta)) {
+                <span class="filling-up-dot" data-testid="filling-up"></span>
+                <span class="sr-only">, filling up</span>
+              }
+            </span>
+          </ng-template>
+        </p-datepicker>
+      }
+      @if (isLoading()) {
+        <div class="calendar-loading" data-testid="dates-loading" aria-hidden="true">
+          <p-progress-spinner class="size-10" strokeWidth="6" />
+        </div>
+      }
+    </div>
+  </div>
+  <aside class="availability-legend" aria-label="How to read the calendar">
+    <span class="eyebrow">How to read it</span>
+    <p class="legend-entry"><span class="legend-swatch is-available"></span>Open day</p>
+    <p class="legend-entry">
+      <span class="legend-swatch"><span class="filling-up-dot"></span></span>
+      Filling up, fewer than {{ fillingUpBelow }} times left
+    </p>
+    <p class="legend-entry is-muted"><span class="legend-swatch is-unavailable"></span>Closed or full</p>
+    <p class="legend-note">
+      Times show on the shop's clock. Questions? Call or text
+      <a class="inline-link" [href]="phone().tel">{{ phone().display }}</a>.
+    </p>
+  </aside>
+</section>
