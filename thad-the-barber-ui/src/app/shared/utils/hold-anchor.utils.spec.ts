@@ -40,7 +40,7 @@ describe(
         document,
         {
           events: navigation,
-          parseUrl: (url: string): UrlTree => ({ fragment: url.split('#')[1] ?? null }) as UrlTree,
+          parseUrl: (url: string): UrlTree => ({ fragment: url.split('#')[1] ?? null }) as unknown as UrlTree,
         } as unknown as Router,
         { scrollToAnchor } as unknown as ViewportScroller,
       );

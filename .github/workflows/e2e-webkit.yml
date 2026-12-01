@@ -32,7 +32,7 @@ jobs:
     # Playwright's own image has the browsers and their system libraries. Its tag must match @playwright/test, as in
     # ci.yml; after a bump, change both.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
       options: --user 1001
     defaults:
       run:

@@ -6,8 +6,8 @@ import { adminGuard, signInGuard } from './admin.guard';
 describe(
   'admin guards',
   (): void => {
-    const route: ActivatedRouteSnapshot = {} as ActivatedRouteSnapshot;
-    const state: RouterStateSnapshot = {} as RouterStateSnapshot;
+    const route: ActivatedRouteSnapshot = {} as unknown as ActivatedRouteSnapshot;
+    const state: RouterStateSnapshot = {} as unknown as RouterStateSnapshot;
 
     function signIn(): void {
       TestBed.inject(AdminSessionStorage).start(
