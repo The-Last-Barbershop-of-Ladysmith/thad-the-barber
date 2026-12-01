@@ -43,6 +43,8 @@ param environments = [
     extraCorsOrigins: []
     canAdminWriteMedia: true
     restrictMediaListing: false
+    // Open to anyone for now so the client can test it from anywhere; dev stays behind the allow list. Remove this line to lock test again.
+    restrictAppAccess: false
   }
 ]
 
