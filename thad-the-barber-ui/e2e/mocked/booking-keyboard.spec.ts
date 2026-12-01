@@ -40,6 +40,12 @@ test.describe(
         await page.goto('/book');
         await expect(page.locator(`[data-testid="date-picker"] ${OPEN_DAY}`).first()).toBeVisible();
 
+        // The first open day is today, which can be a month's last day with no day after it to arrow to.
+        await tabUntilFocused(page, '[data-testid="date-picker"] .p-datepicker-next-button');
+        await page.keyboard.press('Enter');
+        await expect(page.getByTestId('dates-loading')).toHaveCount(0);
+        await expect(page.locator(`[data-testid="date-picker"] ${OPEN_DAY}`).first()).toBeVisible();
+
         await tabUntilFocused(page, OPEN_DAY);
         const firstDay: string | null = await page.locator(':focus').getAttribute('data-date');
         await page.keyboard.press('ArrowRight');
@@ -66,6 +72,9 @@ test.describe(
           '5405550123',
         );
         await expect(page.locator('#booking-phone')).toHaveValue('(540) 555-0123');
+        await tabUntilFocused(page, '#booking-text-consent');
+        await page.keyboard.press('Space');
+        await expect(page.locator('#booking-text-consent')).toBeChecked();
         await tabUntilFocused(page, '[data-testid="confirm-booking"]');
         await expectNoA11yViolations(page);
         await page.keyboard.press('Enter');

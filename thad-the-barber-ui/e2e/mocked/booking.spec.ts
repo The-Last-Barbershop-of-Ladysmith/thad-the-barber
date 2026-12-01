@@ -68,13 +68,34 @@ test.describe(
   'booking',
   (): void => {
     test(
-      'enables the confirm button once the details are in, with no accessibility violations',
+      'shows the unticked text-message box with the confirm button enabled, and no accessibility violations',
       async ({ page }: { page: Page; }): Promise<void> => {
         await page.goto('/book');
         await fillInBooking(page);
 
+        await expect(page.getByTestId('text-consent')).toBeVisible();
+        await expect(page.locator('#booking-text-consent')).not.toBeChecked();
         await expect(page.getByTestId('confirm-booking')).toBeEnabled();
         await expectNoA11yViolations(page);
+      },
+    );
+
+    test(
+      'pages to the next month and back, and stays on it once the days of that month arrive',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        await page.goto('/book');
+        const calendar: Locator = page.getByTestId('date-picker');
+        const month: Locator = calendar.locator('.p-datepicker-select-month');
+        await expect(month).toBeVisible();
+        const firstMonth: string = await month.innerText();
+
+        await calendar.locator('.p-datepicker-next-button').click();
+        await expect(page.getByTestId('dates-loading')).toHaveCount(0);
+
+        await expect(month).not.toHaveText(firstMonth);
+        await expect(openDays(page).first()).toBeVisible();
+        await calendar.locator('.p-datepicker-prev-button').click();
+        await expect(month).toHaveText(firstMonth);
       },
     );
 
