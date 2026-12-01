@@ -170,6 +170,7 @@ module textAlert 'text-alerts.bicep' = if (textAlerts) {
     location: location
     workspaceId: workspaceId
     actionGroupId: actionGroupId
+    isAlwaysOn: alwaysOn
     tags: tags
   }
 }
