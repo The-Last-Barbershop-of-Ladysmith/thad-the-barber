@@ -5,11 +5,13 @@ import { shopFeature } from '../../features/shop/state/shop.feature';
 import { PhoneLinks } from '../../shared/models/phone-links.model';
 import { AppState } from '../../store/app.state';
 import { ExceptionReporter } from './exception-reporter';
+import { isCrossOriginScriptError } from './is-cross-origin-script-error';
 
 /**
  * The app's `ErrorHandler`: logs an uncaught error to the console like Angular's own, and shows one friendly error
  * toast, never the error itself. The app's `p-toast` has `preventOpenDuplicates`, so a second error leaves the first
- * (sticky) toast alone. Each error also goes to the `ExceptionReporter`.
+ * (sticky) toast alone. A cross-origin "Script error." (a third party's script, nothing the visitor can retry) gets no
+ * toast. Each error also goes to the `ExceptionReporter`.
  */
 @Injectable({ providedIn: 'root' })
 export class ErrorToastService implements ErrorHandler {
@@ -20,13 +22,15 @@ export class ErrorToastService implements ErrorHandler {
 
   handleError(error: unknown): void {
     this.consoleHandler.handleError(error);
-    // The store's devtools inject ErrorHandler, so the store can't be a field here without a circular dependency.
-    const phone: PhoneLinks = this.injector.get<Store<AppState>>(Store).selectSignal(shopFeature.selectPhoneLinks)();
-    this.messageService.add({
-      severity: 'error',
-      summary: `Something went wrong. Please try again, or call or text ${phone.display}.`,
-      sticky: true,
-    });
+    if (!isCrossOriginScriptError(error)) {
+      // The store's devtools inject ErrorHandler, so the store can't be a field here without a circular dependency.
+      const phone: PhoneLinks = this.injector.get<Store<AppState>>(Store).selectSignal(shopFeature.selectPhoneLinks)();
+      this.messageService.add({
+        severity: 'error',
+        summary: `Something went wrong. Please try again, or call or text ${phone.display}.`,
+        sticky: true,
+      });
+    }
     this.exceptionReporter.report?.(error);
   }
 }

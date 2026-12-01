@@ -41,6 +41,21 @@ describe(
     );
 
     it(
+      'raises no toast for a cross-origin script error, but still reports it',
+      (): void => {
+        const reportError: Mock<(error: unknown) => void> = vi.fn();
+        TestBed.inject(ExceptionReporter).report = reportError;
+        vi.spyOn(console, 'error').mockReturnValue(undefined);
+        const error: Error = new Error('Script error.', { cause: new ErrorEvent('error', { message: 'Script error.' }) });
+
+        service.handleError(error);
+
+        expect(added).toHaveLength(0);
+        expect(reportError).toHaveBeenCalledExactlyOnceWith(error);
+      },
+    );
+
+    it(
       'logs the error to the console like Angular does',
       (): void => {
         const consoleError: MockInstance<typeof console.error> = vi.spyOn(console, 'error').mockReturnValue(undefined);
