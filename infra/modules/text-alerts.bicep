@@ -63,7 +63,7 @@ var rules = [
   {
     name: 'reminders-silent'
     displayName: 'No reminder run in a day (${envName})'
-    description: 'The reminder run logs RemindersRan at every 5-minute check inside the shop's 7 am to 7 pm window. None in the last 24 hours means the worker is stopped or stuck, so no reminders are going out. Check the API app\'s health and logs. It also fires for a day after a first deploy.'
+    description: 'The reminder run logs RemindersRan at every 5-minute check inside the 7 am to 7 pm shop-time window. None in the last 24 hours means the worker is stopped or stuck, so no reminders are going out. Check the API app\'s health and logs. It also fires for a day after a first deploy.'
     severity: 2
     query: remindersSilentQuery
     evaluationFrequency: 'PT1H'
