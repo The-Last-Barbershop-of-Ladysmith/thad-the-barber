@@ -4,11 +4,24 @@ describe(
   'isCrossOriginScriptError',
   (): void => {
     it(
-      'is true for the Error Angular makes from a window error event that has no error and only the hidden message',
+      'is true for an Error wrapping a window ErrorEvent with only the hidden message',
       (): void => {
         const event: ErrorEvent = new ErrorEvent('error', { message: 'Script error.' });
 
         expect(isCrossOriginScriptError(new Error('Script error.', { cause: event }))).toBe(true);
+      },
+    );
+
+    it(
+      'is true in development, where Angular words its own message around the hidden one',
+      (): void => {
+        const event: ErrorEvent = new ErrorEvent('error', { message: 'Script error.' });
+        const error: Error = new Error(
+          'An ErrorEvent with no error occurred. See Error.cause for details: Script error.',
+          { cause: event },
+        );
+
+        expect(isCrossOriginScriptError(error)).toBe(true);
       },
     );
 

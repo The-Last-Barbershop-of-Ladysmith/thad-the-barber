@@ -46,7 +46,10 @@ describe(
         const reportError: Mock<(error: unknown) => void> = vi.fn();
         TestBed.inject(ExceptionReporter).report = reportError;
         vi.spyOn(console, 'error').mockReturnValue(undefined);
-        const error: Error = new Error('Script error.', { cause: new ErrorEvent('error', { message: 'Script error.' }) });
+        const error: Error = new Error(
+          'Script error.',
+          { cause: new ErrorEvent('error', { message: 'Script error.' }) },
+        );
 
         service.handleError(error);
 
