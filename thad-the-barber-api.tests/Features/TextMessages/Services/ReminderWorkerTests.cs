@@ -8,9 +8,11 @@ public sealed class ReminderWorkerTests
 {
     private const string Phone = "+15550100164";
 
-    // 14:30 UTC is 09:30 in New York, inside the default 7 to 19 window and 90 minutes before the booking; 03:00 UTC is 22:00 the evening before.
+    // The shop is on New York time: 14:30 UTC is 09:30, 90 minutes before the booking.
     private static readonly DateTimeOffset inTheMorning = new(2026, 11, 19, 14, 30, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset atNight = new(2026, 11, 19, 3, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset atWindowStart = new(2026, 11, 19, 12, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset aMinuteBeforeWindowStart = atWindowStart - TimeSpan.FromMinutes(1);
     private static readonly DateTimeOffset bookingStart = new(2026, 11, 19, 16, 0, 0, TimeSpan.Zero);
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -50,6 +52,26 @@ public sealed class ReminderWorkerTests
         Assert.False(didRun);
         Assert.Equal(callsBefore, texts.Storage.Calls);
         Assert.Empty(texts.Twilio.Sent);
+    }
+
+    [Fact]
+    public async Task TheWindowOpensAtItsStartHour()
+    {
+        TextHarness texts = await HarnessWithJobAsync(atWindowStart);
+
+        bool didRun = await texts.Worker.RunIfDueAsync(Cancellation);
+
+        Assert.True(didRun);
+    }
+
+    [Fact]
+    public async Task ARunTheMinuteBeforeTheWindowOpensTouchesNothing()
+    {
+        TextHarness texts = await HarnessWithJobAsync(aMinuteBeforeWindowStart);
+
+        bool didRun = await texts.Worker.RunIfDueAsync(Cancellation);
+
+        Assert.False(didRun);
     }
 
     [Fact]
