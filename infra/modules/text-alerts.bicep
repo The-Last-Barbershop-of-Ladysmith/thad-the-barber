@@ -4,7 +4,7 @@
 // only, never a phone number or the message.
 // - send-failed: a text didn't go out or may not have (Twilio refused it or didn't answer), or a run that sends texts failed.
 // - not-delivered: Twilio accepted a text but the carrier reported it undelivered or failed (error code in the trace).
-// - reminders-silent: no reminder run in the last day. It runs four times a day, in the shop's reminder hours.
+// - reminders-silent: no reminder run in the last day. The worker runs every 5 minutes while the shop is open (a day with no hours uses 7 am to 7 pm), so it runs every day.
 
 param envName string
 param location string
@@ -63,7 +63,7 @@ var rules = [
   {
     name: 'reminders-silent'
     displayName: 'No reminder run in a day (${envName})'
-    description: 'The reminder run logs RemindersRan four times a day. None in the last 24 hours means the worker is stopped or stuck, so no reminders are going out. Check the API app\'s health and logs. It also fires for a day after a first deploy.'
+    description: 'The reminder run logs RemindersRan at every 5-minute check inside the reminder window, which follows the shop hours. None in the last 24 hours means the worker is stopped or stuck, so no reminders are going out. Check the API app\'s health and logs. It also fires for a day after a first deploy.'
     severity: 2
     query: remindersSilentQuery
     evaluationFrequency: 'PT1H'
