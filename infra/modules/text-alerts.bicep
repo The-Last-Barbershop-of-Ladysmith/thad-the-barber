@@ -5,11 +5,13 @@
 // - send-failed: a text didn't go out or may not have (Twilio refused it or didn't answer), or a run that sends texts failed.
 // - not-delivered: Twilio accepted a text but the carrier reported it undelivered or failed (error code in the trace).
 // - reminders-silent: no reminder run in the last day. The worker runs every 5 minutes while the shop is open (a day with no hours uses 7 am to 7 pm), so it runs every day.
+//   Only where the apps are always on: a Free-plan app sleeps when idle, and a sleeping worker logs nothing.
 
 param envName string
 param location string
 param workspaceId string
 param actionGroupId string
+param isAlwaysOn bool
 param tags object
 
 var sendFailedQuery = '''
@@ -76,7 +78,7 @@ var rules = [
 ]
 
 resource alerts 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = [
-  for rule in rules: {
+  for rule in rules: if (isAlwaysOn || rule.name != 'reminders-silent') {
     name: 'alert-ttb-text-${rule.name}-${envName}-${location}'
     location: location
     tags: tags
