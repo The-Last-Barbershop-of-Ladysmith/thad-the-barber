@@ -17,14 +17,14 @@ public sealed class TextMessagesSettings
     public string SiteUrl { get; set; } = string.Empty;
 
     /// <summary>How long before a booking its reminder goes out. A booking made closer to its start than this gets no reminder.</summary>
-    public TimeSpan ReminderLead { get; set; } = TimeSpan.FromHours(24);
+    public TimeSpan ReminderLead { get; set; } = TimeSpan.FromHours(2);
 
     /// <summary>A reminder not sent by this long before the start is dropped, since it would arrive too late to help.</summary>
-    public TimeSpan ReminderMinimumNotice { get; set; } = TimeSpan.FromHours(2);
+    public TimeSpan ReminderMinimumNotice { get; set; } = TimeSpan.FromMinutes(30);
 
-    /// <summary>
-    /// The hours of the shop's day (0 to 23) when the reminder run looks for reminders due. A few daytime hours keep
-    /// texts out of the night and keep the storage reads few.
-    /// </summary>
-    public List<int> ReminderHours { get; set; } = [9, 12, 15, 18];
+    /// <summary>The shop-time hour (0 to 23) the reminder runs start at. Outside the window nothing is read or sent, which keeps texts out of the night and the storage reads few.</summary>
+    public int ReminderWindowStartHour { get; set; } = 7;
+
+    /// <summary>The shop-time hour (1 to 24) the reminder runs stop at; the last run is in the hour before it.</summary>
+    public int ReminderWindowEndHour { get; set; } = 19;
 }
