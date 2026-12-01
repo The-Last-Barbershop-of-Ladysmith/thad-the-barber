@@ -22,9 +22,13 @@ public sealed class TextMessagesSettings
     /// <summary>A reminder not sent by this long before the start is dropped, since it would arrive too late to help.</summary>
     public TimeSpan ReminderMinimumNotice { get; set; } = TimeSpan.FromMinutes(30);
 
-    /// <summary>The shop-time hour (0 to 23) the reminder runs start at. Outside the window nothing is read or sent, which keeps texts out of the night and the storage reads few.</summary>
+    /// <summary>
+    /// The shop-time hour (0 to 23) the reminder runs start at on a day the shop lists no opening hours; on other days the
+    /// window follows the hours. Outside the window nothing is read or sent, which keeps texts out of the night and the
+    /// storage reads few.
+    /// </summary>
     public int ReminderWindowStartHour { get; set; } = 7;
 
-    /// <summary>The shop-time hour (1 to 24) the reminder runs stop at; the last run is in the hour before it.</summary>
+    /// <summary>The shop-time hour (1 to 24) the reminder runs stop at on a day the shop lists no opening hours.</summary>
     public int ReminderWindowEndHour { get; set; } = 19;
 }

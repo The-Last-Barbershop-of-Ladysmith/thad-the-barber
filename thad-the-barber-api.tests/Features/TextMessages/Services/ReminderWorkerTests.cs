@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
 using ThadTheBarber.Api.Square.Models;
 using ThadTheBarber.Api.Tests.TestSupport;
+using ThadTheBarber.Api.Tests.TestSupport.Fakes;
 
 namespace ThadTheBarber.Api.Tests.Features.TextMessages.Services;
 
@@ -74,6 +75,80 @@ public sealed class ReminderWorkerTests
         Assert.False(didRun);
     }
 
+    [Theory]
+    [InlineData(12, 0, true)]
+    [InlineData(11, 59, false)]
+    [InlineData(20, 59, true)]
+    [InlineData(21, 0, false)]
+    public async Task OnADayWithHoursTheWindowRunsFromTheLeadBeforeOpeningToTheMinimumNoticeBeforeClosing(int utcHour, int minute, bool isRun)
+    {
+        // Open 09:00 to 16:30 New York time (14:00 to 21:30 UTC), so the window is 07:00 to 16:00 (12:00 to 21:00 UTC).
+        TextHarness texts = await HarnessWithJobAsync(
+            new DateTimeOffset(2026, 11, 19, utcHour, minute, 0, TimeSpan.Zero),
+            [new OpeningPeriod(DayOfWeek.Thursday, new TimeOnly(9, 0), new TimeOnly(16, 30))]
+        );
+
+        bool didRun = await texts.Worker.RunIfDueAsync(Cancellation);
+
+        Assert.Equal(isRun, didRun);
+    }
+
+    [Fact]
+    public async Task AShiftBreakInTheMiddleOfTheDayDoesNotCloseTheWindow()
+    {
+        TextHarness texts = await HarnessWithJobAsync(
+            new DateTimeOffset(2026, 11, 19, 17, 30, 0, TimeSpan.Zero),
+            [
+                new OpeningPeriod(DayOfWeek.Thursday, new TimeOnly(9, 0), new TimeOnly(12, 0)),
+                new OpeningPeriod(DayOfWeek.Thursday, new TimeOnly(13, 0), new TimeOnly(17, 0)),
+            ]
+        );
+
+        bool didRun = await texts.Worker.RunIfDueAsync(Cancellation);
+
+        Assert.True(didRun);
+    }
+
+    [Fact]
+    public async Task ADayWithHoursIgnoresTheDefaultWindow()
+    {
+        // The default window would be open at 08:00, but this shop opens at noon, so the window starts at 10:00.
+        TextHarness texts = await HarnessWithJobAsync(
+            new DateTimeOffset(2026, 11, 19, 13, 0, 0, TimeSpan.Zero),
+            [new OpeningPeriod(DayOfWeek.Thursday, new TimeOnly(12, 0), new TimeOnly(14, 0))]
+        );
+
+        bool didRun = await texts.Worker.RunIfDueAsync(Cancellation);
+
+        Assert.False(didRun);
+    }
+
+    [Fact]
+    public async Task AShopClosedForTheDayStillRunsInTheDefaultWindow()
+    {
+        TextHarness texts = await HarnessWithJobAsync(
+            inTheMorning,
+            [new OpeningPeriod(DayOfWeek.Friday, new TimeOnly(9, 0), new TimeOnly(17, 0))]
+        );
+
+        bool didRun = await texts.Worker.RunIfDueAsync(Cancellation);
+
+        Assert.True(didRun);
+    }
+
+    [Fact]
+    public async Task ACloseAtMidnightKeepsTheWindowOpenToTheEndOfTheDay()
+    {
+        TextHarness texts = await HarnessWithJobAsync(
+            new DateTimeOffset(2026, 11, 20, 4, 0, 0, TimeSpan.Zero),
+            [new OpeningPeriod(DayOfWeek.Thursday, new TimeOnly(18, 0), TimeOnly.MinValue)]
+        );
+
+        bool didRun = await texts.Worker.RunIfDueAsync(Cancellation);
+
+        Assert.True(didRun);
+    }
+
     [Fact]
     public async Task TheWindowEndsAtItsEndHour()
     {
@@ -119,9 +194,18 @@ public sealed class ReminderWorkerTests
         Assert.True(didRun);
     }
 
-    private static async Task<TextHarness> HarnessWithJobAsync(DateTimeOffset now)
+    private static async Task<TextHarness> HarnessWithJobAsync(DateTimeOffset now, List<OpeningPeriod>? hours = null)
     {
-        TextHarness texts = TextHarness.Create(time: new FakeTimeProvider(now - TimeSpan.FromDays(3)));
+        FakeSquareService square = new();
+        if (hours is not null)
+        {
+            square = new FakeSquareService
+            {
+                ShopDetails = square.ShopDetails with { Hours = hours },
+            };
+        }
+
+        TextHarness texts = TextHarness.Create(square, time: new FakeTimeProvider(now - TimeSpan.FromDays(3)));
         Appointment booking = new("BOOKING1", 1, AppointmentStatus.Accepted, bookingStart);
         texts.HasSquareBooking(booking);
         await texts.Reminders.ScheduleAsync(booking, Phone, Cancellation);

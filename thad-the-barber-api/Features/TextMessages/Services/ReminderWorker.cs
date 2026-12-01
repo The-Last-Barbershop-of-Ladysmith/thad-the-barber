@@ -7,8 +7,8 @@ using ThadTheBarber.Api.Square.Services;
 namespace ThadTheBarber.Api.Features.TextMessages.Services;
 
 /// <summary>
-/// Wakes every few minutes, and while the shop's clock is inside the reminder window (see
-/// <see cref="TextMessagesSettings.ReminderWindowStartHour"/>) asks <see cref="ReminderService"/> to send what is due.
+/// Wakes every few minutes, and while the shop's clock is inside the reminder window (the shop's opening hours, see
+/// <see cref="IsInWindow"/>) asks <see cref="ReminderService"/> to send what is due.
 /// Outside the window the wake touches nothing (the check is the clock), so the night costs no storage reads. A failed
 /// run is logged as an error and tried again at the next wake; the jobs are claimed one by one, so a second app instance
 /// running too sends nothing twice.
@@ -51,9 +51,8 @@ public sealed partial class ReminderWorker(
         {
             ShopDetails shop = await square.GetShopDetailsAsync(cancellationToken);
             TimeZoneInfo zone = shop.GetTimeZone();
-            DateTimeOffset now = time.GetUtcNow();
-            int hour = TimeZoneInfo.ConvertTime(now, zone).Hour;
-            bool isInWindow = hour >= settings.Value.ReminderWindowStartHour && hour < settings.Value.ReminderWindowEndHour;
+            DateTimeOffset shopNow = TimeZoneInfo.ConvertTime(time.GetUtcNow(), zone);
+            bool isInWindow = IsInWindow(shop, shopNow);
             if (!isInWindow)
             {
                 return false;
@@ -68,6 +67,26 @@ public sealed partial class ReminderWorker(
             LogFailed(logger, exception);
             return false;
         }
+    }
+
+    /// <summary>
+    /// From the lead before the shop's first opening today until the minimum notice before its last close, so the first
+    /// booking of the day gets its reminder and nothing is texted after the last one could be. A day with no hours
+    /// uses the configured window, which also keeps a run going every day.
+    /// </summary>
+    private bool IsInWindow(ShopDetails shop, DateTimeOffset shopNow)
+    {
+        List<OpeningPeriod> todaysHours = [.. shop.Hours.Where(period => period.Day == shopNow.DayOfWeek)];
+        if (todaysHours.Count == 0)
+        {
+            return shopNow.TimeOfDay >= TimeSpan.FromHours(settings.Value.ReminderWindowStartHour)
+                && shopNow.TimeOfDay < TimeSpan.FromHours(settings.Value.ReminderWindowEndHour);
+        }
+
+        TimeSpan opens = todaysHours.Min(period => period.Opens).ToTimeSpan();
+        // Square writes a close at midnight as 00:00.
+        TimeSpan closes = todaysHours.Max(period => period.Closes == TimeOnly.MinValue ? TimeSpan.FromHours(24) : period.Closes.ToTimeSpan());
+        return shopNow.TimeOfDay >= opens - settings.Value.ReminderLead && shopNow.TimeOfDay < closes - settings.Value.ReminderMinimumNotice;
     }
 
     [LoggerMessage(EventName = "RemindersRan", Level = LogLevel.Information, Message = "The reminder run sent {Sent} reminders.")]
