@@ -8,17 +8,19 @@ public sealed class ReminderWorkerTests
 {
     private const string Phone = "+15550100164";
 
-    // 17:00 UTC is 12:00 in New York, one of the default reminder hours; 21:00 UTC is 16:00, which is not.
-    private static readonly DateTimeOffset atNoon = new(2026, 11, 18, 17, 0, 0, TimeSpan.Zero);
-    private static readonly DateTimeOffset atFour = new(2026, 11, 18, 21, 0, 0, TimeSpan.Zero);
+    // The shop is on New York time: 14:30 UTC is 09:30, 90 minutes before the booking.
+    private static readonly DateTimeOffset inTheMorning = new(2026, 11, 19, 14, 30, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset atNight = new(2026, 11, 19, 3, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset atWindowStart = new(2026, 11, 19, 12, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset aMinuteBeforeWindowStart = atWindowStart - TimeSpan.FromMinutes(1);
     private static readonly DateTimeOffset bookingStart = new(2026, 11, 19, 16, 0, 0, TimeSpan.Zero);
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task InAReminderHourItSendsWhatIsDue()
+    public async Task InsideTheWindowItSendsWhatIsDue()
     {
-        TextHarness texts = await HarnessWithJobAsync(atNoon);
+        TextHarness texts = await HarnessWithJobAsync(inTheMorning);
 
         bool didRun = await texts.Worker.RunIfDueAsync(Cancellation);
 
@@ -27,23 +29,22 @@ public sealed class ReminderWorkerTests
     }
 
     [Fact]
-    public async Task ItRunsOncePerReminderHourHoweverOftenItChecks()
+    public async Task ItRunsAtEveryCheckInsideTheWindowButSendsEachReminderOnce()
     {
-        TextHarness texts = await HarnessWithJobAsync(atNoon);
+        TextHarness texts = await HarnessWithJobAsync(inTheMorning);
         await texts.Worker.RunIfDueAsync(Cancellation);
         texts.Time.Advance(TimeSpan.FromMinutes(5));
-        int callsBefore = texts.Storage.Calls;
 
         bool didRun = await texts.Worker.RunIfDueAsync(Cancellation);
 
-        Assert.False(didRun);
-        Assert.Equal(callsBefore, texts.Storage.Calls);
+        Assert.True(didRun);
+        Assert.Single(texts.Twilio.Sent);
     }
 
     [Fact]
-    public async Task OutsideTheReminderHoursItTouchesNothing()
+    public async Task OutsideTheWindowItTouchesNothing()
     {
-        TextHarness texts = await HarnessWithJobAsync(atFour);
+        TextHarness texts = await HarnessWithJobAsync(atNight);
         int callsBefore = texts.Storage.Calls;
 
         bool didRun = await texts.Worker.RunIfDueAsync(Cancellation);
@@ -54,11 +55,9 @@ public sealed class ReminderWorkerTests
     }
 
     [Fact]
-    public async Task ItRunsAgainInTheNextReminderHour()
+    public async Task TheWindowOpensAtItsStartHour()
     {
-        TextHarness texts = await HarnessWithJobAsync(atNoon);
-        await texts.Worker.RunIfDueAsync(Cancellation);
-        texts.Time.SetUtcNow(atNoon + TimeSpan.FromHours(3));
+        TextHarness texts = await HarnessWithJobAsync(atWindowStart);
 
         bool didRun = await texts.Worker.RunIfDueAsync(Cancellation);
 
@@ -66,9 +65,29 @@ public sealed class ReminderWorkerTests
     }
 
     [Fact]
+    public async Task ARunTheMinuteBeforeTheWindowOpensTouchesNothing()
+    {
+        TextHarness texts = await HarnessWithJobAsync(aMinuteBeforeWindowStart);
+
+        bool didRun = await texts.Worker.RunIfDueAsync(Cancellation);
+
+        Assert.False(didRun);
+    }
+
+    [Fact]
+    public async Task TheWindowEndsAtItsEndHour()
+    {
+        TextHarness texts = await HarnessWithJobAsync(new DateTimeOffset(2026, 11, 20, 0, 0, 0, TimeSpan.Zero));
+
+        bool didRun = await texts.Worker.RunIfDueAsync(Cancellation);
+
+        Assert.False(didRun);
+    }
+
+    [Fact]
     public async Task WhileTextsAreOffItDoesNothingAtAll()
     {
-        TextHarness texts = TextHarness.Disabled(time: new FakeTimeProvider(atNoon));
+        TextHarness texts = TextHarness.Disabled(time: new FakeTimeProvider(inTheMorning));
 
         bool didRun = await texts.Worker.RunIfDueAsync(Cancellation);
 
@@ -79,7 +98,7 @@ public sealed class ReminderWorkerTests
     [Fact]
     public async Task AFailedRunIsSwallowedSoTheWorkerKeepsGoing()
     {
-        TextHarness texts = await HarnessWithJobAsync(atNoon);
+        TextHarness texts = await HarnessWithJobAsync(inTheMorning);
         texts.Storage.Failure = new InvalidOperationException("storage is down");
 
         bool didRun = await texts.Worker.RunIfDueAsync(Cancellation);
@@ -88,9 +107,9 @@ public sealed class ReminderWorkerTests
     }
 
     [Fact]
-    public async Task AFailedRunIsTriedAgainAtTheNextCheckInTheSameHour()
+    public async Task AFailedRunIsTriedAgainAtTheNextCheck()
     {
-        TextHarness texts = await HarnessWithJobAsync(atNoon);
+        TextHarness texts = await HarnessWithJobAsync(inTheMorning);
         texts.Storage.Failure = new InvalidOperationException("storage is down");
         await texts.Worker.RunIfDueAsync(Cancellation);
         texts.Storage.Failure = null;

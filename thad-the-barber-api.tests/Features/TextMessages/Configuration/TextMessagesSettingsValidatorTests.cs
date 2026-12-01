@@ -36,23 +36,29 @@ public sealed class TextMessagesSettingsValidatorTests
     }
 
     [Theory]
-    [InlineData(-1)]
-    [InlineData(24)]
-    public void ReminderHoursMustBeHoursOfTheDay(int hour)
+    [InlineData(-1, 19)]
+    [InlineData(24, 24)]
+    [InlineData(7, 0)]
+    [InlineData(7, 25)]
+    [InlineData(12, 12)]
+    [InlineData(15, 9)]
+    public void TheReminderWindowMustBeHoursOfTheDayInOrder(int startHour, int endHour)
     {
         TextMessagesSettings settings = EnabledSettings();
-        settings.ReminderHours = [9, hour];
+        settings.ReminderWindowStartHour = startHour;
+        settings.ReminderWindowEndHour = endHour;
 
-        Assert.Contains(nameof(TextMessagesSettings.ReminderHours), Validate(settings).FailureMessage, StringComparison.Ordinal);
+        Assert.Contains(nameof(TextMessagesSettings.ReminderWindowStartHour), Validate(settings).FailureMessage, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ThereMustBeAtLeastOneReminderHour()
+    public void AWindowThatRunsAllDayPasses()
     {
         TextMessagesSettings settings = EnabledSettings();
-        settings.ReminderHours = [];
+        settings.ReminderWindowStartHour = 0;
+        settings.ReminderWindowEndHour = 24;
 
-        Assert.False(Validate(settings).Succeeded);
+        Assert.True(Validate(settings).Succeeded);
     }
 
     [Fact]
