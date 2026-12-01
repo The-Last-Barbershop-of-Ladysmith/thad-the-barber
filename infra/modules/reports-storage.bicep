@@ -122,6 +122,21 @@ resource ciIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30
       ]
     }
   }
+
+  // Scheduled workflows run on the default branch, which is the dev branch until the release merges to main.
+  resource devBranch 'federatedIdentityCredentials' = {
+    name: 'github-dev-branch'
+    dependsOn: [
+      main
+    ]
+    properties: {
+      issuer: 'https://token.actions.githubusercontent.com'
+      subject: '${githubSubjectPrefix}:ref:refs/heads/dev/angry-apple-1.0.0.0'
+      audiences: [
+        'api://AzureADTokenExchange'
+      ]
+    }
+  }
 }
 
 resource viewerReads 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
