@@ -310,8 +310,8 @@ describe(
         const [
           first,
           retry,
-          changed]: BookingRequestAction[
-        ] = sentBookings();
+          changed,
+        ]: BookingRequestAction[] = sentBookings();
         expect(first?.bookingRequest).toEqual(expect.objectContaining({
           startAt: FIRST_TIME,
           name: 'Test Customer',
