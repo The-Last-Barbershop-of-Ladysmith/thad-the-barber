@@ -1,4 +1,5 @@
 import { PlaywrightTestConfig, Project, defineConfig } from '@playwright/test';
+import { TEST_SHOP } from './src/testing/test-shop';
 import { environment } from './src/environments/environment.development';
 
 const isCi: boolean = !!process.env['CI'];
@@ -41,6 +42,9 @@ const config: PlaywrightTestConfig = defineConfig({
     ],
   use: {
     baseURL,
+    // The browser runs on the test shop's clock, so "today" is the same day for the page and for the mocked
+    // availability; in UTC the two differ for ten hours a day and the calendar can have no day to tab to.
+    timezoneId: TEST_SHOP.timeZone,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',

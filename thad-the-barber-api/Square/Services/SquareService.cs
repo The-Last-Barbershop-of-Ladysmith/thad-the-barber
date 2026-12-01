@@ -226,7 +226,7 @@ public sealed class SquareService : ISquareService
         Booking? heldBooking = await CallSquareAsync(async () =>
         {
             Pager<Booking> bookings = await squareClient.Bookings.ListAsync(listBookingsRequest, cancellationToken: cancellationToken);
-            return await bookings.FirstOrDefaultAsync(booking => IsHeldAt(booking.ToAppointment(), startAt), cancellationToken);
+            return await bookings.FirstOrDefaultAsync(booking => booking.ToAppointment().IsHeldAt(startAt), cancellationToken);
         });
 
         return heldBooking?.ToTimeSlot();
@@ -393,8 +393,6 @@ public sealed class SquareService : ISquareService
         exception.StatusCode == StatusCodes.Status400BadRequest
         && exception.Errors.Any(error => error.Field is "start_at" or "booking.start_at");
 
-    private static bool IsHeldAt(Appointment appointment, DateTimeOffset startAt) =>
-        appointment.IsActive && appointment.StartAt == startAt;
 
     private static bool IsCustomerInputRejected(SquareRequestFailedException exception) =>
         exception.StatusCode == StatusCodes.Status400BadRequest

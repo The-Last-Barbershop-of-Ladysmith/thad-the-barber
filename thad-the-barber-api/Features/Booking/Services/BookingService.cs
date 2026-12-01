@@ -5,8 +5,7 @@ using ThadTheBarber.Api.Features.Booking.Configuration;
 using ThadTheBarber.Api.Features.Booking.Exceptions;
 using ThadTheBarber.Api.Features.Booking.Mappers;
 using ThadTheBarber.Api.Features.Booking.Models;
-using ThadTheBarber.Api.Features.MarketingTexts.Models;
-using ThadTheBarber.Api.Features.MarketingTexts.Services;
+using ThadTheBarber.Api.Features.TextMessages.Services;
 using ThadTheBarber.Api.Square.Exceptions;
 using ThadTheBarber.Api.Square.Models;
 using ThadTheBarber.Api.Square.Services;
@@ -24,7 +23,8 @@ public sealed class BookingService(
     ManageTokenSigner manageTokens,
     LookupTokenSigner lookupTokens,
     ITwilioVerifyService twilioVerify,
-    MarketingOptInService marketingOptIns,
+    NewsSignUpTextService newsSignUps,
+    BookingTextService bookingTexts,
     IOptions<BookingSettings> settings,
     TimeProvider time)
 {
@@ -108,12 +108,21 @@ public sealed class BookingService(
         string customerId = customerIds.FirstOrDefault()
             ?? await square.CreateCustomerAsync(request.Name, request.Phone, idempotencyKey, cancellationToken);
         Appointment appointment = await square.CreateBookingAsync(customerId, openTimeSlot, idempotencyKey, cancellationToken);
-        if (request.HasMarketingConsent)
-        {
-            await marketingOptIns.AddAsync(request.Phone, MarketingOptInSource.Booking, cancellationToken);
-        }
+        await RecordTextChoicesAsync(appointment, request, cancellationToken);
 
         return appointment.ToBookingConfirmationDto(manageTokens.Sign(appointment.Id));
+    }
+
+    /// <summary>
+    /// Records the news texts choice (BR-35), and texts the confirmation and sets the reminder only for a customer who
+    /// ticked the box for them (BR-25). A retried booking comes through here again, so a choice lost with the first
+    /// attempt is still recorded.
+    /// </summary>
+    private async Task RecordTextChoicesAsync(Appointment appointment, BookingRequest request, CancellationToken cancellationToken)
+    {
+        Task newsSignUp = request.HasMarketingConsent ? newsSignUps.SignUpFromBookingAsync(request.Phone, cancellationToken) : Task.CompletedTask;
+        Task bookingText = request.HasTextConsent ? bookingTexts.AfterBookedAsync(appointment, request.Phone, cancellationToken) : Task.CompletedTask;
+        await Task.WhenAll(newsSignUp, bookingText);
     }
 
     /// <summary>
@@ -196,6 +205,7 @@ public sealed class BookingService(
         TimeSlot bookedTimeSlot = await square.FindBookedTimeSlotAsync(shopDetails.LocationId, customerId, request.StartAt, cancellationToken)
             ?? throw new SlotUnavailableException("The time is taken or outside the booking window.");
         Appointment appointment = await square.CreateBookingAsync(customerId, bookedTimeSlot, idempotencyKey, cancellationToken);
+        await RecordTextChoicesAsync(appointment, request, cancellationToken);
 
         return appointment.ToBookingConfirmationDto(manageTokens.Sign(appointment.Id));
     }

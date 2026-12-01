@@ -65,7 +65,7 @@ public sealed class ReviewsServiceTests
     [Fact]
     public async Task AMissingFileServesNoReviews()
     {
-        _storage.ContentFiles.Remove(File);
+        _storage.ContentFiles.TryRemove(File, out _);
 
         ReviewsContent content = await _reviews.GetAsync(Cancellation);
 

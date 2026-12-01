@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, InputSignal, Signal, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  InputSignal,
+  Signal,
+  WritableSignal,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -49,6 +59,13 @@ export class DateStep {
 
   protected readonly bookingWindow: Signal<DateRange | null> = computed((): DateRange | null =>
     toBookingWindow(this.bookingSettings(), this.timeZone()));
+
+  private readonly viewedMonth: WritableSignal<Date | null> = signal<Date | null>(null);
+
+  // The picker opens on the shop's today, not the visitor's, then on whichever month they page to. It re-applies this
+  // date whenever the closed days change, so it has to follow the paging or it would snap the view back.
+  protected readonly defaultDate: Signal<Date | undefined> = computed((): Date | undefined =>
+    this.viewedMonth() ?? this.bookingWindow()?.min);
 
   // Every day of the month in view that isn't open, so only open days can be picked; all of them while it loads.
   protected readonly closedDates: Signal<Date[]> = computed((): Date[] => {
@@ -106,6 +123,11 @@ export class DateStep {
     if (!year || !month || !bookingWindow) {
       return;
     }
+    this.viewedMonth.set(new Date(
+      year,
+      month - 1,
+      1,
+    ));
     const dayRange: DayRange = toMonthRange(year, month);
     const isInWindow: boolean = dayRange.lastDay >= toIsoDate(bookingWindow.min)
       && dayRange.firstDay <= toIsoDate(bookingWindow.max);
