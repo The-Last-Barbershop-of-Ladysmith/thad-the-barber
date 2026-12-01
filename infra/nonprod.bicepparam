@@ -1,6 +1,6 @@
 // dev + test on one F1 Free Linux plan in rg-ttb-nonprod-eastus (issue #9).
 // Personal values come from environment variables so they stay out of this public repo:
-//   TTB_ALERT_EMAIL          (required) who gets every alert (the $5 budget, Square)
+//   TTB_ALERT_EMAIL          (required) who gets every alert (the monthly budget, Square)
 //   TTB_ALERT_PHONE          (optional) US mobile number, 10 digits, for the same alerts by SMS
 //   TTB_ADMIN_OBJECT_ID      (optional) your Entra object ID, for Key Vault Secrets Officer and media container access
 //   TTB_MEDIA_WEBHOOK_KEY_DEV / _TEST  (optional) the MediaWebhook--Key value of that vault; an environment with one gets its Event Grid subscription

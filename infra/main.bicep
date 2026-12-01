@@ -66,7 +66,7 @@ param dotnetRuntime string = 'DOTNETCORE|10.0'
 param logDailyCapGb string = '0.15'
 
 @description('Monthly subscription budget in USD. One budget covers the whole subscription, so only one stage should create it.')
-param budgetAmount int = 5
+param budgetAmount int = 25
 
 @description('Create the subscription budget. Prod turns it off so deploying prod never resets the budget nonprod owns.')
 param createBudget bool = true
