@@ -28,6 +28,9 @@ type environmentConfig = {
   @description('Three alerts for the shop\'s own texts (a send failed, a text not delivered, no reminder run in a day). On unless set to false; texts are on wherever a Twilio Messaging Service is set, which is every environment for now.')
   textAlerts: bool?
 
+  @description('Overrides the stage-wide restrictAppAccess for this environment, so one can stay public (client testing) while the others stay behind the allow list.')
+  restrictAppAccess: bool?
+
   @description('Lets the admin (adminPrincipalId) sign with this environment\'s session-JWT key, so local runs under az login can issue session tokens. Dev only.')
   canAdminSignSessions: bool?
 
@@ -66,7 +69,7 @@ param dotnetRuntime string = 'DOTNETCORE|10.0'
 param logDailyCapGb string = '0.15'
 
 @description('Monthly subscription budget in USD. One budget covers the whole subscription, so only one stage should create it.')
-param budgetAmount int = 5
+param budgetAmount int = 25
 
 @description('Create the subscription budget. Prod turns it off so deploying prod never resets the budget nonprod owns.')
 param createBudget bool = true
@@ -145,7 +148,7 @@ module env 'modules/environment.bicep' = [
       nodeRuntime: nodeRuntime
       dotnetRuntime: dotnetRuntime
       alwaysOn: planSku != 'F1'
-      restrictAppAccess: restrictAppAccess
+      restrictAppAccess: e.?restrictAppAccess ?? restrictAppAccess
       allowedIpRanges: allowedIpRanges
       noIndex: stage != 'prod'
       aspnetEnvironment: e.aspnetEnvironment

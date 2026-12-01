@@ -11,12 +11,17 @@
     border-bottom: 1px solid var(--p-brand-divider);
 
     .day {
+      overflow-wrap: normal;
       font-weight: 700;
       color: var(--p-text-color);
     }
 
     .hours {
+      flex: 1 1 11rem;
+      min-width: 0;
       margin: 0;
+      text-align: right;
+      text-wrap: balance;
       font-weight: 700;
       color: var(--p-primary-hover-color);
     }

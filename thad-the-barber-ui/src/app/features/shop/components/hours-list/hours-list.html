@@ -4,7 +4,7 @@
       @for (hourEntry of weekHoursEntries(); track hourEntry.label) {
         <div class="table-row" [class.closed]="hourEntry.isClosed" [class.today]="hourEntry.isToday">
           <dt class="day">
-            {{ hourEntry.label }}
+            <span class="day-name">{{ hourEntry.label }}</span>
             @if (hourEntry.isToday) {
               <span class="today-badge">Today</span>
             }
