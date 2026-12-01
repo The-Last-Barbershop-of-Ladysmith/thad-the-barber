@@ -11,10 +11,10 @@ describe(
     let asked: Confirmation | null;
 
     function leave(page: LeaveConfirmable): boolean | Promise<boolean> {
-      const state: RouterStateSnapshot = {} as RouterStateSnapshot;
+      const state: RouterStateSnapshot = {} as unknown as RouterStateSnapshot;
       return TestBed.runInInjectionContext((): boolean | Promise<boolean> => leaveBookingGuard(
         page,
-        {} as ActivatedRouteSnapshot,
+        {} as unknown as ActivatedRouteSnapshot,
         state,
         state,
       ) as boolean | Promise<boolean>);
