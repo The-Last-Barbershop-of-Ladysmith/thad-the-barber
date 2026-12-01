@@ -27,7 +27,7 @@ resource alert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
   tags: tags
   properties: {
     displayName: 'ACTION REQUIRED: contact message needs a reply (${envName})'
-    description: 'A visitor sent a question or an issue from the contact page. The category and file name are in the alert\'s dimensions. Open the file under contact/ here for who to reach and what they wrote: ${contentContainerLink}'
+    description: 'A visitor sent a question or reported a problem through the contact page. The alert lists its category and file name. Open that file under contact/ in the link below to see who wrote and what they said, then reply: ${contentContainerLink}'
     severity: 1
     enabled: true
     autoMitigate: false

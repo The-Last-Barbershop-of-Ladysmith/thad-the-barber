@@ -38,8 +38,8 @@ AppTraces
 var rules = [
   {
     name: 'send-failed'
-    displayName: 'A text failed to send (${envName})'
-    description: 'Twilio refused a text or didn\'t answer, or the reminder run, an announcement text or a booking\'s texts failed. The event name and Twilio error code are in the trace. A text Twilio didn\'t answer may have gone and is never sent again; find it by its marker blob in the content container.'
+    displayName: 'A text message failed to send (${envName})'
+    description: 'A booking, reminder or announcement text didn\'t go out, or may not have. Twilio either refused it or never answered; the error code is in the log. If Twilio never answered, the text may still have arrived, so it is not sent again. To check, find its record under confirmations/, reminders/ or announcement-sends/ in the content storage.'
     severity: 2
     query: sendFailedQuery
     evaluationFrequency: 'PT15M'
@@ -51,8 +51,8 @@ var rules = [
   }
   {
     name: 'not-delivered'
-    displayName: 'A text was not delivered (${envName})'
-    description: 'Twilio sent a text but the carrier reported it undelivered or failed. The Twilio error code is in the trace; find the message by its SID in the month\'s log under messages/ in the content container.'
+    displayName: 'A text message wasn\'t delivered (${envName})'
+    description: 'Twilio sent a text, but the phone company reported it as undelivered or failed, for example a landline or a blocked number. The error code is in the log, and the message\'s own record is in the month\'s file under messages/ in the content storage.'
     severity: 3
     query: notDeliveredQuery
     evaluationFrequency: 'PT15M'
@@ -64,8 +64,8 @@ var rules = [
   }
   {
     name: 'reminders-silent'
-    displayName: 'No reminder run in a day (${envName})'
-    description: 'The reminder run logs RemindersRan at every 5-minute check inside the reminder window, which follows the shop hours. None in the last 24 hours means the worker is stopped or stuck, so no reminders are going out. Check the API app\'s health and logs. It also fires for a day after a first deploy.'
+    displayName: 'Reminder texts aren\'t running (${envName})'
+    description: 'The reminder worker hasn\'t checked for reminders in over a day. While the shop is open it checks every 5 minutes, so it is stopped or stuck and no reminders are going out. Check the API app\'s health and logs. It can also fire once for a day after a first deploy.'
     severity: 2
     query: remindersSilentQuery
     evaluationFrequency: 'PT1H'
