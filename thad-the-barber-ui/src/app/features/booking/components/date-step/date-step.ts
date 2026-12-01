@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, InputSignal, Signal, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  InputSignal,
+  Signal,
+  WritableSignal,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -49,6 +59,13 @@ export class DateStep {
 
   protected readonly bookingWindow: Signal<DateRange | null> = computed((): DateRange | null =>
     toBookingWindow(this.bookingSettings(), this.timeZone()));
+
+  private readonly hasPaged: WritableSignal<boolean> = signal<boolean>(false);
+
+  // The picker opens on the shop's today, not the visitor's. It re-applies this date whenever the closed days change,
+  // which would snap a month the visitor paged to back, so once they page it is no longer given.
+  protected readonly defaultDate: Signal<Date | undefined> = computed((): Date | undefined =>
+    this.hasPaged() ? undefined : this.bookingWindow()?.min);
 
   // Every day of the month in view that isn't open, so only open days can be picked; all of them while it loads.
   protected readonly closedDates: Signal<Date[]> = computed((): Date[] => {
@@ -102,6 +119,7 @@ export class DateStep {
 
   // The API refuses a month wholly outside the booking window, which keyboard paging could still reach.
   protected showMonth({ year, month }: DatePickerMonthChangeEvent): void {
+    this.hasPaged.set(true);
     const bookingWindow: DateRange | null = this.bookingWindow();
     if (!year || !month || !bookingWindow) {
       return;

@@ -20,6 +20,7 @@
           [formControl]="dateControl()"
           dataType="string"
           dateFormat="yy-mm-dd"
+          [defaultDate]="defaultDate()"
           [minDate]="bookingWindow.min"
           [maxDate]="bookingWindow.max"
           [disabledDates]="closedDates()"
