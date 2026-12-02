@@ -100,6 +100,18 @@ public sealed class SquareWebhookServiceTests : IDisposable
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such bad signature."),
         };
 
+    [Fact]
+    public void ABookingNotificationNamesItsBookingOnlyTheFirstTime()
+    {
+        string body = """{"type":"booking.created","event_id":"0b0c3f0e-0000-4000-8000-000000000009","data":{"type":"booking","id":"bk_test-0001ab"}}""";
+
+        string? first = _harness.Webhooks.Handle(body, SquareWebhooks.Sign(body));
+        string? repeat = _harness.Webhooks.Handle(body, SquareWebhooks.Sign(body));
+
+        Assert.Equal("bk_test-0001ab", first);
+        Assert.Null(repeat);
+    }
+
     private void HandleSigned(string body) => _harness.Webhooks.Handle(body, SquareWebhooks.Sign(body));
 
     private async Task ReadShopAndServicesAsync()
