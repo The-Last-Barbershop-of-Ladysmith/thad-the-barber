@@ -101,7 +101,7 @@ public static class BookingEndpoints
         return TypedResults.Ok(await nextTimes.GetNextAsync(count, cancellationToken));
     }
 
-    private static bool TryParseDay(string text, out DateOnly day) =>
+    internal static bool TryParseDay(string text, out DateOnly day) =>
         DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day)
         && day.Year != DateOnly.MinValue.Year
         && day.Year != DateOnly.MaxValue.Year;

@@ -216,6 +216,49 @@ public sealed class SquareServiceRequestTests
     }
 
     [Fact]
+    public async Task EveryBookingInARangeIsListedWithoutACustomerFilterIn31DayPieces()
+    {
+        using SquareHarness harness = new();
+        harness.Http.Responses["/v2/bookings"] = SquareFixture.ReadText("list-bookings.json");
+        DateTimeOffset start = new(2026, 10, 1, 0, 0, 0, TimeSpan.Zero);
+
+        List<Appointment> appointments = await harness.Square.ListAppointmentsAsync(
+            "LOCATION0TEST",
+            new DateTimeRange(
+                start,
+                start.AddDays(40)
+            ),
+            Cancellation);
+
+        List<Dictionary<string, StringValues>> queries = harness.Http.Requests
+            .Where(request => request.Path == "/v2/bookings")
+            .Select(request => QueryHelpers.ParseQuery(request.Query))
+            .ToList();
+        Assert.Equal(2, queries.Count);
+        Assert.All(queries, query => Assert.False(query.ContainsKey("customer_id")));
+        Assert.All(queries, query => Assert.Equal("LOCATION0TEST", query["location_id"]));
+        Assert.Equal(appointments.Count, appointments.DistinctBy(appointment => appointment.Id).Count());
+        Assert.Contains(appointments, appointment => appointment.CustomerId == "CUSTOMER0TEST0000000000004");
+    }
+
+    [Fact]
+    public async Task CustomersAreListedWithTheirNamesJoinedAndTheirPhonesAsSquareHoldsThem()
+    {
+        using SquareHarness harness = new();
+        harness.Http.Responses["/v2/customers"] = SquareFixture.ReadText("list-customers.json");
+
+        List<SquareCustomer> customers = await harness.Square.ListCustomersAsync(Cancellation);
+
+        Assert.Equal(
+            [
+                new SquareCustomer("CUSTOMER0TEST0000000000001", "Chris Alvarez", "+15550100142"),
+                new SquareCustomer("CUSTOMER0TEST0000000000002", "Marcus   Whitfield", "(555) 010-0188"),
+                new SquareCustomer("CUSTOMER0TEST0000000000003", "Cher", null),
+            ],
+            customers);
+    }
+
+    [Fact]
     public async Task ABookingIsReadById()
     {
         using SquareHarness harness = new();
@@ -228,7 +271,9 @@ public sealed class SquareServiceRequestTests
                 "bk_test-0001ab",
                 0,
                 AppointmentStatus.Accepted,
-                new DateTimeOffset(2026, 10, 5, 13, 0, 0, TimeSpan.Zero)
+                new DateTimeOffset(2026, 10, 5, 13, 0, 0, TimeSpan.Zero),
+                "CUSTOMER0TEST0000000000001",
+                30
             ),
             appointment);
     }

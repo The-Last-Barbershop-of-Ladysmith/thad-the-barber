@@ -43,3 +43,10 @@ condition = "AND"
 paths = ['''^thad-the-barber-api\.tests/TestSupport/ApiFactory\.cs$''']
 regexTarget = "line"
 regexes = ['''^\s*public const string ManageLinkHmacKey = "[A-Za-z0-9+/=]{44}";\s*$''']
+
+[[allowlists]]
+description = "The admin bookings tests send made-up idempotency keys (random UUIDs) in their request bodies (#361)"
+condition = "AND"
+paths = ['''^thad-the-barber-api\.tests/Features/AdminBookings/Endpoints/AdminBookingsEndpointsTests\.cs$''']
+regexTarget = "line"
+regexes = ['''"idempotencyKey":"[0-9a-f-]{36}"''']

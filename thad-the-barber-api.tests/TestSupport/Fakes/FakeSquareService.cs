@@ -68,6 +68,14 @@ public sealed class FakeSquareService : ISquareService
 
     public List<FakeBooking> Bookings { get; } = [];
 
+    /// <summary>
+    /// The customers Square lists. While it has any, a phone search finds the ones with that number however it is written;
+    /// while it is empty the search finds <see cref="CustomerId"/> for every phone.
+    /// </summary>
+    public List<SquareCustomer> Customers { get; } = [];
+
+    public int CustomerListings { get; private set; }
+
     /// <summary>False makes a created customer unfindable by phone, like Square's search lagging behind a new customer.</summary>
     public bool IsNewCustomerSearchable { get; init; } = true;
 
@@ -108,6 +116,12 @@ public sealed class FakeSquareService : ISquareService
 
     public Task<List<string>> FindCustomerIdsAsync(string phone, CancellationToken cancellationToken)
     {
+        if (Customers.Count > 0)
+        {
+            string? digits = PhoneNumbers.ToTenDigits(phone);
+            return Task.FromResult(Customers.Where(customer => PhoneNumbers.ToTenDigits(customer.Phone) == digits).Select(customer => customer.Id).ToList());
+        }
+
         if (CustomerId is null)
         {
             return Task.FromResult<List<string>>([]);
@@ -122,6 +136,11 @@ public sealed class FakeSquareService : ISquareService
         if (IsNewCustomerSearchable)
         {
             CustomerId = CreatedCustomerId;
+            Customers.Add(new SquareCustomer(
+                CreatedCustomerId,
+                name,
+                phone
+            ));
         }
 
         return Task.FromResult(CreatedCustomerId);
@@ -149,6 +168,7 @@ public sealed class FakeSquareService : ISquareService
         {
             Id = $"bk_test-{Bookings.Count + 1:D4}fk",
             StartAt = timeSlot.StartAt,
+            CustomerId = customerId,
         };
         Bookings.Add(new FakeBooking(
             customerId,
@@ -183,6 +203,7 @@ public sealed class FakeSquareService : ISquareService
                     Id = $"bk_test-held{Bookings.Count:D4}",
                     Status = status,
                     StartAt = startAt,
+                    CustomerId = customerId ?? CustomerId,
                 }
             ));
         }
@@ -196,6 +217,21 @@ public sealed class FakeSquareService : ISquareService
             .Select(booking => booking.Appointment)
             .Where(appointment => dateTimeRange.Contains(appointment.StartAt))
             .ToList());
+    }
+
+    public Task<List<Appointment>> ListAppointmentsAsync(string locationId, DateTimeRange dateTimeRange, CancellationToken cancellationToken)
+    {
+        AppointmentListings++;
+        return FailOr(Bookings
+            .Select(booking => booking.Appointment)
+            .Where(appointment => dateTimeRange.Contains(appointment.StartAt))
+            .ToList());
+    }
+
+    public Task<List<SquareCustomer>> ListCustomersAsync(CancellationToken cancellationToken)
+    {
+        CustomerListings++;
+        return FailOr(Customers.ToList());
     }
 
     public Task<Appointment?> GetBookingAsync(string bookingId, CancellationToken cancellationToken) =>

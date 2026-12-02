@@ -14,7 +14,9 @@ public static class AppointmentMapper
             booking.Id ?? throw new InvalidOperationException("A Square booking has no id."),
             booking.Version ?? throw MissingField(booking, "version"),
             Enum.Parse<AppointmentStatus>(status.Replace("_", string.Empty, StringComparison.Ordinal), ignoreCase: true),
-            ToStartAt(booking)
+            ToStartAt(booking),
+            booking.CustomerId,
+            ToDurationMinutes(booking)
         );
     }
 
@@ -31,6 +33,17 @@ public static class AppointmentMapper
             appointmentSegment.ServiceVariationId ?? throw MissingField(booking, "service variation"),
             appointmentSegment.ServiceVariationVersion ?? throw MissingField(booking, "service variation version")
         );
+    }
+
+    private static int? ToDurationMinutes(Booking booking)
+    {
+        List<int> durations = [.. (booking.AppointmentSegments ?? []).Select(segment => segment.DurationMinutes).OfType<int>()];
+        if (durations.Count == 0)
+        {
+            return null;
+        }
+
+        return durations.Sum();
     }
 
     private static DateTimeOffset ToStartAt(Booking booking) =>
