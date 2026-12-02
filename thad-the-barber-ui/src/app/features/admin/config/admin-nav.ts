@@ -26,14 +26,15 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     icon: 'pi-shop',
     path: '/admin/shop',
   },
-];
-
-/** The later admin areas: bookings and customers read from Square, then replies to Google reviews. */
-export const ADMIN_PLANNED: readonly AdminNavItem[] = [
   {
     label: 'Bookings',
     icon: 'pi-calendar',
+    path: '/admin/bookings',
   },
+];
+
+/** The later admin areas: customers read from Square, then replies to Google reviews. */
+export const ADMIN_PLANNED: readonly AdminNavItem[] = [
   {
     label: 'Customers',
     icon: 'pi-users',

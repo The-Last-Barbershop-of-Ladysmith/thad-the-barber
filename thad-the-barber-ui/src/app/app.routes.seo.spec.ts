@@ -88,6 +88,7 @@ describe(
           'admin/announcements/text',
           'admin/announcements/:index',
           'admin/shop',
+          'admin/bookings',
           'admin/gallery',
           'admin/overview',
           '404',

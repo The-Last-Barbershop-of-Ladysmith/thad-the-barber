@@ -1,0 +1,50 @@
+@if (state.moving(); as booking) {
+  @if (state.moveTarget(); as target) {
+    <div class="cal-detail cal-stack" data-testid="move-confirm">
+      <dl>
+        <div>
+          <dt>Customer</dt>
+          <dd>{{ name(booking) }}<small>{{ phone(booking) }}</small></dd>
+        </div>
+        <div>
+          <dt>From</dt>
+          <dd>{{ fromDay(booking) }}<small>{{ fromRange(booking) }}</small></dd>
+        </div>
+        <div>
+          <dt>To</dt>
+          <dd>{{ toDay(target) }}<small>{{ toRange(booking, target) }}</small></dd>
+        </div>
+      </dl>
+      @if (error() === errors.SlotTaken) {
+        <div class="cal-notice is-warn" role="alert" data-testid="move-taken">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <div class="n-body">
+            <span class="n-title">That time was just taken</span>
+            <p>Nothing was moved. Pick another open time on the calendar.</p>
+          </div>
+        </div>
+      } @else if (error() !== null) {
+        <div class="cal-notice is-error" role="alert" data-testid="move-down">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <div class="n-body">
+            <span class="n-title">Square didn’t answer</span>
+            <p>Nothing was moved. Your picks are still here.</p>
+            <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" (click)="move(booking, target)">
+              Try again
+            </button>
+          </div>
+        </div>
+      }
+      <button pButton type="button" class="cal-pill cal-wide" data-testid="do-move" [disabled]="isSubmitting()" (click)="move(booking, target)">
+        @if (isSubmitting()) {
+          <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>Moving
+        } @else {
+          Move booking
+        }
+      </button>
+      <div>
+        <button type="button" class="cal-link" [disabled]="isSubmitting()" (click)="chooseAnother()">Pick a different time</button>
+      </div>
+    </div>
+  }
+}

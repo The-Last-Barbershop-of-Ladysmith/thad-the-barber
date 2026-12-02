@@ -1,0 +1,448 @@
+@use '../../styles/cal' as *;
+
+// A sheet's content and the day list's inline form share these. The class names follow the approved mock.
+.cal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.cal-small-print {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--p-surface-400);
+}
+
+.cal-help {
+  font-size: 0.8125rem;
+  color: var(--p-surface-400);
+}
+
+.cal-required {
+  margin-left: 0.125rem;
+  color: var(--p-primary-color);
+}
+
+.cal-field-error {
+  font-size: 0.8125rem;
+  color: var(--p-brand-error);
+}
+
+.cal-two {
+  display: grid;
+  gap: 0.75rem;
+
+  @media (min-width: 30rem) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+// PrimeNG inputs and buttons inside the calendar take the mock's soft pills and tinted fields.
+.cal-input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid transparent;
+  border-radius: 0.875rem;
+  background: cream(7);
+
+  &:focus-visible {
+    background: cream(10);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--p-brand-error);
+  }
+}
+
+.cal-search {
+  position: relative;
+
+  .pi {
+    position: absolute;
+    top: 50%;
+    left: 0.875rem;
+    translate: 0 -50%;
+    color: var(--p-surface-500);
+  }
+
+  .cal-input {
+    padding-left: 2.5rem;
+  }
+}
+
+.cal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.cal-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cal-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--p-primary-950);
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: var(--p-primary-300);
+}
+
+.cal-result {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.875rem;
+  background: cream(5);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: copper(12);
+  }
+
+  .r-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .r-name {
+    font-weight: 700;
+    color: var(--p-surface-50);
+    overflow-wrap: anywhere;
+  }
+
+  .r-phone {
+    font-size: 0.8125rem;
+    color: var(--p-surface-300);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .r-go {
+    margin-left: auto;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--p-primary-300);
+  }
+}
+
+.cal-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px dashed var(--p-surface-600);
+  border-radius: 0.875rem;
+  color: var(--p-surface-200);
+
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.cal-chosen {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 0.875rem;
+  background: mint(10);
+
+  .c-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin-right: auto;
+  }
+
+  .c-name {
+    font-weight: 700;
+    color: var(--p-surface-50);
+    overflow-wrap: anywhere;
+  }
+
+  .c-new {
+    font-size: 0.75rem;
+    color: var(--p-brand-success);
+  }
+}
+
+.cal-slot-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.875rem;
+  background: copper(12);
+
+  b {
+    color: var(--p-surface-50);
+  }
+
+  span {
+    font-size: 0.8125rem;
+    color: var(--p-surface-300);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &.is-none {
+    background: cream(4);
+    color: var(--p-surface-400);
+  }
+}
+
+.cal-detail {
+  dl {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+  }
+
+  dt {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--p-surface-400);
+  }
+
+  dd {
+    margin: 0.125rem 0 0;
+    font-weight: 600;
+    color: var(--p-surface-50);
+
+    small {
+      display: block;
+      font-weight: 400;
+      color: var(--p-surface-300);
+    }
+
+    small.tel-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.125rem 1rem;
+    }
+  }
+}
+
+.cal-tel {
+  display: inline-block;
+  padding: 0.1875rem 0;
+  color: var(--p-primary-300);
+  text-decoration: underline;
+  text-decoration-color: tint(var(--p-primary-300), 40);
+  text-underline-offset: 3px;
+  font-variant-numeric: tabular-nums;
+
+  &:hover {
+    color: var(--p-surface-50);
+    text-decoration-color: currentcolor;
+  }
+}
+
+.cal-tel-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  min-height: 2rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--p-surface-200);
+  text-decoration: none;
+
+  .pi {
+    font-size: 0.9375rem;
+    color: var(--p-primary-300);
+  }
+
+  &:hover {
+    color: var(--p-surface-50);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.cal-done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: mint(9);
+
+  .tick {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: mint(18);
+    color: var(--p-brand-success);
+    font-size: 1.5rem;
+  }
+
+  h2 {
+    margin: 0;
+    font-family: var(--p-font-family-display);
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--p-surface-50);
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--p-surface-100);
+  }
+}
+
+.cal-notice {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid;
+  border-radius: 0.875rem;
+  font-size: 0.9375rem;
+
+  .n-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  .n-title {
+    font-weight: 700;
+    color: var(--p-surface-50);
+  }
+
+  p {
+    margin: 0;
+    color: var(--p-surface-100);
+  }
+
+  &.is-warn {
+    border-color: amber(45);
+    background: amber(8);
+    color: var(--p-brand-warn);
+  }
+
+  &.is-error {
+    border-color: coral(45);
+    background: coral(8);
+    color: var(--p-brand-error);
+  }
+
+  &.is-info {
+    border-color: sky(40);
+    background: sky(7);
+    color: var(--p-brand-info);
+  }
+}
+
+// Footer actions: one primary button and a text link.
+.cal-link {
+  min-height: 2.25rem;
+  padding: 0 0.25rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  color: var(--p-primary-300);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: var(--p-surface-50);
+  }
+
+  &.is-danger {
+    color: var(--p-brand-error);
+    text-decoration-color: coral(60);
+
+    &:hover:not(:disabled) {
+      color: color-mix(in srgb, var(--p-brand-error) 70%, white);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.cal-copy {
+  display: flex;
+  gap: 0.5rem;
+
+  code {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.75rem;
+    background: cream(7);
+    font-size: 0.875rem;
+    color: var(--p-surface-50);
+    overflow-wrap: anywhere;
+  }
+}
+
+.cal-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--p-surface-100);
+
+  li::marker {
+    font-weight: 700;
+    color: var(--p-primary-color);
+  }
+}
+
+.cal-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.875rem;
+  background: mint(6);
+  font-size: 0.875rem;
+  color: var(--p-surface-100);
+
+  .dot {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--p-brand-success);
+  }
+}

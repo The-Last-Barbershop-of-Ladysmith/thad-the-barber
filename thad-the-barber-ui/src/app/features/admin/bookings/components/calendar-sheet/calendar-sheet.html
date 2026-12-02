@@ -1,0 +1,57 @@
+<p-drawer
+  styleClass="cal-sheet"
+  [visible]="state.hasSheet()"
+  [position]="position()"
+  [modal]="state.isPhone()"
+  [dismissible]="state.isPhone()"
+  [showCloseIcon]="false"
+  [blockScroll]="state.isPhone()"
+  appendTo="body"
+  [ariaCloseLabel]="'Close'"
+  (visibleChange)="onVisible($event)"
+>
+  <ng-template #header>
+    <div class="cal-sheet-head">
+      <h2 data-testid="sheet-title">{{ title() }}</h2>
+      <button pButton type="button" class="cal-close" severity="secondary" [rounded]="true" aria-label="Close" data-testid="sheet-close" (click)="close()">
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    </div>
+  </ng-template>
+  <div class="cal-sheet-body">
+    @switch (state.panel()) {
+      @case (panels.Book) {
+        <app-book-customer />
+      }
+      @case (panels.Details) {
+        <app-booking-details />
+      }
+      @case (panels.Move) {
+        <app-move-booking />
+      }
+      @case (panels.LinkCalendar) {
+        <app-link-calendar />
+      }
+      @case (panels.Result) {
+        @if (result(); as done) {
+          <div class="cal-stack" aria-live="polite" data-testid="result">
+            <div class="cal-done">
+              <span class="tick"><i class="pi" [class.pi-check]="done.kind === 'moved'" [class.pi-times]="done.kind === 'cancelled'" aria-hidden="true"></i></span>
+              <h2>{{ done.kind === 'moved' ? 'Moved' : 'Cancelled' }}</h2>
+              <p>
+                @if (done.kind === 'moved') {
+                  {{ whoWhen(done) }}. The old time is open again.
+                } @else {
+                  {{ cancelledText(done) }}
+                }
+              </p>
+            </div>
+            <div class="cal-actions">
+              <button pButton type="button" class="cal-pill" (click)="close()">Close</button>
+            </div>
+          </div>
+        }
+      }
+    }
+  </div>
+</p-drawer>

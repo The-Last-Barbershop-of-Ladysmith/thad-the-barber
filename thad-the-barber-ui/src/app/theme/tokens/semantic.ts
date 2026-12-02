@@ -131,6 +131,13 @@ export const semantic: TokenSection = {
       divider: alpha('{copper.500}', 15),
       hairline: alpha('{espresso.50}', 12),
       controlBackground: '#140d08',
+      // The admin Bookings calendar's card (a slow fade) and its frosted sheets, which the mock sets between the page and
+      // the control background.
+      calendar: {
+        backgroundStart: '#18120d',
+        backgroundEnd: '#110c09',
+        sheetBackground: 'rgb(26 19 14 / 0.94)',
+      },
       footerBackground: 'rgb(7 5 4 / 0.92)',
       strip: { background: '#26180f', borderColor: alpha('{copper.500}', 22) },
       day: { openBackground: alpha('{espresso.50}', 16), closedBackground: alpha('{espresso.50}', 4) },

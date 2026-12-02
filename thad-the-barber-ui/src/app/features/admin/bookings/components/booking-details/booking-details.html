@@ -1,0 +1,81 @@
+@if (state.detail(); as booking) {
+  <div class="cal-detail cal-stack" data-testid="booking-details">
+    <dl>
+      <div>
+        <dt>Customer</dt>
+        <dd>
+          {{ name(booking) }}
+          @if (links(booking); as phone) {
+            <small class="tel-line">
+              <a class="cal-tel" [href]="phone.tel" data-testid="booking-phone">{{ phone.display }}</a>
+              <a class="cal-tel-act" [href]="phone.tel"><i class="pi pi-phone" aria-hidden="true"></i>Call</a>
+              <a class="cal-tel-act" [href]="phone.sms"><i class="pi pi-comment" aria-hidden="true"></i>Text</a>
+            </small>
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>When</dt>
+        <dd>
+          {{ day(booking) }}
+          <small>{{ range(booking) }}</small>
+        </dd>
+      </div>
+    </dl>
+
+    @if (isConfirmingCancel()) {
+      <div class="cal-notice is-warn">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <div class="n-body">
+          <span class="n-title">Cancel this booking?</span>
+          <p>
+            {{ name(booking) }}’s time on {{ day(booking) }} opens up again. Nothing is sent to the customer from here, so
+            let them know.
+          </p>
+        </div>
+      </div>
+    }
+    @if (error() !== null) {
+      <div class="cal-notice is-error" role="alert" data-testid="details-error">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <div class="n-body">
+          @if (error() === errors.Down) {
+            <span class="n-title">Square didn’t answer</span>
+            <p>Nothing was changed.</p>
+            <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" (click)="cancel(booking)">
+              Try again
+            </button>
+          } @else if (error() === errors.NotChangeable) {
+            <span class="n-title">That booking can’t be changed</span>
+            <p>It has started, or was already cancelled. The calendar has been refreshed.</p>
+          } @else {
+            <span class="n-title">That didn’t work</span>
+            <p>Nothing was changed. Try again.</p>
+          }
+        </div>
+      </div>
+    }
+
+    @if (isConfirmingCancel()) {
+      <div class="cal-actions">
+        <button pButton type="button" class="cal-pill is-danger-solid" data-testid="confirm-cancel" [disabled]="isSubmitting()" (click)="cancel(booking)">
+          @if (isSubmitting()) {
+            <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>Cancelling
+          } @else {
+            Cancel booking
+          }
+        </button>
+        <button type="button" class="cal-link" [disabled]="isSubmitting()" (click)="keep()">Keep booking</button>
+      </div>
+    } @else {
+      <div class="cal-actions">
+        @if (booking.canChange) {
+          <button pButton type="button" class="cal-pill" data-testid="reschedule" (click)="state.startMove()">Reschedule</button>
+        }
+        <button type="button" class="cal-link is-danger" data-testid="cancel-booking" (click)="isConfirmingCancel.set(true)">
+          Cancel booking
+        </button>
+      </div>
+    }
+  </div>
+}

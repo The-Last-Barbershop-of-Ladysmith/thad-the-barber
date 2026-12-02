@@ -1,0 +1,42 @@
+@use '../../styles/cal' as *;
+
+// The page's one card, a container the parts size themselves against (`@container cal`): phone rules first, wider ones
+// with min-width. Phones fill the screen, so the card trades its side padding for room.
+.admin-body {
+  padding-inline: 0.5rem;
+
+  @media (min-width: 48rem) {
+    padding-inline: 3rem;
+  }
+}
+
+.cal-app {
+  --k: #{$scale};
+
+  container-type: inline-size;
+  container-name: cal;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: max(32rem, calc(100svh - 7rem));
+  border: 1px solid cream(8);
+  border-radius: 1.5rem;
+  background: linear-gradient(180deg, var(--p-brand-calendar-background-start) 0%, var(--p-brand-calendar-background-end) 100%);
+  box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.85);
+  overflow: hidden;
+
+  &.is-month {
+    height: auto;
+    min-height: 32rem;
+  }
+
+  @container cal (min-width: 56rem) {
+    &:not(.is-month) {
+      height: 44rem;
+    }
+  }
+
+  .cal-load-error {
+    margin: 0 0.75rem 0.5rem;
+  }
+}

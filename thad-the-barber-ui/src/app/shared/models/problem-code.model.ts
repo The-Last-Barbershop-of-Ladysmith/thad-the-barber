@@ -22,4 +22,7 @@ export enum ProblemCode {
   PhotoNotFound = 'photo_not_found',
   TextsUnavailable = 'texts_unavailable',
   AlreadyTexted = 'already_texted',
+  SquareUnavailable = 'square_unavailable',
+  OutsideBookingWindow = 'outside_booking_window',
+  CustomerNotFound = 'customer_not_found',
 }
