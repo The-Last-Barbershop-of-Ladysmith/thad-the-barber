@@ -25,7 +25,7 @@ type environmentConfig = {
   @description('Emails the shared action group when a contact-page question or issue arrives. On unless set to false.')
   contactAlerts: bool?
 
-  @description('Three alerts for the shop\'s own texts (a send failed, a text not delivered, no reminder run in a day). On unless set to false; texts are on wherever a Twilio Messaging Service is set, which is every environment for now.')
+  @description('Three alerts for the shop\'s own texts (a send failed, a text not delivered, reminders not running; the last one only where the apps are always on). On unless set to false; texts are on wherever a Twilio Messaging Service is set, which is every environment for now.')
   textAlerts: bool?
 
   @description('Overrides the stage-wide restrictAppAccess for this environment, so one can stay public (client testing) while the others stay behind the allow list.')
