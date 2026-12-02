@@ -102,7 +102,7 @@ describe(
           render().querySelectorAll<HTMLAnchorElement>('article a[href^="https://"]'),
         );
 
-        expect(links).toHaveLength(3);
+        expect(links).toHaveLength(4);
         links.forEach((link: HTMLAnchorElement): void => {
           expect(link.getAttribute('target')).toBe('_blank');
           expect(link.getAttribute('rel')).toBe('noopener');
