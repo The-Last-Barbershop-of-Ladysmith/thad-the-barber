@@ -87,9 +87,9 @@ describe(
           '/admin/announcements',
           '/admin/gallery',
           '/admin/shop',
+          '/admin/bookings',
         ]);
         expect(soon).toEqual([
-          'Bookings',
           'Customers',
           'Reviews',
         ]);
@@ -107,7 +107,7 @@ describe(
         fixture.detectChanges();
         await fixture.whenStable();
         const drawerLinks: NodeListOf<HTMLAnchorElement> = document.querySelectorAll<HTMLAnchorElement>('.p-drawer a.menu-link');
-        expect(drawerLinks).toHaveLength(4);
+        expect(drawerLinks).toHaveLength(5);
 
         drawerLinks[1]?.click();
         fixture.detectChanges();

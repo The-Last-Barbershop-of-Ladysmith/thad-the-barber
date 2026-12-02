@@ -17,6 +17,7 @@ export const CLIENT_ROUTES: string[] = [
   'admin/announcements/text',
   'admin/announcements/:index',
   'admin/shop',
+  'admin/bookings',
   'admin/gallery',
 ];
 
