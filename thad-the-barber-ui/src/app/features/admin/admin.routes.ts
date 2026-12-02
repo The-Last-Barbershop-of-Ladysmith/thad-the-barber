@@ -63,6 +63,11 @@ export const ADMIN_ROUTES: Routes = [
               .then((module: { ADMIN_SHOP_ROUTES: Routes; }): Routes => module.ADMIN_SHOP_ROUTES),
           },
           {
+            path: 'bookings',
+            loadChildren: (): Promise<Routes> => import('./bookings/bookings.routes')
+              .then((module: { ADMIN_BOOKINGS_ROUTES: Routes; }): Routes => module.ADMIN_BOOKINGS_ROUTES),
+          },
+          {
             path: 'gallery',
             loadChildren: (): Promise<Routes> => import('./gallery/admin-gallery.routes')
               .then((module: { ADMIN_GALLERY_ROUTES: Routes; }): Routes => module.ADMIN_GALLERY_ROUTES),

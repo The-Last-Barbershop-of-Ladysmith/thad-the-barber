@@ -1,0 +1,21 @@
+@use '../../styles/cal' as *;
+
+.move-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  margin: 0 0.75rem 0.5rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.875rem;
+  background: copper(14);
+  box-shadow: inset 0 0 0 1px copper(40);
+  font-size: 0.875rem;
+  color: var(--p-surface-100);
+
+  b {
+    color: var(--p-surface-50);
+  }
+}

@@ -1,0 +1,41 @@
+<app-calendar-styles />
+<app-calendar-sheet-styles />
+<app-admin-page-header eyebrow="04 · Bookings" heading="Bookings">
+  <p pageLead class="lead">
+    Everything booked, and where you add more. Click a booking to see it, move it or cancel it, or an open time to book a
+    customer.
+  </p>
+</app-admin-page-header>
+
+<div class="admin-body">
+  <section
+    #app
+    class="cal-app"
+    aria-label="Bookings calendar"
+    data-testid="bookings-calendar"
+    [class.is-month]="state.view() === views.Month"
+    [class.is-day]="state.view() === views.Day"
+    [class.has-sheet]="state.hasSheet()"
+  >
+    <app-calendar-toolbar />
+    @if (loadError() !== null) {
+      <div class="cal-notice is-error cal-load-error" role="alert" data-testid="load-error">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <div class="n-body">
+          <span class="n-title">The calendar couldn’t be read</span>
+          <p>Square didn’t answer. What is shown may be out of date.</p>
+          <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" (click)="retry()">
+            Try again
+          </button>
+        </div>
+      </div>
+    }
+    <app-move-bar />
+    @if (state.view() === views.Month) {
+      <app-month-view />
+    } @else {
+      <app-time-grid />
+    }
+    <app-calendar-sheet />
+  </section>
+</div>
