@@ -1,0 +1,176 @@
+import { Page, Route } from '@playwright/test';
+import { ADMIN_SESSION_URL, adminSession, goToAdminSection, mockGoogleSignIn } from '../support/admin';
+import { MADE_UP_CUSTOMERS, MockedAdminBookings, bookingAt, mockAdminBookings } from '../support/admin-bookings';
+import { expectNoA11yViolations } from '../support/axe';
+import { expect, test } from '../support/fixtures';
+
+/** Signs in, then opens Bookings by its menu link: a full page load would drop the in-memory token. */
+async function signInAndOpenBookings(page: Page): Promise<void> {
+  await mockGoogleSignIn(page);
+  await page.route(
+    (url: URL): boolean => url.href === ADMIN_SESSION_URL,
+    async (route: Route): Promise<void> => {
+      await route.fulfill({ json: adminSession() });
+    },
+  );
+  await page.goto('/admin');
+  await page.locator('#google-stub-button').click();
+  await expect(page).toHaveURL(/\/admin\/overview$/);
+  await goToAdminSection(page, 'Bookings');
+  await expect(page).toHaveURL(/\/admin\/bookings$/);
+}
+
+async function openWeek(page: Page): Promise<void> {
+  await page.getByTestId('view-switch').getByRole('button', { name: 'Week' }).click();
+  await expect(page.getByTestId('time-grid')).toBeVisible();
+}
+
+function seed(): ReturnType<typeof bookingAt>[] {
+  return [
+    bookingAt(
+      'bk_seed-1',
+      1,
+      0,
+      MADE_UP_CUSTOMERS[2] ?? null,
+    ),
+    bookingAt(
+      'bk_seed-2',
+      1,
+      2,
+      MADE_UP_CUSTOMERS[3] ?? null,
+    ),
+  ];
+}
+
+test.describe(
+  'admin bookings',
+  (): void => {
+    test(
+      'opens with the bookings of the week and no accessibility violations',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await expect(page.getByTestId('booking-block').first()).toBeVisible();
+        await expectNoA11yViolations(page);
+      },
+    );
+
+    test(
+      'books a customer found by name into an open time, and a number that is no customer is added',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('open-slot').first().click();
+        await page.getByLabel('Find a customer').fill('chris  alv');
+        await expect(page.getByTestId('customer-results').getByRole('button')).toHaveCount(2);
+        await page.getByTestId('customer-results').getByRole('button').nth(1).click();
+        await page.getByTestId('book').click();
+
+        await expect(page.getByTestId('book-done')).toBeVisible();
+        expect(mocked.created).toHaveLength(1);
+        expect(mocked.created[0]?.customerId).toBe('C2');
+      },
+    );
+
+    test(
+      'adds a new customer with a name and a 10-digit phone, created when it is booked',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('open-slot').first().click();
+        await page.getByLabel('Find a customer').fill('Zed Nobody');
+        await page.getByTestId('add-new').click();
+        await page.getByLabel('Phone').fill('555 010 0150');
+        await page.getByTestId('use-new').click();
+        await page.getByTestId('book').click();
+
+        await expect(page.getByTestId('book-done')).toBeVisible();
+        expect(mocked.created[0]?.newCustomer).toEqual({ name: 'Zed Nobody', phone: '+15550100150' });
+      },
+    );
+
+    test(
+      'keeps the customer picked when the time was just taken, and when Square does not answer',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+        await page.getByTestId('open-slot').first().click();
+        await page.getByLabel('Find a customer').fill('marcus');
+        await page.getByTestId('customer-results').getByRole('button').first().click();
+
+        mocked.scenario = 'taken';
+        await page.getByTestId('book').click();
+        await expect(page.getByTestId('book-taken')).toBeVisible();
+        await expect(page.getByTestId('chosen-customer')).toContainText('Marcus Whitfield');
+
+        await page.getByTestId('book-taken').getByRole('button', { name: 'Pick another time' }).click();
+        await page.getByTestId('open-slot').nth(1).click();
+        mocked.scenario = 'down';
+        await page.getByTestId('book').click();
+        await expect(page.getByTestId('book-down')).toBeVisible();
+        await page.getByTestId('book-retry').click();
+        await expect(page.getByTestId('book-done')).toBeVisible();
+      },
+    );
+
+    test(
+      'shows a booking with a tap-to-call number, and cancels it after a confirmation',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('booking-block').first().click();
+        await expect(page.getByTestId('booking-phone')).toHaveAttribute('href', 'tel:+15550100188');
+        await page.getByTestId('cancel-booking').click();
+        await page.getByTestId('confirm-cancel').click();
+
+        await expect(page.getByTestId('result')).toBeVisible();
+        expect(mocked.cancels).toEqual(['bk_seed-1']);
+      },
+    );
+
+    test(
+      'moves a booking to another open time after a confirmation',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('booking-block').first().click();
+        await page.getByTestId('reschedule').click();
+        await expect(page.getByTestId('move-bar')).toBeVisible();
+        await page.getByTestId('open-slot').last().click();
+        await page.getByTestId('do-move').click();
+
+        await expect(page.getByTestId('result')).toContainText('Moved');
+        expect(mocked.moves).toHaveLength(1);
+        expect(mocked.moves[0]?.id).toBe('bk_seed-1');
+      },
+    );
+
+    test(
+      'jumps to a day from the title and links the calendar',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+
+        await page.getByTestId('jump-menu').click();
+        await page.getByTestId('jump-body').getByRole('button', { name: 'Next week' }).click();
+        await page.getByTestId('link-calendar-button').click();
+        await page.getByLabel('Your Google email').fill('owner@example.com');
+        await page.getByTestId('share-calendar').click();
+
+        await expect(page.getByTestId('share-sent')).toBeVisible();
+        expect(mocked.shares).toEqual(['owner@example.com']);
+      },
+    );
+  },
+);
