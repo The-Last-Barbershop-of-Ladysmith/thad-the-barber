@@ -191,6 +191,8 @@ Every change ships with its tests:
   - A GitHub Actions cron job calls a secured `POST /api/jobs/reminders`, which works on F1.
   - Needs a small "reminder sent" store (Table Storage or Azure SQL free).
 
+- **Admin bookings send nothing (2026-12-02, #361):** when the owner books, moves or cancels from the admin calendar, the customer is not texted or emailed by us. An admin booking has no per-booking text consent (BR-25), so he calls or texts the customer himself from the booking's details. Square's own notices may still fire until the Twilio texts replace them (#338); we don't try to suppress them. Whether Square notifies for API bookings, moves and cancels is still to verify live (BR-12, #89).
+
 ## K. Single source of truth
 
 **Rule:** every business fact is read from **one** source and kept in **one** place, and templates bind to it. Simple UI wording (headings, button labels, error text) stays in the component, in the template or as a top-level readonly field in the component `.ts`. There are no copy catalogs, and this is enforced by review, not lint.
