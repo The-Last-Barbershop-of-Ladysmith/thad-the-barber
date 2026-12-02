@@ -226,20 +226,29 @@ public sealed class AdminBookingsEndpointsTests
     }
 
     [Fact]
-    public async Task ABlankSearchFindsNobodyAndALongOneIs400()
+    public async Task ABlankSearchFindsNobody()
     {
         using ApiFactory api = Api(Square());
         using HttpClient client = AdminClient(api);
 
         JsonElement blank = await client.GetFromJsonAsync<JsonElement>("/api/admin/customers?query=", Cancellation);
-        using HttpResponseMessage tooLong = await client.GetAsync($"/api/admin/customers?query={new string('a', 101)}", Cancellation);
 
         Assert.Equal(0, blank.GetArrayLength());
+    }
+
+    [Fact]
+    public async Task ALongSearchIs400()
+    {
+        using ApiFactory api = Api(Square());
+        using HttpClient client = AdminClient(api);
+
+        using HttpResponseMessage tooLong = await client.GetAsync($"/api/admin/customers?query={new string('a', 101)}", Cancellation);
+
         Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
     }
 
     [Fact]
-    public async Task MovingAnswersWithTheBookingAtItsNewTimeAndRefusesTakenOnes()
+    public async Task MovingAnswersWithTheBookingAtItsNewTime()
     {
         FakeSquareService square = Square();
         using ApiFactory api = Api(square);
@@ -248,11 +257,23 @@ public sealed class AdminBookingsEndpointsTests
         string id = (await created.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("id").GetString()!;
 
         using HttpResponseMessage moved = await client.PostAsJsonAsync($"/api/admin/bookings/{id}/move", new { startAt = OtherOpenTime }, Cancellation);
-        using HttpResponseMessage again = await client.PostAsJsonAsync($"/api/admin/bookings/{id}/move", new { startAt = "2026-10-07T03:00:00Z" }, Cancellation);
 
         Assert.Equal(HttpStatusCode.OK, moved.StatusCode);
         Assert.Equal("2026-10-08T14:00:00+00:00", (await moved.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("startAt").GetString());
-        await ProblemAssert.IsProblemAsync(again, 409, "slot_unavailable");
+    }
+
+    [Fact]
+    public async Task MovingToATimeOutsideTheBookingWindowIs409()
+    {
+        FakeSquareService square = Square();
+        using ApiFactory api = Api(square);
+        using HttpClient client = AdminClient(api);
+        using HttpResponseMessage created = await client.PostAsJsonAsync("/api/admin/bookings", Booking(DateTimeOffset.Parse(OpenTime, CultureInfo.InvariantCulture)), Cancellation);
+        string id = (await created.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("id").GetString()!;
+
+        using HttpResponseMessage refused = await client.PostAsJsonAsync($"/api/admin/bookings/{id}/move", new { startAt = "2026-10-07T03:00:00Z" }, Cancellation);
+
+        await ProblemAssert.IsProblemAsync(refused, 409, "slot_unavailable");
     }
 
     [Fact]
@@ -265,10 +286,19 @@ public sealed class AdminBookingsEndpointsTests
         string id = (await created.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("id").GetString()!;
 
         using HttpResponseMessage cancelled = await client.PostAsync($"/api/admin/bookings/{id}/cancel", null, Cancellation);
-        using HttpResponseMessage missing = await client.PostAsync("/api/admin/bookings/bk_nobody/cancel", null, Cancellation);
 
         Assert.Equal(HttpStatusCode.NoContent, cancelled.StatusCode);
         Assert.Contains(square.TimeSlots, timeSlot => timeSlot.StartAt == DateTimeOffset.Parse(OpenTime, CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public async Task CancellingAMissingBookingIs404()
+    {
+        using ApiFactory api = Api(Square());
+        using HttpClient client = AdminClient(api);
+
+        using HttpResponseMessage missing = await client.PostAsync("/api/admin/bookings/bk_nobody/cancel", null, Cancellation);
+
         await ProblemAssert.IsProblemAsync(missing, 404, "booking_not_found");
     }
 

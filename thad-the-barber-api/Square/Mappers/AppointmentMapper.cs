@@ -38,7 +38,12 @@ public static class AppointmentMapper
     private static int? ToDurationMinutes(Booking booking)
     {
         List<int> durations = [.. (booking.AppointmentSegments ?? []).Select(segment => segment.DurationMinutes).OfType<int>()];
-        return durations.Count == 0 ? null : durations.Sum();
+        if (durations.Count == 0)
+        {
+            return null;
+        }
+
+        return durations.Sum();
     }
 
     private static DateTimeOffset ToStartAt(Booking booking) =>

@@ -17,6 +17,14 @@ public static class PhoneNumbers
         return digits.Length == 10 ? digits : null;
     }
 
-    public static string? ToE164(string? phone) =>
-        ToTenDigits(phone) is { } digits ? "+1" + digits : null;
+    public static string? ToE164(string? phone)
+    {
+        string? digits = ToTenDigits(phone);
+        if (digits is null)
+        {
+            return null;
+        }
+
+        return "+1" + digits;
+    }
 }

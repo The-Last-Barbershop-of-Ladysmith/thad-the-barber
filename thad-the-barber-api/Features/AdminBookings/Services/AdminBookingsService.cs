@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using ThadTheBarber.Api.Common.Extensions;
-using ThadTheBarber.Api.Common.Models;
 using ThadTheBarber.Api.Features.AdminBookings.Mappers;
+using ThadTheBarber.Api.Common.Models;
 using ThadTheBarber.Api.Features.AdminBookings.Models;
 using ThadTheBarber.Api.Features.Booking.Exceptions;
 using ThadTheBarber.Api.Features.Booking.Services;
@@ -28,7 +28,6 @@ public sealed partial class AdminBookingsService(
     TimeProvider time,
     ILogger<AdminBookingsService> logger)
 {
-    /// <summary>The bookings that hold a time from <paramref name="firstDay"/> through <paramref name="lastDay"/> (shop calendar days), earliest first.</summary>
     public async Task<List<AdminBooking>> ListAsync(DateOnly firstDay, DateOnly lastDay, CancellationToken cancellationToken)
     {
         ShopDetails shopDetails = await square.GetShopDetailsAsync(cancellationToken);
@@ -44,7 +43,7 @@ public sealed partial class AdminBookingsService(
         DateTimeOffset now = time.GetUtcNow();
 
         return [.. appointments.Select(appointment => appointment.ToAdminBookingDto(
-            appointment.CustomerId is null ? null : byId.GetValueOrDefault(appointment.CustomerId),
+            byId.GetValueOrDefault(appointment.CustomerId ?? string.Empty),
             fallbackDuration,
             now))];
     }
@@ -60,7 +59,12 @@ public sealed partial class AdminBookingsService(
     /// </summary>
     public async Task<AdminBooking> BookAsync(AdminBookingRequest request, CancellationToken cancellationToken)
     {
-        SquareCustomer? customer = request.CustomerId is null ? null : await customers.GetByIdAsync(request.CustomerId, cancellationToken);
+        SquareCustomer? customer = null;
+        if (request.CustomerId is not null)
+        {
+            customer = await customers.GetByIdAsync(request.CustomerId, cancellationToken);
+        }
+
         string? customerId = customer?.Id
             ?? (await square.FindCustomerIdsAsync(request.NewCustomer!.Phone, cancellationToken)).FirstOrDefault();
 

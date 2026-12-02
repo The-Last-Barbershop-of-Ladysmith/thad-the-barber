@@ -86,14 +86,12 @@ public static class AdminBookingsEndpoints
         return TypedResults.Ok(await bookings.SearchCustomersAsync(query, cancellationToken));
     }
 
-    /// <summary>Books the time for a customer, answering 201; a taken time is 409 <c>slot_unavailable</c> and nothing is created.</summary>
     internal static async Task<Created<AdminBooking>> CreateBookingAsync(
         AdminBookingRequest request,
         AdminBookingsService bookings,
         CancellationToken cancellationToken) =>
         TypedResults.Created((string?)null, await bookings.BookAsync(request, cancellationToken));
 
-    /// <summary>Moves the booking to an open time, answering with it; 409 <c>slot_unavailable</c>, <c>booking_cancelled</c> or <c>booking_started</c>.</summary>
     internal static async Task<Ok<AdminBooking>> MoveBookingAsync(
         string id,
         RescheduleRequest request,
@@ -101,7 +99,7 @@ public static class AdminBookingsEndpoints
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await bookings.MoveAsync(id, request.StartAt, cancellationToken));
 
-    /// <summary>Cancels the booking; 204 whether or not it already was, 404 <c>booking_not_found</c> when Square has none.</summary>
+    /// <summary>204 whether or not it already was cancelled, so a retry after a lost response is safe.</summary>
     internal static async Task<NoContent> CancelBookingAsync(
         string id,
         AdminBookingsService bookings,

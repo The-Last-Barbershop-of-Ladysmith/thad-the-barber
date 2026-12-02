@@ -40,7 +40,6 @@ public sealed class CustomerDirectory(ISquareService square, TimeProvider time)
         return await read.WaitAsync(cancellationToken);
     }
 
-    /// <summary>The customers with these ids that Square has; a customer missing from the kept list is looked for in a fresh read.</summary>
     public async Task<Dictionary<string, SquareCustomer>> GetByIdsAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken)
     {
         Dictionary<string, SquareCustomer> found = ToLookup(await GetAllAsync(cancellationToken), ids);
@@ -59,7 +58,6 @@ public sealed class CustomerDirectory(ISquareService square, TimeProvider time)
         return found.GetValueOrDefault(id) ?? throw new CustomerNotFoundException($"Square has no customer {id}.");
     }
 
-    /// <summary>Forgets the kept list, so the next read sees a customer just created.</summary>
     public void Forget()
     {
         lock (_gate)

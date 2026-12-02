@@ -211,30 +211,48 @@ public sealed class AdminBookingsServiceTests
     }
 
     [Fact]
-    public async Task ACancelledOrStartedBookingCantMoveAndAMissingOneIsNotFound()
+    public async Task ACancelledBookingCantMove()
     {
         AdminBookingsService service = Service();
         AdminBooking cancelled = await service.BookAsync(ForCustomer(openTime), Cancellation);
         await service.CancelAsync(cancelled.Id, Cancellation);
-        _square.Hold(1, AppointmentStatus.Accepted, Instant("2026-10-06T15:00:00Z"), "C-ALVAREZ-1");
-        string startedId = _square.Bookings[^1].Appointment.Id;
 
         await Assert.ThrowsAsync<BookingCancelledException>(() => service.MoveAsync(cancelled.Id, otherOpenTime, Cancellation));
-        await Assert.ThrowsAsync<BookingStartedException>(() => service.MoveAsync(startedId, otherOpenTime, Cancellation));
-        await Assert.ThrowsAsync<BookingNotFoundException>(() => service.MoveAsync("bk_nobody", otherOpenTime, Cancellation));
     }
 
     [Fact]
-    public async Task CancellingOpensTheTimeAgainAndCancellingTwiceIsFine()
+    public async Task AStartedBookingCantMove()
+    {
+        _square.Hold(1, AppointmentStatus.Accepted, Instant("2026-10-06T15:00:00Z"), "C-ALVAREZ-1");
+
+        await Assert.ThrowsAsync<BookingStartedException>(() => Service().MoveAsync(_square.Bookings[0].Appointment.Id, otherOpenTime, Cancellation));
+    }
+
+    [Fact]
+    public async Task AMissingBookingCantMove() =>
+        await Assert.ThrowsAsync<BookingNotFoundException>(() => Service().MoveAsync("bk_nobody", otherOpenTime, Cancellation));
+
+    [Fact]
+    public async Task CancellingOpensTheTimeAgain()
     {
         AdminBookingsService service = Service();
         AdminBooking booked = await service.BookAsync(ForCustomer(openTime), Cancellation);
 
         await service.CancelAsync(booked.Id, Cancellation);
-        await service.CancelAsync(booked.Id, Cancellation);
 
         Assert.Contains(_square.TimeSlots, timeSlot => timeSlot.StartAt == openTime);
-        Assert.Equal(AppointmentStatus.CancelledByCustomer, Assert.Single(_square.Bookings).Appointment.Status);
+        Assert.True(Assert.Single(_square.Bookings).Appointment.IsCancelled);
+    }
+
+    [Fact]
+    public async Task CancellingTwiceChangesNothingTheSecondTime()
+    {
+        AdminBookingsService service = Service();
+        AdminBooking booked = await service.BookAsync(ForCustomer(openTime), Cancellation);
+        await service.CancelAsync(booked.Id, Cancellation);
+
+        await service.CancelAsync(booked.Id, Cancellation);
+
         Assert.Equal(1, Assert.Single(_square.Bookings).Appointment.Version);
     }
 
@@ -271,18 +289,18 @@ public sealed class AdminBookingsServiceTests
             Guid.NewGuid().ToString(),
             Cancellation);
 
-    private AdminBookingsService Service() => new(
-        _square,
-        new AvailabilityService(
+    private AdminBookingsService Service()
+    {
+        BookableServiceResolver resolver = new(_square, Options.Create(new SquareSettings()));
+        return new AdminBookingsService(
             _square,
-            new BookableServiceResolver(_square, Options.Create(new SquareSettings())),
-            _time
-        ),
-        new BookableServiceResolver(_square, Options.Create(new SquareSettings())),
-        new CustomerDirectory(_square, _time),
-        _time,
-        NullLogger<AdminBookingsService>.Instance
-    );
+            new AvailabilityService(_square, resolver, _time),
+            resolver,
+            new CustomerDirectory(_square, _time),
+            _time,
+            NullLogger<AdminBookingsService>.Instance
+        );
+    }
 
     private static DateTimeOffset Instant(string instant) => DateTimeOffset.Parse(instant, CultureInfo.InvariantCulture);
 }

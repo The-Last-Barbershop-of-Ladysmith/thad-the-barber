@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
-using ThadTheBarber.Api.Features.AdminBookings.Mappers;
+using System.Text.RegularExpressions;
+using ThadTheBarber.Api.Common.Extensions;
 
 namespace ThadTheBarber.Api.Features.AdminBookings.Models;
 
@@ -44,7 +45,7 @@ public sealed record AdminBookingRequest(
             yield return new ValidationResult($"Use {MinNameLength} to {MaxNameLength} characters.", [$"{nameof(NewCustomer)}.{nameof(NewCustomerRequest.Name)}"]);
         }
 
-        if (!System.Text.RegularExpressions.Regex.IsMatch(NewCustomer.Phone ?? string.Empty, PhonePattern))
+        if (!Regex.IsMatch(NewCustomer.Phone ?? string.Empty, PhonePattern))
         {
             yield return new ValidationResult("Use +1 and 10 digits.", [$"{nameof(NewCustomer)}.{nameof(NewCustomerRequest.Phone)}"]);
         }

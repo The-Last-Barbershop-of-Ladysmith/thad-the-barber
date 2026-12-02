@@ -22,9 +22,11 @@ public static class CustomerMatcher
         }
 
         string? phone = collapsed.Any(char.IsLetter) ? null : PhoneNumbers.ToTenDigits(collapsed);
-        Func<SquareCustomer, bool> isMatch = phone is null
-            ? ToNameMatch(CustomerNames.Fold(collapsed))
-            : customer => PhoneNumbers.ToTenDigits(customer.Phone) == phone;
+        Func<SquareCustomer, bool> isMatch = ToNameMatch(CustomerNames.Fold(collapsed));
+        if (phone is not null)
+        {
+            isMatch = customer => PhoneNumbers.ToTenDigits(customer.Phone) == phone;
+        }
 
         return [.. customers
             .Where(isMatch)
@@ -43,11 +45,4 @@ public static class CustomerMatcher
             return words.All(word => name.Contains(word, StringComparison.Ordinal));
         };
     }
-
-    public static AdminCustomer ToAdminCustomer(this SquareCustomer customer) =>
-        new(
-            customer.Id,
-            CustomerNames.Collapse(customer.Name),
-            PhoneNumbers.ToE164(customer.Phone)
-        );
 }

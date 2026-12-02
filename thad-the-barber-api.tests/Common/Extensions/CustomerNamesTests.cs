@@ -1,6 +1,6 @@
-using ThadTheBarber.Api.Features.AdminBookings.Mappers;
+using ThadTheBarber.Api.Common.Extensions;
 
-namespace ThadTheBarber.Api.Tests.Features.AdminBookings.Mappers;
+namespace ThadTheBarber.Api.Tests.Common.Extensions;
 
 public sealed class CustomerNamesTests
 {
