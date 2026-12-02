@@ -388,7 +388,7 @@
     text-decoration-color: coral(60);
 
     &:hover:not(:disabled) {
-      color: #ffb4a9;
+      color: color-mix(in srgb, var(--p-brand-error) 70%, white);
     }
   }
 

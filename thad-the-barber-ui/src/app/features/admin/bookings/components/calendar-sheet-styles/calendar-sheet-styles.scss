@@ -36,7 +36,7 @@
     box-shadow: 0 8px 22px -8px coral(60);
 
     &:hover:not(:disabled) {
-      background: #e57a6b;
+      background: color-mix(in srgb, var(--p-brand-error) 90%, black);
     }
   }
 }
