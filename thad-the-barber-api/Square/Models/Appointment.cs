@@ -1,11 +1,16 @@
 namespace ThadTheBarber.Api.Square.Models;
 
-/// <summary>A Square booking. Rescheduling or cancelling it needs <see cref="Version"/>.</summary>
+/// <summary>
+/// A Square booking. Rescheduling or cancelling it needs <see cref="Version"/>. <see cref="DurationMinutes"/> adds up
+/// its service segments.
+/// </summary>
 public sealed record Appointment(
     string Id,
     int Version,
     AppointmentStatus Status,
-    DateTimeOffset StartAt
+    DateTimeOffset StartAt,
+    string? CustomerId = null,
+    int? DurationMinutes = null
 )
 {
     /// <summary>Still holds its time: pending or accepted, not cancelled, declined or a no-show.</summary>

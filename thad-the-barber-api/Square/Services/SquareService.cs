@@ -255,6 +255,34 @@ public sealed class SquareService : ISquareService
         return [.. pieces.SelectMany(appointments => appointments).DistinctBy(appointment => appointment.Id)];
     }
 
+    /// <summary>Like <see cref="ListCustomerAppointmentsAsync"/>, for every customer: the range is read in 31-day pieces.</summary>
+    public async Task<List<Appointment>> ListAppointmentsAsync(string locationId, DateTimeRange dateTimeRange, CancellationToken cancellationToken)
+    {
+        List<Appointment>[] pieces = await Task.WhenAll(dateTimeRange.Split(maximumBookingListLength).Select(piece =>
+            CallSquareAsync(async () =>
+            {
+                ListBookingsRequest listBookingsRequest = new()
+                {
+                    LocationId = locationId,
+                    StartAtMin = ToSquareTime(piece.Start),
+                    StartAtMax = ToSquareTime(piece.End),
+                };
+                Pager<Booking> bookings = await squareClient.Bookings.ListAsync(listBookingsRequest, cancellationToken: cancellationToken);
+                return await bookings.Select(booking => booking.ToAppointment()).ToListAsync(cancellationToken);
+            })));
+
+        return [.. pieces.SelectMany(appointments => appointments).DistinctBy(appointment => appointment.Id)];
+    }
+
+    public async Task<List<SquareCustomer>> ListCustomersAsync(CancellationToken cancellationToken)
+    {
+        return await CallSquareAsync(async () =>
+        {
+            Pager<Customer> customers = await squareClient.Customers.ListAsync(new ListCustomersRequest(), cancellationToken: cancellationToken);
+            return await customers.Select(customer => customer.ToSquareCustomer()).ToListAsync(cancellationToken);
+        });
+    }
+
     public async Task<Appointment?> GetBookingAsync(string bookingId, CancellationToken cancellationToken)
     {
         GetBookingsRequest getBookingRequest = new()

@@ -31,6 +31,12 @@ public interface ISquareService
     /// <summary>The customer's bookings at the location starting within <paramref name="dateTimeRange"/>, whatever their status.</summary>
     Task<List<Appointment>> ListCustomerAppointmentsAsync(string locationId, string customerId, DateTimeRange dateTimeRange, CancellationToken cancellationToken);
 
+    /// <summary>Every booking at the location starting within <paramref name="dateTimeRange"/>, whatever its customer or status.</summary>
+    Task<List<Appointment>> ListAppointmentsAsync(string locationId, DateTimeRange dateTimeRange, CancellationToken cancellationToken);
+
+    /// <summary>Every customer in Square. Square can't search customers by name, so name matching reads them all.</summary>
+    Task<List<SquareCustomer>> ListCustomersAsync(CancellationToken cancellationToken);
+
     /// <summary>The booking with this id, or null when Square has none.</summary>
     Task<Appointment?> GetBookingAsync(string bookingId, CancellationToken cancellationToken);
 

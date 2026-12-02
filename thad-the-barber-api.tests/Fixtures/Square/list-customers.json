@@ -1,0 +1,21 @@
+{
+  "customers": [
+    {
+      "id": "CUSTOMER0TEST0000000000001",
+      "given_name": "Chris",
+      "family_name": "Alvarez",
+      "phone_number": "+15550100142",
+      "creation_source": "THIRD_PARTY"
+    },
+    {
+      "id": "CUSTOMER0TEST0000000000002",
+      "given_name": "Marcus",
+      "family_name": "  Whitfield",
+      "phone_number": "(555) 010-0188"
+    },
+    {
+      "id": "CUSTOMER0TEST0000000000003",
+      "given_name": "Cher"
+    }
+  ]
+}
