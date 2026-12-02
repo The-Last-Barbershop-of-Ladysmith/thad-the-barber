@@ -1,0 +1,10 @@
+import { AdminCustomerDto } from './admin-customer.dto';
+
+/** `GET /api/admin/bookings`: UTC instants; `canChange` is false once it has started; `customer` is null when Square has none. */
+export interface AdminBookingDto {
+  id: string;
+  startAt: string;
+  endAt: string;
+  canChange: boolean;
+  customer: AdminCustomerDto | null;
+}
