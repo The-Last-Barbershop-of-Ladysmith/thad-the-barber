@@ -36,7 +36,7 @@ public sealed class ReminderServiceTests
     {
         TextHarness texts = Harness();
         await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
-        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromHours(20));
+        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromMinutes(90));
         await texts.Reminders.RunAsync(Cancellation);
 
         await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
@@ -62,11 +62,11 @@ public sealed class ReminderServiceTests
     public async Task ABookingMadeCloserToItsStartThanTheLeadGetsASkippedJobThatKeepsItsPhone()
     {
         TextHarness texts = Harness();
-        Appointment booking = Booking(now + TimeSpan.FromHours(23));
+        Appointment booking = Booking(now + TimeSpan.FromHours(1));
 
         await texts.Reminders.ScheduleAsync(booking, Phone, Cancellation);
 
-        Assert.Equal("skipped", ReadJob(texts, "reminders/2026-11-19/BOOKING1.json").GetProperty("state").GetString());
+        Assert.Equal("skipped", ReadJob(texts, "reminders/2026-11-18/BOOKING1.json").GetProperty("state").GetString());
         Assert.Equal(Phone, await texts.Reminders.FindPhoneAsync(booking, Cancellation));
         Assert.Equal(0, await texts.Reminders.RunAsync(Cancellation));
         Assert.Empty(texts.Twilio.Sent);
@@ -79,7 +79,7 @@ public sealed class ReminderServiceTests
         await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
         texts.Square.Bookings.Clear();
         texts.HasSquareBooking(new Appointment("BOOKING1", 2, AppointmentStatus.CancelledBySeller, bookingStart));
-        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromHours(20));
+        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromMinutes(90));
 
         int sent = await texts.Reminders.RunAsync(Cancellation);
 
@@ -95,7 +95,7 @@ public sealed class ReminderServiceTests
         await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
         texts.Square.Bookings.Clear();
         texts.HasSquareBooking(Booking(bookingStart + TimeSpan.FromDays(2)));
-        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromHours(20));
+        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromMinutes(90));
 
         int sent = await texts.Reminders.RunAsync(Cancellation);
 
@@ -108,7 +108,7 @@ public sealed class ReminderServiceTests
     {
         TextHarness texts = Harness();
         await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
-        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromHours(20));
+        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromMinutes(90));
 
         int sent = await texts.Reminders.RunAsync(Cancellation);
 
@@ -129,7 +129,7 @@ public sealed class ReminderServiceTests
         TextHarness texts = Harness();
         texts.Storage.ContentFiles["reminders/2026-11-19/AAA-BROKEN.json"] = "not json";
         await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
-        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromHours(20));
+        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromMinutes(90));
 
         int sent = await texts.Reminders.RunAsync(Cancellation);
 
@@ -142,7 +142,7 @@ public sealed class ReminderServiceTests
     {
         TextHarness texts = Harness();
         await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
-        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromHours(20));
+        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromMinutes(90));
 
         await texts.Reminders.RunAsync(Cancellation);
         int second = await texts.Reminders.RunAsync(Cancellation);
@@ -168,7 +168,7 @@ public sealed class ReminderServiceTests
     {
         TextHarness texts = Harness();
         await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
-        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromMinutes(90));
+        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromMinutes(20));
 
         int sent = await texts.Reminders.RunAsync(Cancellation);
 
@@ -182,7 +182,7 @@ public sealed class ReminderServiceTests
     {
         TextHarness texts = Harness();
         await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
-        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromHours(20));
+        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromMinutes(90));
         texts.Twilio.Failure = new TwilioRequestFailedException(400, 21211);
 
         int first = await texts.Reminders.RunAsync(Cancellation);
@@ -198,7 +198,7 @@ public sealed class ReminderServiceTests
     {
         TextHarness texts = Harness();
         await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
-        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromHours(20));
+        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromMinutes(90));
         texts.Twilio.Failure = new TwilioRequestFailedException(0, null);
 
         await texts.Reminders.RunAsync(Cancellation);
@@ -216,7 +216,7 @@ public sealed class ReminderServiceTests
         TextHarness texts = Harness();
         await texts.OptIns.ConfirmedSignUpAsync(Phone, Cancellation);
         await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
-        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromHours(20));
+        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromMinutes(90));
         texts.Twilio.Failure = new TwilioRequestFailedException(400, 21610);
 
         await texts.Reminders.RunAsync(Cancellation);
@@ -230,7 +230,7 @@ public sealed class ReminderServiceTests
     {
         TextHarness texts = Harness();
         await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
-        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromHours(20));
+        texts.Time.SetUtcNow(bookingStart - TimeSpan.FromMinutes(90));
         texts.Storage.BeforeNextReplace = () => texts.Storage.ContentFiles[JobName] += " ";
 
         int sent = await texts.Reminders.RunAsync(Cancellation);

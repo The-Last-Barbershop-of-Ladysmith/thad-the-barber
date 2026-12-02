@@ -29,15 +29,15 @@ AppTraces
 var rules = [
   {
     name: 'secret-read'
-    displayName: 'Square secret read outside the API (${envName})'
-    description: 'A Square secret was read from Key Vault by an identity other than the API. If it wasn\'t you (az, tools/square-connect, Set-TtbSecrets), follow the breach checklist in docs/architecture-decisions.md §M.'
+    displayName: 'Square login details were read by something other than the site (${envName})'
+    description: 'Something other than the booking site read Square\'s saved login details from Key Vault. If that was you (running az, tools/square-connect or Set-TtbSecrets), ignore this. If it wasn\'t, someone else may have access: follow the breach checklist in docs/architecture-decisions.md §M.'
     severity: 1
     query: replace(replace(secretReadQuery, 'KEY_VAULT', keyVaultName), 'API_PRINCIPAL', apiPrincipalId)
   }
   {
     name: 'not-connected'
-    displayName: 'Square isn\'t connected (${envName})'
-    description: 'Square refused the refresh token or it\'s missing from Key Vault, so bookings can\'t reach Square. Usually Thad disconnected the app or the app secret changed: rerun tools/square-connect.'
+    displayName: 'Square is disconnected, so bookings are failing (${envName})'
+    description: 'Square turned down the site\'s saved sign-in, or it is missing, so customers can\'t book. This usually means Thad disconnected the app or its secret changed. To fix it, run tools/square-connect to reconnect.'
     severity: 2
     query: replace(notConnectedQuery, 'APP_INSIGHTS', 'ai-ttb-${envName}-${location}')
   }
