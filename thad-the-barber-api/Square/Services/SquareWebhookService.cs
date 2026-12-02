@@ -21,12 +21,18 @@ public sealed partial class SquareWebhookService(
     ILogger<SquareWebhookService> logger)
 {
     private const string LocationUpdated = "location.updated";
+    private const string BookingCreated = "booking.created";
+    private const string BookingUpdated = "booking.updated";
     private const string CatalogVersionUpdated = "catalog.version.updated";
     private const string HandledEventKeyPrefix = "square:webhook-event:";
     private static readonly TimeSpan rememberEventsFor = TimeSpan.FromHours(24);
 
-    /// <summary>Throws <see cref="InvalidWebhookSignatureException"/>, changing nothing, unless Square signed <paramref name="body"/>.</summary>
-    public void Handle(string body, string? signature)
+    /// <summary>
+    /// Throws <see cref="InvalidWebhookSignatureException"/>, changing nothing, unless Square signed <paramref name="body"/>.
+    /// Returns the id of the booking a first-time <c>booking.created</c> or <c>booking.updated</c> names, for the calendar sync
+    /// to read, and null for anything else or a repeat.
+    /// </summary>
+    public string? Handle(string body, string? signature)
     {
         SquareSettings squareSettings = settings.Value;
         if (signature is null
@@ -45,11 +51,16 @@ public sealed partial class SquareWebhookService(
         if (cache.TryGetValue(handledEventKey, out _))
         {
             LogRepeat(logger, webhookEvent.Type, webhookEvent.EventId);
-            return;
+            return null;
         }
 
+        string? bookingId = null;
         switch (webhookEvent.Type)
         {
+            case BookingCreated:
+            case BookingUpdated:
+                bookingId = webhookEvent.Data?.Id;
+                break;
             case LocationUpdated:
                 staleCache.MarkStale<ShopDetails>(SquareService.ShopDetailsKey);
                 break;
@@ -60,6 +71,7 @@ public sealed partial class SquareWebhookService(
 
         cache.Set(handledEventKey, true, rememberEventsFor);
         LogReceived(logger, webhookEvent.Type, webhookEvent.EventId);
+        return bookingId;
     }
 
     [LoggerMessage(EventName = "SquareWebhookReceived", Level = LogLevel.Information, Message = "Square webhook {EventType} {EventId} received.")]

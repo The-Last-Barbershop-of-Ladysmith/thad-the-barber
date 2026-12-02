@@ -94,7 +94,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
       [
         {
           kind: LegalPartKind.Text,
-          text: "Bookings go straight into Square, the shop's booking system. This site keeps no copy of its own. "
+          text: "Bookings go straight into Square, the shop's booking system. This site keeps no copy of its own, apart from the calendar copy below. "
             + "If you've booked before, your booking is linked to the customer record Square already has for your "
             + "phone number. Square's ",
         },
@@ -104,6 +104,20 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
           href: 'https://squareup.com/us/en/legal/general/privacy',
         },
         { kind: LegalPartKind.Text, text: ' covers how Square handles it.' },
+      ],
+      [
+        {
+          kind: LegalPartKind.Text,
+          text: "To keep the shop's day in one place, each booking is also copied to the shop's own Google calendar: "
+            + "your first name, your phone number, the service and the time. Only the shop's owner can see that "
+            + "calendar. The copy is moved when your booking is moved and deleted when it's cancelled. Google's ",
+        },
+        {
+          kind: LegalPartKind.ExternalLink,
+          text: 'privacy policy',
+          href: 'https://policies.google.com/privacy',
+        },
+        { kind: LegalPartKind.Text, text: ' covers how Google handles it.' },
       ],
     ],
   },
