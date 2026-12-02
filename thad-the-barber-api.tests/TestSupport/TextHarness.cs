@@ -6,7 +6,6 @@ using ThadTheBarber.Api.Features.TextMessages.Configuration;
 using ThadTheBarber.Api.Features.TextMessages.Services;
 using ThadTheBarber.Api.Square.Models;
 using ThadTheBarber.Api.Tests.TestSupport.Fakes;
-using ThadTheBarber.Api.Twilio.Configuration;
 
 namespace ThadTheBarber.Api.Tests.TestSupport;
 
@@ -17,8 +16,6 @@ namespace ThadTheBarber.Api.Tests.TestSupport;
 public sealed class TextHarness
 {
     public const string SiteUrl = "https://www.example.com";
-
-    public const string ApiUrl = "https://api.example.com";
 
     private TextHarness(FakeSquareService square, FakeMediaStorage storage, FakeTimeProvider time, bool isEnabled)
     {
@@ -36,7 +33,7 @@ public sealed class TextHarness
         Log = new TextLog(storage, storageSettings, time, NullLogger<TextLog>.Instance);
         Sender = new TextMessageSender(Twilio, storage, storageSettings, options, OptIns, Log, time, NullLogger<TextMessageSender>.Instance);
         Reminders = new ReminderService(square, storage, storageSettings, options, ManageTokens.Signer, Sender, time, NullLogger<ReminderService>.Instance);
-        Bookings = new BookingTextService(square, Sender, Reminders, options, Options.Create(new TwilioSettings { WebhookBaseUrl = ApiUrl }), NullLogger<BookingTextService>.Instance);
+        Bookings = new BookingTextService(square, Sender, Reminders, options, NullLogger<BookingTextService>.Instance);
         NewsSignUps = new NewsSignUpTextService(OptIns, square, Sender, options, NullLogger<NewsSignUpTextService>.Instance);
         Worker = new ReminderWorker(Reminders, square, options, time, NullLogger<ReminderWorker>.Instance);
         Signal = new AnnouncementTextSignal();
