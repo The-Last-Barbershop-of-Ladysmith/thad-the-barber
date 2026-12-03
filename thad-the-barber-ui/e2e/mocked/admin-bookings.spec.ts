@@ -163,7 +163,7 @@ test.describe(
         await signInAndOpenBookings(page);
 
         await page.getByTestId('jump-menu').click();
-        await page.getByTestId('jump-body').getByRole('button', { name: 'Next week' }).click();
+        await page.getByTestId('jump-body').locator('.p-datepicker-day:not(.p-disabled)').last().click();
         await page.getByTestId('link-calendar-button').click();
         await page.getByLabel('Your Google email').fill('owner@example.com');
         await page.getByTestId('share-calendar').click();

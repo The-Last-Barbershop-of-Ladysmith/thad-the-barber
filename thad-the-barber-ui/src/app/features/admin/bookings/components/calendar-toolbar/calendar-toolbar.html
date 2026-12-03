@@ -72,28 +72,13 @@
 </div>
 
 <p-popover #jump styleClass="cal-jump" ariaLabel="Jump to">
-  <div class="cal-jump-body" data-testid="jump-body">
-    <div class="form-field">
-      <label for="jump-date">Go to a date</label>
-      <p-datepicker
-        inputId="jump-date"
-        dateFormat="mm/dd/yy"
-        appendTo="body"
-        [defaultDate]="anchorDate()"
-        [minDate]="minDate()"
-        [maxDate]="maxDate()"
-        [showIcon]="false"
-        (onSelect)="jumpToDate($event, jump)"
-      />
-    </div>
-    <div class="jump-grid">
-      <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" (click)="today(jump)">Today</button>
-      <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" (click)="tomorrow(jump)">Tomorrow</button>
-      <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" data-testid="jump-next-open" (click)="nextOpenTime(jump)">
-        Next open time
-      </button>
-      <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" (click)="nextWeek(jump)">Next week</button>
-      <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" (click)="inTwoWeeks(jump)">In 2 weeks</button>
-    </div>
-  </div>
+  <p-datepicker
+    class="cal-jump-picker"
+    data-testid="jump-body"
+    [inline]="true"
+    [ngModel]="anchorDate()"
+    [minDate]="minDate()"
+    [maxDate]="maxDate()"
+    (onSelect)="jumpToDate($event, jump)"
+  />
 </p-popover>
