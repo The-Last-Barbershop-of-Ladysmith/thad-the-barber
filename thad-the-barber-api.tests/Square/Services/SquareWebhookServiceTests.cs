@@ -112,6 +112,14 @@ public sealed class SquareWebhookServiceTests : IDisposable
         Assert.Null(repeat);
     }
 
+    [Fact]
+    public void ABookingIdSentWithItsVersionIsReturnedWithoutIt()
+    {
+        string body = """{"type":"booking.updated","event_id":"0b0c3f0e-0000-4000-8000-000000000010","data":{"type":"booking","id":"bk_test-0001ab:3"}}""";
+
+        Assert.Equal("bk_test-0001ab", _harness.Webhooks.Handle(body, SquareWebhooks.Sign(body)));
+    }
+
     private void HandleSigned(string body) => _harness.Webhooks.Handle(body, SquareWebhooks.Sign(body));
 
     private async Task ReadShopAndServicesAsync()

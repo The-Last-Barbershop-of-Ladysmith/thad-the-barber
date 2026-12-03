@@ -152,7 +152,7 @@ public sealed class CalendarSyncEndpointsTests
 
     private static async Task<HttpResponseMessage> PostWebhookAsync(ApiFactory api, string type, string bookingId, string eventId)
     {
-        string body = $$$"""{"merchant_id":"FAKEMERCHANT01","type":"{{{type}}}","event_id":"{{{eventId}}}","data":{"type":"booking","id":"{{{bookingId}}}"}}""";
+        string body = $$$"""{"merchant_id":"FAKEMERCHANT01","type":"{{{type}}}","event_id":"{{{eventId}}}","data":{"type":"booking","id":"{{{bookingId}}}:0"}}""";
         using HttpRequestMessage request = new(HttpMethod.Post, "/api/webhooks/square")
         {
             Content = new StringContent(body, Encoding.UTF8, "application/json"),
