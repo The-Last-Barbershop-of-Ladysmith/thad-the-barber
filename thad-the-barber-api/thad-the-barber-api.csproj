@@ -24,7 +24,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Features\Shop\Assets\contact-photo.png" LogicalName="contact-photo.png" />
   </ItemGroup>
 
 </Project>
