@@ -29,7 +29,7 @@ public sealed partial class SquareWebhookService(
 
     /// <summary>
     /// Throws <see cref="InvalidWebhookSignatureException"/>, changing nothing, unless Square signed <paramref name="body"/>.
-    /// Returns the id of the booking a first-time <c>booking.created</c> or <c>booking.updated</c> names, for the calendar sync
+    /// Returns the id of the booking (Square sends a booking's <c>data.id</c> as <c>id:version</c>, so the version is dropped) a first-time <c>booking.created</c> or <c>booking.updated</c> names, for the calendar sync
     /// to read, and null for anything else or a repeat.
     /// </summary>
     public string? Handle(string body, string? signature)
@@ -59,7 +59,7 @@ public sealed partial class SquareWebhookService(
         {
             case BookingCreated:
             case BookingUpdated:
-                bookingId = webhookEvent.Data?.Id;
+                bookingId = webhookEvent.Data?.Id?.Split(':')[0];
                 break;
             case LocationUpdated:
                 staleCache.MarkStale<ShopDetails>(SquareService.ShopDetailsKey);
