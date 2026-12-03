@@ -54,18 +54,10 @@
   backdrop-filter: blur(24px);
   box-shadow: 0 20px 60px -10px rgb(0 0 0 / 0.8);
 
-  .cal-jump-body {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+  .cal-jump-picker {
+    display: block;
     width: 20rem;
     max-width: 100%;
-  }
-
-  .jump-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
   }
 }
 
