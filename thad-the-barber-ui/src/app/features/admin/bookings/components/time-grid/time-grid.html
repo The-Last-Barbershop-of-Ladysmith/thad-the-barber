@@ -1,0 +1,97 @@
+<div
+  class="cal-scroll"
+  [class.has-sheet]="state.hasSheet()"
+  data-testid="time-grid"
+  [style.--rows]="rows()"
+  [style.--n]="days().length"
+>
+  @if (state.view() === dayView) {
+    <div class="daystrip" role="group" aria-label="Days of this week">
+      @for (day of weekStrip(); track day) {
+        <button
+          type="button"
+          class="chip-day"
+          [class.is-filling]="isFilling(day)"
+          [attr.aria-pressed]="state.anchor() === day"
+          [attr.aria-label]="longDay(day) + (isOff(day) || !isReachable(day) ? ', closed' : ', ' + openCount(day) + ' open')"
+          [disabled]="isOff(day) || !isReachable(day)"
+          (click)="state.anchor.set(day)"
+        >
+          <span class="cd-dow">{{ dow(day) }}</span>
+          <span class="cd-num">{{ dayNumber(day) }}</span>
+          <span class="cd-left">{{ isOff(day) || !isReachable(day) ? 'closed' : openCount(day) + ' open' }}</span>
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="wk-head">
+      <div></div>
+      @for (day of days(); track day) {
+        <button
+          type="button"
+          class="hd"
+          data-testid="week-day-head"
+          [class.is-today]="day === state.today()"
+          [class.is-off]="isOff(day)"
+          [class.is-filling]="isFilling(day)"
+          [attr.title]="'Open ' + longDay(day) + ' in day view'"
+          (click)="state.openDay(day)"
+        >
+          <span class="hd-dow">{{ dow(day) }}</span>
+          <span class="hd-num">{{ dayNumber(day) }}</span>
+          <span class="hd-open">{{ isOff(day) ? ' ' : openCount(day) + ' open' }}</span>
+        </button>
+      }
+    </div>
+  }
+
+  <div class="wk-body">
+    <div class="gutter">
+      @for (minutes of hourLabels(); track minutes) {
+        <span class="hr" [style.top]="'calc(var(--k) * ' + offset(minutes) + ')'">{{ hourLabel(minutes) }}</span>
+      }
+    </div>
+    @for (column of columns(); track column.summary.day) {
+      <div class="col" [attr.data-day]="column.summary.day">
+        @for (area of column.offAreas; track $index) {
+          <div class="off" [style.top]="'calc(var(--k) * ' + area.top + ')'" [style.height]="'calc(var(--k) * ' + area.height + ')'"></div>
+        }
+        @if (column.offLabel; as label) {
+          <span class="off-label">{{ label }}</span>
+        }
+        @if (column.nowMinutes !== null) {
+          <div class="now" [style.top]="'calc(var(--k) * ' + column.nowMinutes + ')'"></div>
+        }
+        @for (slot of column.summary.bookings; track slot.booking.id) {
+          <button
+            type="button"
+            class="ev"
+            data-testid="booking-block"
+            [class.is-mine]="isMine(slot.booking)"
+            [class.is-picked]="isPicked(slot.booking)"
+            [style.top]="'calc(var(--k) * ' + offset(slot.minutes) + ')'"
+            [style.height]="'calc(var(--k) * ' + slot.durationMinutes + ' - 3px)'"
+            (click)="state.see(slot.booking)"
+          >
+            <span class="ev-name">{{ shownName(slot) }}</span>
+            <span class="ev-time">{{ time(slot.minutes) }}</span>
+          </button>
+        }
+        @for (slot of column.summary.openSlots; track slot.startAt) {
+          <button
+            type="button"
+            class="ghost"
+            data-testid="open-slot"
+            [style.top]="'calc(var(--k) * ' + offset(slot.minutes) + ')'"
+            [style.height]="'calc(var(--k) * ' + slotMinutes() + ' - 3px)'"
+            [attr.aria-pressed]="isOpenPicked(column.summary.day, slot)"
+            [attr.aria-label]="'Open, ' + longDay(column.summary.day) + ' at ' + time(slot.minutes) + '. ' + (state.moving() ? 'Move here' : 'Book a customer')"
+            (click)="state.pickOpen(column.summary.day, slot)"
+          >
+            <i class="pi pi-plus" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,8 @@
+@if (state.moving(); as booking) {
+  <div class="move-bar" role="status" data-testid="move-bar">
+    <span><b>Moving {{ name(booking) }}</b> from {{ from(booking) }}. Pick a new open time.</span>
+    <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" data-testid="end-move" (click)="state.endMove()">
+      Cancel move
+    </button>
+  </div>
+}

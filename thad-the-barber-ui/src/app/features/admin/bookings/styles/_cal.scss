@@ -1,0 +1,32 @@
+// The mock's translucent tints, from the theme's colours instead of literals: `copper(17)` is copper at 17%, `cream(7)` the
+// primary text colour at 7%.
+@function tint($color, $percent) {
+  @return color-mix(in srgb, #{$color} #{$percent}#{'%'}, transparent);
+}
+
+@function copper($percent) {
+  @return tint(var(--p-primary-color), $percent);
+}
+
+@function cream($percent) {
+  @return tint(var(--p-surface-50), $percent);
+}
+
+@function mint($percent) {
+  @return tint(var(--p-brand-success), $percent);
+}
+
+@function coral($percent) {
+  @return tint(var(--p-brand-error), $percent);
+}
+
+@function amber($percent) {
+  @return tint(var(--p-brand-warn), $percent);
+}
+
+@function sky($percent) {
+  @return tint(var(--p-brand-info), $percent);
+}
+
+// The mock's one-pixel scale: the time grid is 0.075rem per minute.
+$scale: 0.075rem;

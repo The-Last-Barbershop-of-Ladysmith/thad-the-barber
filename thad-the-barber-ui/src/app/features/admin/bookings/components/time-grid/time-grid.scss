@@ -1,0 +1,392 @@
+@use '../../styles/cal' as *;
+
+// The time grid is 0.075rem per minute (`--k`), so a 30-minute cut is 2.25rem tall and a day of 10 hours is 45rem.
+.cal-scroll {
+  --k: #{$scale};
+
+  position: relative;
+  flex: 1 1 auto;
+  overflow: auto;
+
+  @container cal (min-width: 56rem) {
+    &.has-sheet {
+      margin-right: 24rem;
+    }
+  }
+
+  .wk-head,
+  .wk-body {
+    display: grid;
+    grid-template-columns: 2.25rem repeat(var(--n), minmax(0, 1fr));
+
+    @container cal (min-width: 40rem) {
+      grid-template-columns: 3.25rem repeat(var(--n), minmax(0, 1fr));
+    }
+  }
+
+  // Day labels blend into the calendar: no boxes or circles, a copper underline marks today.
+  .wk-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    border-bottom: 1px solid cream(6);
+    background: color-mix(in srgb, var(--p-brand-calendar-background-start) 92%, transparent);
+    backdrop-filter: blur(12px);
+
+    .hd {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.0625rem;
+      min-width: 0;
+      padding: 0.375rem 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
+
+      @container cal (min-width: 40rem) {
+        padding: 0.5rem 0.25rem;
+      }
+
+      &:hover {
+        background: cream(4);
+      }
+
+      .hd-dow {
+        font-size: 0.625rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--p-surface-400);
+
+        @container cal (min-width: 40rem) {
+          font-size: 0.6875rem;
+          letter-spacing: 0.1em;
+        }
+      }
+
+      .hd-num {
+        display: grid;
+        place-items: center;
+        padding: 0.125rem 0.25rem;
+        border-bottom: 2px solid transparent;
+        font-size: 0.9375rem;
+        font-weight: 700;
+        color: var(--p-surface-50);
+
+        @container cal (min-width: 40rem) {
+          font-size: 1.125rem;
+        }
+      }
+
+      .hd-open {
+        display: none;
+        font-size: 0.6875rem;
+        color: var(--p-surface-400);
+
+        @container cal (min-width: 40rem) {
+          display: block;
+        }
+      }
+
+      &.is-filling .hd-open {
+        color: var(--p-brand-warn);
+      }
+
+      &.is-off .hd-num,
+      &.is-off .hd-dow {
+        color: var(--p-surface-600);
+      }
+
+      &.is-today {
+        .hd-num {
+          border-bottom-color: var(--p-primary-color);
+          color: var(--p-primary-300);
+        }
+
+        .hd-dow {
+          color: var(--p-primary-300);
+        }
+      }
+    }
+  }
+
+  .wk-body {
+    position: relative;
+    height: calc(var(--k) * var(--rows));
+
+    .gutter {
+      position: relative;
+
+      .hr {
+        position: absolute;
+        right: 0.25rem;
+        translate: 0 -50%;
+        font-size: 0.625rem;
+        color: var(--p-surface-500);
+        font-variant-numeric: tabular-nums;
+
+        @container cal (min-width: 40rem) {
+          right: 0.5rem;
+          font-size: 0.6875rem;
+        }
+      }
+    }
+
+    .col {
+      position: relative;
+      border-left: 1px solid cream(4.5);
+      background-image: repeating-linear-gradient(
+        180deg,
+        transparent 0,
+        transparent calc(var(--k) * 60 - 1px),
+        cream(4.5) calc(var(--k) * 60 - 1px),
+        cream(4.5) calc(var(--k) * 60)
+      );
+
+      .off {
+        position: absolute;
+        right: 0;
+        left: 0;
+        background: tint(black, 24);
+        pointer-events: none;
+      }
+
+      .off-label {
+        position: absolute;
+        top: 0.5rem;
+        right: 0;
+        left: 0;
+        font-size: 0.5625rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-align: center;
+        text-transform: uppercase;
+        color: var(--p-surface-600);
+        pointer-events: none;
+
+        @container cal (min-width: 40rem) {
+          font-size: 0.6875rem;
+          letter-spacing: 0.12em;
+        }
+      }
+
+      .now {
+        position: absolute;
+        right: 0;
+        left: 0;
+        z-index: 2;
+        height: 2px;
+        background: var(--p-brand-error);
+        pointer-events: none;
+
+        &::before {
+          content: '';
+          position: absolute;
+          top: -3px;
+          left: -4px;
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: var(--p-brand-error);
+        }
+      }
+
+      // Booked: the straight 3px edge bar and tighter corners.
+      .ev,
+      .ghost {
+        position: absolute;
+        right: 1px;
+        left: 1px;
+        margin-top: 1.5px;
+        font: inherit;
+        text-align: left;
+
+        @container cal (min-width: 40rem) {
+          right: 3px;
+          left: 3px;
+        }
+      }
+
+      .ev {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 0 0.1875rem 0 0.3125rem;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0.375rem;
+        background: copper(17);
+        cursor: pointer;
+
+        @container cal (min-width: 40rem) {
+          padding: 0 0.5rem;
+        }
+
+        &::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          bottom: 0;
+          left: 0;
+          width: 3px;
+          background: var(--p-primary-color);
+          pointer-events: none;
+        }
+
+        &:hover {
+          background: copper(28);
+        }
+
+        &.is-mine {
+          background: mint(16);
+
+          &::before {
+            background: var(--p-brand-success);
+          }
+        }
+
+        &.is-picked {
+          outline: 2px solid var(--p-surface-50);
+          outline-offset: -2px;
+        }
+
+        .ev-name,
+        .ev-time {
+          padding-left: 0.0625rem;
+          overflow: hidden;
+          font-size: 0.6875rem;
+          line-height: 1.2;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .ev-name {
+          font-weight: 700;
+          color: var(--p-surface-50);
+
+          @container cal (min-width: 40rem) {
+            font-size: 0.8125rem;
+          }
+        }
+
+        .ev-time {
+          display: none;
+          color: var(--p-surface-200);
+          font-variant-numeric: tabular-nums;
+
+          @container cal (min-width: 40rem) {
+            display: block;
+          }
+        }
+      }
+
+      .ghost {
+        display: grid;
+        place-items: center;
+        border: 0;
+        border-radius: 0.625rem;
+        background: cream(3);
+        color: var(--p-surface-600);
+        cursor: pointer;
+
+        .pi {
+          font-size: 0.875rem;
+
+          @container cal (min-width: 40rem) {
+            font-size: 1rem;
+          }
+        }
+
+        &:hover,
+        &:focus-visible {
+          background: copper(14);
+          color: var(--p-primary-300);
+        }
+
+        &[aria-pressed='true'] {
+          background: var(--p-primary-color);
+          box-shadow: 0 8px 22px -6px copper(70);
+          color: var(--p-surface-950);
+        }
+      }
+    }
+  }
+
+  // Day view: one wide column, the week as a strip of chips above it.
+  .daystrip {
+    display: flex;
+    gap: 0;
+    padding: 0 0.5rem;
+    border-bottom: 1px solid cream(6);
+
+    @container cal (min-width: 40rem) {
+      padding: 0.5rem 0.75rem;
+    }
+
+    .chip-day {
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+      padding: 0.375rem 0;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+
+      .cd-dow {
+        font-size: 0.625rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--p-surface-400);
+      }
+
+      .cd-num {
+        font-family: var(--p-font-family-display);
+        font-size: 1rem;
+        font-weight: 800;
+        line-height: 1.25;
+        color: var(--p-surface-50);
+      }
+
+      .cd-left {
+        display: none;
+        font-size: 0.6875rem;
+        color: var(--p-surface-400);
+
+        @container cal (min-width: 40rem) {
+          display: block;
+        }
+      }
+
+      &.is-filling .cd-left {
+        color: var(--p-brand-warn);
+      }
+
+      &:hover:not(:disabled) {
+        background: cream(4);
+      }
+
+      &:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+
+      &[aria-pressed='true'] {
+        border-bottom-color: var(--p-primary-color);
+        background: copper(10);
+
+        * {
+          color: var(--p-primary-300);
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,84 @@
+<div class="cal-tools">
+  <p-selectbutton
+    class="seg"
+    optionLabel="label"
+    optionValue="value"
+    ariaLabelledBy="calendar-views"
+    data-testid="view-switch"
+    [options]="views"
+    [allowEmpty]="false"
+    [ngModel]="state.view()"
+    (onChange)="onView($event.value)"
+  />
+  <button
+    pButton
+    type="button"
+    class="cal-nav"
+    severity="secondary"
+    aria-label="Previous"
+    data-testid="nav-previous"
+    [rounded]="true"
+    [disabled]="state.isPreviousDisabled()"
+    (click)="state.shift(-1)"
+  >
+    <i class="pi pi-chevron-left" aria-hidden="true"></i>
+  </button>
+  <button
+    type="button"
+    class="title-btn"
+    aria-haspopup="dialog"
+    aria-live="polite"
+    data-testid="jump-menu"
+    (click)="jump.toggle($event)"
+  >
+    <span data-testid="range-label">{{ label() }}</span>
+    <i class="pi pi-chevron-down" aria-hidden="true"></i>
+  </button>
+  <button
+    pButton
+    type="button"
+    class="cal-nav"
+    severity="secondary"
+    aria-label="Next"
+    data-testid="nav-next"
+    [rounded]="true"
+    [disabled]="state.isNextDisabled()"
+    (click)="state.shift(1)"
+  >
+    <i class="pi pi-chevron-right" aria-hidden="true"></i>
+  </button>
+  <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" data-testid="today" (click)="state.goTo(state.today())">
+    Today
+  </button>
+  <button
+    pButton
+    type="button"
+    size="small"
+    class="cal-pill sync-btn"
+    severity="secondary"
+    [outlined]="true"
+    aria-label="Link calendar"
+    data-testid="link-calendar-button"
+    (click)="state.showLinkCalendar()"
+  >
+    <i class="pi pi-calendar" aria-hidden="true"></i>
+    <span class="btn-label">Link calendar</span>
+  </button>
+  <div class="legend">
+    <span><i class="sw booked"></i>Booked</span>
+    <span><i class="sw mine"></i>Booked just now</span>
+    <span><i class="sw open"></i>Open</span>
+  </div>
+</div>
+
+<p-popover #jump styleClass="cal-jump" ariaLabel="Jump to">
+  <p-datepicker
+    class="cal-jump-picker"
+    data-testid="jump-body"
+    [inline]="true"
+    [ngModel]="anchorDate()"
+    [minDate]="minDate()"
+    [maxDate]="maxDate()"
+    (onSelect)="jumpToDate($event, jump)"
+  />
+</p-popover>

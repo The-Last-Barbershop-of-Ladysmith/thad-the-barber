@@ -1,0 +1,89 @@
+<div class="cal-stack" data-testid="link-calendar">
+  @if (calendar(); as shop) {
+    <div class="cal-status"><span class="dot"></span><span>Syncing from Square to “{{ shop.calendarName }}”.</span></div>
+  } @else if (calendar() === null) {
+    <div class="cal-notice is-warn" role="status" data-testid="calendar-unavailable">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <div class="n-body">
+        <span class="n-title">The calendar isn’t linked yet</span>
+        <p>Bookings aren’t being copied to Google Calendar. Try again later.</p>
+      </div>
+    </div>
+  }
+  <p class="cal-small-print">
+    Every booking, from the site, from here or from the Square app, goes onto a calendar called “Thad the Barber” in the
+    shop’s Google account. It shows the customer’s first name, phone and time. Changes still happen here or in Square, not
+    in the calendar.
+  </p>
+
+  <p-selectbutton
+    class="cal-tabs"
+    ariaLabelledBy="link-tabs"
+    optionLabel="label"
+    optionValue="value"
+    [options]="tabs"
+    [allowEmpty]="false"
+    [ngModel]="tab()"
+    (onChange)="onTab($event.value)"
+  />
+
+  @if (tab() === googleTab) {
+    <div class="form-field">
+      <label for="share-email">Your Google email</label>
+      <input
+        pInputText
+        id="share-email"
+        class="cal-input"
+        type="email"
+        inputmode="email"
+        autocomplete="off"
+        placeholder="you@gmail.com"
+        [value]="email()"
+        (input)="onEmail($event)"
+      />
+    </div>
+    <button
+      pButton
+      type="button"
+      class="cal-pill"
+      data-testid="share-calendar"
+      [disabled]="!isEmailValid() || isSharing() || calendar() === null"
+      (click)="share()"
+    >
+      Share the calendar with me
+    </button>
+    @if (isShared()) {
+      <div class="cal-notice is-info" role="status" data-testid="share-sent">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <div class="n-body">
+          <span class="n-title">Invitation sent</span>
+          <p>Open Google Calendar and accept the invitation from “Thad the Barber”. New bookings then show up on their own.</p>
+          <a pButton size="small" class="cal-pill" severity="secondary" [outlined]="true" href="https://calendar.google.com" target="_blank" rel="noopener">
+            Open Google Calendar
+          </a>
+        </div>
+      </div>
+    }
+    @if (isShareFailed()) {
+      <div class="cal-notice is-error" role="alert" data-testid="share-failed">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <div class="n-body">
+          <span class="n-title">The calendar wasn’t shared</span>
+          <p>Check the email and try again.</p>
+        </div>
+      </div>
+    }
+  } @else if (calendar(); as shop) {
+    <ol class="cal-steps">
+      <li>On the iPhone open <b>Settings</b>, then <b>Calendar</b>, then <b>Accounts</b>.</li>
+      <li>Tap <b>Add Account</b> and choose <b>Google</b>.</li>
+      <li>Sign in with the shop’s Google account below. Make sure <b>Calendars</b> is on, then tap Save.</li>
+    </ol>
+    <div class="cal-copy">
+      <code data-testid="shop-account">{{ shop.account }}</code>
+      <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" (click)="copy(shop.account)">
+        {{ isCopied() ? 'Copied' : 'Copy' }}
+      </button>
+    </div>
+  }
+</div>

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ThadTheBarber.Api.Features.Admin.Services;
+using ThadTheBarber.Api.Features.CalendarSync.Services;
 using ThadTheBarber.Api.Infrastructure.Storage.Services;
 using ThadTheBarber.Api.Features.Session.Services;
 using ThadTheBarber.Api.Recaptcha.Services;
@@ -73,6 +74,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public FakeSessionSigningKey SigningKey { get; } = new();
 
+    /// <summary>The shop's Google calendar; see <see cref="FakeGoogleCalendarClient"/>.</summary>
+    public FakeGoogleCalendarClient Google { get; } = new();
+
     /// <summary>The keys that "Google" signs ID tokens with; see <see cref="GoogleIdTokens"/>.</summary>
     public FakeGoogleSigningKeys GoogleKeys { get; } = new();
 
@@ -109,6 +113,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Admin:GoogleClientId", AdminHarness.GoogleClientId);
         builder.UseSetting("Admin:AllowedEmails:0", AdminHarness.AllowedEmail);
         builder.UseSetting("MediaWebhook:Key", MediaWebhookKey);
+        builder.UseSetting("GoogleCalendar:CalendarId", "fake-calendar-id");
+        builder.UseSetting("GoogleCalendar:ShopAccount", "shop-calendar@example.com");
+        builder.UseSetting("GoogleCalendar:ClientId", "fake-google-client");
+        builder.UseSetting("GoogleCalendar:ClientSecret", "fake-google-secret");
+        builder.UseSetting("GoogleCalendar:RefreshToken", "fake-google-refresh-token");
         builder.UseSetting("MediaStorage:AccountName", "fakeaccount");
         builder.UseSetting("MediaStorage:MediaContainerName", "media-fake");
         builder.UseSetting("MediaStorage:ContentContainerName", "content-fake");
@@ -126,6 +135,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IGoogleSigningKeys>(GoogleKeys);
             services.AddSingleton<IMediaStorage>(_media);
             services.AddSingleton<ITwilioVerifyService>(_twilio);
+            services.AddSingleton<IGoogleCalendarClient>(Google);
         });
     }
 

@@ -10,8 +10,6 @@ namespace ThadTheBarber.Api.Features.Shop.Services;
 /// </summary>
 public static class ShopContactCard
 {
-    private const string Path = "/api/shop/contact.vcf";
-
     private const int MaxLineLength = 75;
     private const string LineBreak = "\r\n";
 
@@ -23,10 +21,6 @@ public static class ShopContactCard
         stream.CopyTo(bytes);
         return Convert.ToBase64String(bytes.ToArray());
     });
-
-    /// <summary>The address people open to save the card, or null when the API's public address isn't set.</summary>
-    public static string? Link(string apiBaseUrl) =>
-        apiBaseUrl.Length > 0 ? apiBaseUrl.TrimEnd('/') + Path : null;
 
     public static string Build(ShopDetails shop, string siteUrl)
     {

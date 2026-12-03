@@ -22,7 +22,9 @@ public sealed class AppointmentMapperTests
                 "bk_test-0001ab",
                 version,
                 status,
-                DateTimeOffset.Parse(startAt, CultureInfo.InvariantCulture)
+                DateTimeOffset.Parse(startAt, CultureInfo.InvariantCulture),
+                "CUSTOMER0TEST0000000000001",
+                30
             ),
             booking.ToAppointment());
     }

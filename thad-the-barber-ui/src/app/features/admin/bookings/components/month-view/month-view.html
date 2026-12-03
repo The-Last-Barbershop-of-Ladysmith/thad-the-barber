@@ -1,0 +1,91 @@
+<div class="mo-wrap">
+  <div class="mo-grid" role="group" aria-label="Pick a day">
+    @for (weekday of weekdays; track weekday) {
+      <span class="mo-dow" [attr.title]="weekdayName(weekday)">{{ weekdayLabel(weekday) }}</span>
+    }
+    @for (blank of lead(); track blank) {
+      <span class="mo-day is-blank" aria-hidden="true"></span>
+    }
+    @for (day of days(); track day) {
+      <button
+        type="button"
+        class="mo-day"
+        data-testid="month-day"
+        [class.is-today]="day === state.today()"
+        [class.is-filling]="isFilling(day)"
+        [attr.aria-pressed]="state.selectedDay() === day"
+        [attr.aria-label]="ariaLabel(day)"
+        [disabled]="isClosed(day)"
+        (click)="state.pickMonthDay(day)"
+      >
+        <span class="mo-num">{{ dayNumber(day) }}</span>
+        @if (!isClosed(day)) {
+          <span class="mo-bk">{{ summary(day).bookings.length }} booked</span>
+          <span class="mo-op">{{ summary(day).openSlots.length }} open</span>
+          <span class="mo-dots">
+            @for (dot of dots(day); track dot) {
+              <i></i>
+            }
+          </span>
+        }
+      </button>
+    }
+  </div>
+
+  <aside class="daylist" data-testid="day-list" [attr.aria-label]="state.selectedDay() ? 'Times on ' + longDay(state.selectedDay() ?? '') : 'Times'">
+    @if (state.selectedDay(); as day) {
+      <div class="dl-head">
+        <h2>{{ longDay(day) }}</h2>
+        <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" data-testid="day-view" (click)="state.openDay(day)">
+          Day view
+        </button>
+      </div>
+      @if (isBooked() && isInline() && isBookPanel()) {
+        <app-book-customer />
+      }
+      @for (row of rows(); track row.minutes) {
+        @if (row.booking; as slot) {
+          <div
+            class="dl-row is-booked"
+            data-testid="day-booking"
+            [class.is-mine]="isMine(slot)"
+          >
+            <div class="dl-line">
+              <span class="dl-time">{{ time(slot.minutes) }}</span>
+              <span class="dl-who">
+                <button type="button" class="name-btn" (click)="state.see(slot.booking)">{{ name(slot) }}</button>
+                @if (phone(slot); as link) {
+                  <small><a class="cal-tel" [href]="link.tel" >{{ link.display }}</a></small>
+                }
+              </span>
+            </div>
+          </div>
+        } @else if (row.open; as open) {
+          <div class="dl-row is-open-row" [class.is-picked]="isPicked(open)">
+            <div class="dl-line">
+              <span class="dl-time">{{ time(open.minutes) }}</span>
+              <span class="dl-who">Open</span>
+              <button
+                pButton
+                type="button"
+                size="small"
+                class="cal-pill"
+                data-testid="book-open-slot"
+                [severity]="isPicked(open) && isInline() ? 'secondary' : null"
+                [outlined]="isPicked(open) && isInline()"
+                (click)="pickOpen(open)"
+              >
+                {{ isPicked(open) && isInline() ? 'Close' : state.moving() ? 'Move here' : 'Book' }}
+              </button>
+            </div>
+            @if (isPicked(open) && isInline() && !isBooked()) {
+              <div class="dl-form"><app-book-customer /></div>
+            }
+          </div>
+        }
+      }
+    } @else {
+      <p class="cal-small-print">Pick a day to see its times.</p>
+    }
+  </aside>
+</div>

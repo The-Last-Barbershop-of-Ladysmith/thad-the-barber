@@ -1,0 +1,190 @@
+@if (booked(); as done) {
+  <div class="cal-stack" aria-live="polite" data-testid="book-done">
+    <div class="cal-done">
+      <span class="tick"><i class="pi pi-check" aria-hidden="true"></i></span>
+      <h2>Booked</h2>
+      <p>
+        {{ name(done.customer?.name ?? '') }} on {{ longDay(state.selectedDay() ?? state.today()) }} at
+        {{ slotLabel() === '' ? '' : slotLabel() }}. It’s on the calendar and in Square.
+      </p>
+    </div>
+    <div class="cal-actions">
+      <button pButton type="button" class="cal-pill" data-testid="book-another" (click)="bookAnother()">Book another</button>
+      <button pButton type="button" class="cal-pill" severity="secondary" [outlined]="true" (click)="close()">Close</button>
+    </div>
+  </div>
+} @else {
+  <div class="cal-stack">
+    @if (state.openSlot(); as pick) {
+      <div class="cal-slot-head" data-testid="slot-head">
+        <b>{{ longDay(pick.day) }}</b>
+        <span>{{ slotLabel() }}</span>
+      </div>
+    } @else {
+      <div class="cal-slot-head is-none" data-testid="slot-head">Pick an open time on the calendar</div>
+    }
+
+    @if (error() === errors.SlotTaken) {
+      <div class="cal-notice is-warn" role="alert" data-testid="book-taken">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <div class="n-body">
+          <span class="n-title">That time was just taken</span>
+          <p>Someone booked it a moment ago. Nothing was booked. Pick another open time on the calendar.</p>
+          <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" (click)="pickAnotherTime()">
+            Pick another time
+          </button>
+        </div>
+      </div>
+    } @else if (error() !== null) {
+      <div class="cal-notice is-error" role="alert" data-testid="book-down">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <div class="n-body">
+          <span class="n-title">Square didn’t answer</span>
+          <p>Nothing was booked. Your picks are still here.</p>
+          <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" data-testid="book-retry" (click)="book()">
+            Try again
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (state.customer(); as chosen) {
+      <div class="cal-chosen" data-testid="chosen-customer">
+        <span class="cal-avatar" aria-hidden="true">{{ initial(chosen.name) }}</span>
+        <div class="c-text">
+          <span class="c-name">{{ chosen.name }}</span>
+          <a class="cal-tel" [href]="'tel:' + chosen.phone">{{ phone(chosen.phone) }}</a>
+          @if (chosen.id === null) {
+            <span class="c-new">New customer</span>
+          }
+        </div>
+        <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" [disabled]="isSubmitting()" (click)="clear()">
+          Change
+        </button>
+      </div>
+    } @else if (isAdding()) {
+      <div class="cal-stack">
+        <p class="cal-small-print"><span class="cal-required" aria-hidden="true">*</span> marks a required field.</p>
+        <div class="cal-two">
+          <div class="form-field">
+            <label for="new-name">Name<span class="cal-required" aria-hidden="true">*</span></label>
+            <input
+              pInputText
+              id="new-name"
+              class="cal-input"
+              autocomplete="off"
+              aria-required="true"
+              placeholder="First & last name"
+              [value]="newName()"
+              [attr.aria-invalid]="isNameInvalid() ? 'true' : null"
+              (input)="onNewName($event)"
+            />
+            @if (isNameInvalid()) {
+              <span class="cal-field-error">Enter at least 2 characters.</span>
+            }
+          </div>
+          <div class="form-field">
+            <label for="new-phone">Phone<span class="cal-required" aria-hidden="true">*</span></label>
+            <input
+              pInputText
+              id="new-phone"
+              class="cal-input"
+              inputmode="tel"
+              autocomplete="off"
+              aria-required="true"
+              placeholder="10-digit US number"
+              [value]="newPhone()"
+              [attr.aria-invalid]="isPhoneInvalid() ? 'true' : null"
+              (input)="onNewPhone($event)"
+            />
+            @if (isPhoneInvalid()) {
+              <span class="cal-field-error">Enter a 10-digit US phone number.</span>
+            }
+          </div>
+        </div>
+        @if (duplicate(); as existing) {
+          <div class="cal-notice is-info" data-testid="duplicate-phone">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            <div class="n-body">
+              <span class="n-title">This number is already a customer</span>
+              <p>{{ name(existing.name) }} has {{ phone(existing.phone) }}.</p>
+              <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" (click)="pick(existing)">
+                Use {{ name(existing.name) }}
+              </button>
+            </div>
+          </div>
+        }
+        <div class="cal-actions">
+          <button pButton type="button" class="cal-pill" data-testid="use-new" [disabled]="newCustomer() === null || duplicate() !== null" (click)="useNew()">
+            Use this customer
+          </button>
+          <button pButton type="button" class="cal-pill" severity="secondary" [outlined]="true" (click)="isAdding.set(false)">Cancel</button>
+        </div>
+        <p class="cal-small-print">The customer is created in Square when you book.</p>
+      </div>
+    } @else {
+      <div class="cal-stack">
+        <div class="form-field">
+          <label for="customer-query">Find a customer</label>
+          <div class="cal-search">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <input
+              pInputText
+              id="customer-query"
+              class="cal-input"
+              type="search"
+              autocomplete="off"
+              placeholder="Name or phone number"
+              aria-describedby="customer-query-help"
+              [value]="query()"
+              (input)="onQuery($event)"
+            />
+          </div>
+          <span class="cal-help" id="customer-query-help">
+            @if (isPartial()) {
+              Phone numbers need all 10 digits to match.
+            } @else {
+              Search by name, or by the full 10-digit phone number. Results show name and phone only.
+            }
+            Searches aren’t saved.
+          </span>
+        </div>
+        @if (query().trim() !== '' && results().length > 0) {
+          <ul class="cal-results" aria-label="Matching customers" data-testid="customer-results">
+            @for (customer of results(); track customer.id) {
+              <li>
+                <button type="button" class="cal-result" (click)="pick(customer)">
+                  <span class="cal-avatar" aria-hidden="true">{{ initial(customer.name) }}</span>
+                  <span class="r-text">
+                    <span class="r-name">{{ name(customer.name) }}</span>
+                    <span class="r-phone">{{ phone(customer.phone) }}</span>
+                  </span>
+                  <span class="r-go">Select</span>
+                </button>
+              </li>
+            }
+          </ul>
+          <div>
+            <button type="button" class="cal-link" data-testid="add-new" (click)="startAdding()">Not listed? Add a new customer</button>
+          </div>
+        } @else if (query().trim() !== '' && !isPartial()) {
+          <div class="cal-empty" data-testid="no-customer">
+            <p>No customer matches “{{ query().trim() }}”.</p>
+            <button pButton type="button" class="cal-pill" severity="secondary" [outlined]="true" data-testid="add-new" (click)="startAdding()">
+              <i class="pi pi-plus" aria-hidden="true"></i>
+              Add new customer
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    <button pButton type="button" class="cal-pill cal-wide" data-testid="book" [disabled]="!isReady()" (click)="book()">
+      @if (isSubmitting()) {
+        <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>Booking
+      } @else {
+        Book appointment
+      }
+    </button>
+  </div>
+}
