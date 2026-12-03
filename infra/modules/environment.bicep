@@ -274,6 +274,8 @@ module api 'app-service.bicep' = {
       // App Service terminates TLS; this lets the API see X-Forwarded-Proto (so HSTS is sent on HTTPS requests) and the
       // client IP from X-Forwarded-For (the rate limits are per client IP).
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: 'true'
+      // A slow Free-plan cold start passed the 230 s default on 2026-12-02, so the deploy failed and the site was left stopped.
+      WEBSITES_CONTAINER_START_TIME_LIMIT: '600'
     }
   }
 }
