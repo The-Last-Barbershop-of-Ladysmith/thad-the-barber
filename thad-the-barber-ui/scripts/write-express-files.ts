@@ -7,6 +7,7 @@ interface CspEnvironment {
   apiBaseUrl: string;
   mediaBaseUrl: string;
   appInsightsConnectionString: string;
+  googleTagManagerId: string;
   siteUrl: string;
 }
 
@@ -151,14 +152,25 @@ fontPreloads.push(`/media/${iconFontName}`);
 
 const ingestionEndpoint: string | undefined = /IngestionEndpoint=([^;]+)/.exec(environment.appInsightsConnectionString)?.[1];
 const mediaOrigin: string = new URL(environment.mediaBaseUrl).origin;
+const tagManagerConnectSources: string[] = [
+  'https://*.googletagmanager.com',
+  'https://*.google-analytics.com',
+  'https://*.analytics.google.com',
+];
+const tagManagerImageSources: string[] = [
+  'https://*.googletagmanager.com',
+  'https://*.google-analytics.com',
+];
 const sources: Record<string, string[]> = {
   'connect-src': [
     new URL(environment.apiBaseUrl).origin,
     ...(ingestionEndpoint ? [new URL(ingestionEndpoint).origin] : []),
+    ...(environment.googleTagManagerId ? tagManagerConnectSources : []),
   ],
   'img-src': [
     mediaOrigin,
     'https://maps.googleapis.com',
+    ...(environment.googleTagManagerId ? tagManagerImageSources : []),
   ],
 };
 
