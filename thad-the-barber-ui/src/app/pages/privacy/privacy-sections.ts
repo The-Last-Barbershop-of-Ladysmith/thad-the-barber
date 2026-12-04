@@ -211,6 +211,26 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
     ],
   },
   {
+    label: 'Visitor analytics',
+    fragment: 'analytics',
+    paragraphs: [
+      [
+        {
+          kind: LegalPartKind.Text,
+          text: 'To understand how people find and use the site, it loads Google Tag Manager, which runs the shop\'s '
+            + 'analytics tags. These may set Google cookies and send Google the pages you visit, your approximate '
+            + 'location and information about your device. They never receive your name or phone number. The Google ',
+        },
+        {
+          kind: LegalPartKind.ExternalLink,
+          text: 'Privacy Policy',
+          href: 'https://policies.google.com/privacy',
+        },
+        { kind: LegalPartKind.Text, text: ' covers how Google handles it. The shop\'s admin pages do not load it.' },
+      ],
+    ],
+  },
+  {
     label: 'Your browser',
     fragment: 'browser',
     paragraphs: [
