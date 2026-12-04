@@ -3,12 +3,14 @@ import { ApplicationConfig, inject, mergeApplicationConfig, provideEnvironmentIn
 import { Router } from '@angular/router';
 import { environment } from '../environments/environment';
 import { appConfig } from './app.config';
+import { provideTagManager } from './core/telemetry/provide-tag-manager';
 import { provideTelemetry } from './core/telemetry/provide-telemetry';
 import { holdFirstAnchor } from './shared/utils/hold-anchor.utils';
 
 const browserConfig: ApplicationConfig = {
   providers: [
     provideTelemetry(environment),
+    provideTagManager(environment.googleTagManagerId),
     provideEnvironmentInitializer((): void => {
       holdFirstAnchor(
         inject(DOCUMENT),
