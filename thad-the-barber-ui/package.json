@@ -64,7 +64,7 @@
     "@tiptap/starter-kit": "^3.35.1",
     "ngrx-store-localstorage": "^20.1.0",
     "postcss": "^8.5.34",
-    "primeicons": "^8.0.2",
+    "primeicons": "^8.1.0",
     "primeng": "^22.1.6",
     "rxjs": "~7.8.0",
     "tailwindcss": "^4.3.3",
@@ -88,7 +88,7 @@
     "jsdom": "^31.0.1",
     "lighthouse": "^13.6.0",
     "prettier": "^3.10.1",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.2",
     "typescript-eslint": "8.74.0",
     "vitest": "^5.1.2"
