@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   InputSignal,
   ModelSignal,
@@ -39,6 +40,9 @@ export class GalleryLightbox {
   private readonly lightbox: Signal<ElementRef<HTMLElement> | undefined> = viewChild('lightbox', { read: ElementRef<HTMLElement> });
 
   constructor() {
+    inject(DestroyRef).onDestroy((): void => {
+      this.host.nativeElement.remove();
+    });
     afterNextRender((): void => {
       // The home page's section wrapper is its own stacking context, which keeps the viewer below the site header.
       this.document.body.appendChild(this.host.nativeElement);
