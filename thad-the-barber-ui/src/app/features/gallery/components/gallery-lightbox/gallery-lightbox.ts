@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -7,6 +8,7 @@ import {
   OutputEmitterRef,
   Signal,
   afterNextRender,
+  inject,
   input,
   model,
   output,
@@ -32,10 +34,14 @@ export class GalleryLightbox {
   readonly activeIndex: ModelSignal<number> = model.required<number>();
   readonly closed: OutputEmitterRef<void> = output();
 
+  private readonly document: Document = inject(DOCUMENT);
+  private readonly host: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly lightbox: Signal<ElementRef<HTMLElement> | undefined> = viewChild('lightbox', { read: ElementRef<HTMLElement> });
 
   constructor() {
     afterNextRender((): void => {
+      // The home page's section wrapper is its own stacking context, which keeps the viewer below the site header.
+      this.document.body.appendChild(this.host.nativeElement);
       this.lightbox()?.nativeElement.focus();
     });
   }
