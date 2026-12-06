@@ -7,8 +7,9 @@ import { AdminShopInfoDto } from '../dtos/admin-shop-info.dto';
 import { ShopInfoSaveRequestDto } from '../dtos/shop-info-save-request.dto';
 import { AdminShopError } from '../models/admin-shop-error.model';
 import { AdminShopService } from '../services/admin-shop.service';
+import * as ShopActions from '../../../shop/state/shop.actions';
 import * as AdminShopActions from './admin-shop.actions';
-import { loadAdminShop, saveAdminShop } from './admin-shop.effects';
+import { loadAdminShop, reloadShopInfoAfterSave, saveAdminShop } from './admin-shop.effects';
 
 const INFO: AdminShopInfoDto = {
   notice: null,
@@ -73,6 +74,18 @@ describe('admin shop effects', (): void => {
 
     expect(sent).toEqual([{ notice: 'x', isNoticeShown: true }]);
     expect(results).toEqual([AdminShopActions.AdminShopSaveSuccess({ info: INFO })]);
+  });
+
+  it('asks the public shop info to load again once a save is done', (): void => {
+    const results: Action[] = emitted(reloadShopInfoAfterSave, AdminShopActions.AdminShopSaveSuccess({ info: INFO }));
+
+    expect(results).toEqual([ShopActions.ShopInfoRequest()]);
+  });
+
+  it('does not reload it for a refused save', (): void => {
+    const refused: Action = AdminShopActions.AdminShopSaveFailure({ error: AdminShopError.Invalid });
+
+    expect(emitted(reloadShopInfoAfterSave, refused)).toEqual([]);
   });
 
   it('says a refused save was invalid, and any other failure failed', (): void => {

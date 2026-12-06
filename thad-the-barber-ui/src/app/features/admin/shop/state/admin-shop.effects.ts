@@ -6,6 +6,7 @@ import { AdminShopInfoDto } from '../dtos/admin-shop-info.dto';
 import { ShopInfoSaveRequestDto } from '../dtos/shop-info-save-request.dto';
 import { AdminShopService } from '../services/admin-shop.service';
 import { toAdminShopError } from '../utils/admin-shop-error.utils';
+import * as ShopActions from '../../../shop/state/shop.actions';
 import * as AdminShopActions from './admin-shop.actions';
 
 export const loadAdminShop: FunctionalEffect = createEffect(
@@ -38,6 +39,16 @@ export const saveAdminShop: FunctionalEffect = createEffect(
           catchError((error: unknown): Observable<Action> =>
             of(AdminShopActions.AdminShopSaveFailure({ error: toAdminShopError(error) }))),
         )),
+    ),
+  { functional: true },
+);
+
+/** The shop is loaded once per visit, so a saved notice would not reach the booking page in this tab without it. */
+export const reloadShopInfoAfterSave: FunctionalEffect = createEffect(
+  (actions$: Actions = inject<Actions>(Actions)): Observable<Action> =>
+    actions$.pipe(
+      ofType(AdminShopActions.AdminShopSaveSuccess),
+      map((): Action => ShopActions.ShopInfoRequest()),
     ),
   { functional: true },
 );
