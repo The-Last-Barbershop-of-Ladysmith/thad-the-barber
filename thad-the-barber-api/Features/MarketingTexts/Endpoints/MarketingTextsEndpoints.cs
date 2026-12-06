@@ -19,7 +19,7 @@ public static class MarketingTextsEndpoints
     }
 
     /// <summary>
-    /// Lists the phone as pending, texts it to reply YES, and answers 204, also when it was already listed; <see cref="MarketingSignUpRequest"/>'s rules
+    /// Lists the phone, texts it a welcome, and answers 204, also when it was already listed; <see cref="MarketingSignUpRequest"/>'s rules
     /// are checked before this runs. A sign-up that can't be saved is 503 <c>text_updates_unavailable</c>. It shares the
     /// contact form's per-IP limit, which is as strict as a one-time sign-up needs.
     /// </summary>

@@ -1,4 +1,9 @@
 .lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  height: 100dvh;
+
   .lightbox-header {
     justify-content: flex-end;
   }

@@ -9,9 +9,8 @@ using ThadTheBarber.Api.Square.Services;
 namespace ThadTheBarber.Api.Features.TextMessages.Services;
 
 /// <summary>
-/// A news-texts sign-up, from the booking form or the sign-up form: it lists the phone as pending and texts it once to
-/// reply YES, which is what makes it active (<see cref="MarketingOptInService.OptInAgainAsync"/>). A text that can't be
-/// sent is logged and never undoes the sign-up or the booking it came with.
+/// A news-texts sign-up, from the booking form or the sign-up form: it lists the phone and texts it a welcome once, which
+/// says how to stop. A text that can't be sent is logged and never undoes the sign-up or the booking it came with.
 /// </summary>
 public sealed partial class NewsSignUpTextService(
     MarketingOptInService optIns,
@@ -21,14 +20,14 @@ public sealed partial class NewsSignUpTextService(
     ILogger<NewsSignUpTextService> logger)
 {
     public async Task SignUpFromBookingAsync(string phone, CancellationToken cancellationToken) =>
-        await AskToConfirmAsync(phone, await optIns.AddAsync(phone, MarketingOptInSource.Booking, cancellationToken), cancellationToken);
+        await SendWelcomeAsync(phone, await optIns.AddAsync(phone, MarketingOptInSource.Booking, cancellationToken), cancellationToken);
 
     public async Task SignUpAsync(string phone, CancellationToken cancellationToken) =>
-        await AskToConfirmAsync(phone, await optIns.SignUpAsync(phone, cancellationToken), cancellationToken);
+        await SendWelcomeAsync(phone, await optIns.SignUpAsync(phone, cancellationToken), cancellationToken);
 
-    private async Task AskToConfirmAsync(string phone, DateTimeOffset? pendingSince, CancellationToken cancellationToken)
+    private async Task SendWelcomeAsync(string phone, DateTimeOffset? listedAt, CancellationToken cancellationToken)
     {
-        if (pendingSince is null || !settings.Value.IsEnabled)
+        if (listedAt is null || !settings.Value.IsEnabled)
         {
             return;
         }
@@ -39,10 +38,10 @@ public sealed partial class NewsSignUpTextService(
             string hash = MarketingOptInService.HashFor(phone);
             await sender.SendOnceAsync(
                 TextKind.NewsConfirmation,
-                TextBlobNames.NewsConfirmation(hash, pendingSince.Value),
+                TextBlobNames.NewsConfirmation(hash, listedAt.Value),
                 hash,
                 phone,
-                NewsTextMessages.ConfirmationRequest(shop.Name),
+                NewsTextMessages.Welcome(shop.Name),
                 cancellationToken
             );
         }
@@ -52,6 +51,6 @@ public sealed partial class NewsSignUpTextService(
         }
     }
 
-    [LoggerMessage(EventName = "NewsConfirmationNotHandled", Level = LogLevel.Error, Message = "The text asking a news sign-up to confirm couldn't be handled.")]
+    [LoggerMessage(EventName = "NewsConfirmationNotHandled", Level = LogLevel.Error, Message = "The welcome text for a news sign-up couldn't be handled.")]
     private static partial void LogNotHandled(ILogger logger, Exception exception);
 }

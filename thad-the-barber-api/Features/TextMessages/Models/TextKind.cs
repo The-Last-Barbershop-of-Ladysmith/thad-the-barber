@@ -7,7 +7,7 @@ public enum TextKind
     Reminder,
     Announcement,
 
-    /// <summary>The text asking a new news sign-up to reply YES.</summary>
+    /// <summary>The welcome text sent to a new news sign-up.</summary>
     NewsConfirmation,
 
     /// <summary>Twilio's report of how a text ended up (delivered, undelivered, failed), found by the text's message SID.</summary>

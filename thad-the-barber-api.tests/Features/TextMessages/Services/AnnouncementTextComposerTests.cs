@@ -37,6 +37,31 @@ public sealed class AnnouncementTextComposerTests
     }
 
     [Fact]
+    public void TheTextIsTheShopTheUpdateTagTheTitleAndOnlyTheFirstSentenceThenALinkAndBothLines()
+    {
+        string text = AnnouncementTextComposer.Compose(
+            "Made-Up Fades",
+            "Closed for the holiday!",
+            "<p>We close at 3 P.M. on Friday. Back Saturday.</p><p>Second paragraph.</p>",
+            "https://www.example.com/"
+        );
+
+        Assert.Equal(
+            "Made-Up Fades: New Shop Update! Closed for the holiday - We close at 3 P.M. on Friday. View more: https://www.example.com Reply NEWSOFF to stop shop news only. Reply STOP to opt out.",
+            text);
+    }
+
+    [Fact]
+    public void AnAnnouncementWithNoBodyIsTheTitleAloneThenTheLink()
+    {
+        string text = AnnouncementTextComposer.Compose("Made-Up Fades", "Closed Monday", null, "https://www.example.com");
+
+        Assert.Equal(
+            "Made-Up Fades: New Shop Update! Closed Monday. View more: https://www.example.com Reply NEWSOFF to stop shop news only. Reply STOP to opt out.",
+            text);
+    }
+
+    [Fact]
     public void AWordingWithOnlyTheStopLineGetsTheNewsOffLine()
     {
         Assert.Equal(

@@ -18,23 +18,35 @@ public static partial class AnnouncementTextComposer
 
     private const int MaxBodyLength = 240;
 
+    private const string BodySeparator = " - ";
+
     /// <summary>Three dots, not the one-character ellipsis: that character would make the whole text Unicode, which fits far fewer characters in a segment.</summary>
     private const string Ellipsis = "...";
 
-    /// <summary>"Shop: Title. First part of the body... https://site Reply NEWSOFF to stop shop news only. Reply STOP to opt out."</summary>
+    /// <summary>
+    /// "Shop: New Shop Update! Title - First sentence of the body. View more: https://site Reply NEWSOFF to stop shop news only.
+    /// Reply STOP to opt out." A text has no link labels, so the address follows "View more:".
+    /// </summary>
     public static string Compose(string shopName, string title, string? bodyHtml, string siteUrl)
     {
         string headline = title.Trim().TrimEnd('.', '!', '?');
-        string head = $"{shopName}: {headline}.";
-        string tail = $" {siteUrl.TrimEnd('/')} {OptOutNotice}";
-        int room = Math.Min(MaxBodyLength, AnnouncementTextRequest.MaxMessageLength - head.Length - tail.Length - 1);
-        string body = ToPlainText(bodyHtml ?? string.Empty);
-        if (body.Length > room)
+        string head = $"{shopName}: New Shop Update! {headline}";
+        string tail = $" View more: {siteUrl.TrimEnd('/')} {OptOutNotice}";
+        int room = Math.Min(MaxBodyLength, AnnouncementTextRequest.MaxMessageLength - head.Length - BodySeparator.Length - tail.Length - 1);
+        string sentence = FirstSentence(ToPlainText(bodyHtml ?? string.Empty));
+        if (sentence.Length > room)
         {
-            body = room > Ellipsis.Length ? body[..(room - Ellipsis.Length)].TrimEnd() + Ellipsis : string.Empty;
+            sentence = room > Ellipsis.Length ? sentence[..(room - Ellipsis.Length)].TrimEnd() + Ellipsis : string.Empty;
         }
 
-        return (body.Length > 0 ? $"{head} {body}" : head) + tail;
+        return (sentence.Length > 0 ? $"{head}{BodySeparator}{sentence}" : $"{head}.") + tail;
+    }
+
+    /// <summary>Up to the first full stop, "!" or "?" that ends a sentence (the next word starts with a capital or digit), else all of it.</summary>
+    public static string FirstSentence(string plainText)
+    {
+        Match end = SentenceEnd().Match(plainText);
+        return end.Success ? plainText[..(end.Index + 1)] : plainText;
     }
 
     /// <summary>
@@ -70,4 +82,7 @@ public static partial class AnnouncementTextComposer
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex WhitespaceRun();
+
+    [GeneratedRegex(@"[.!?](?=\s+[A-Z0-9])")]
+    private static partial Regex SentenceEnd();
 }

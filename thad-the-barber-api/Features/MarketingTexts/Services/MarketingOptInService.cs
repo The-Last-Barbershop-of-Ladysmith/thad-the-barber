@@ -47,8 +47,8 @@ public sealed partial class MarketingOptInService(
     public static string BlobNameFor(string phone) => $"{Prefix}{HashFor(phone)}.json";
 
     /// <summary>
-    /// Lists a booking's sign-up as pending. Null when the phone is already active; otherwise the moment its sign-up became
-    /// pending, which names its confirmation text, so asking again while pending retries a text that never went out.
+    /// Lists a booking's sign-up. Null when the phone is already listed; otherwise the moment it was listed, which names
+    /// its welcome text.
     /// </summary>
     public async Task<DateTimeOffset?> AddAsync(string phone, MarketingOptInSource source, CancellationToken cancellationToken)
     {
@@ -63,7 +63,7 @@ public sealed partial class MarketingOptInService(
         }
     }
 
-    /// <summary>Lists the form's sign-up as pending, like <see cref="AddAsync"/>.</summary>
+    /// <summary>Lists the form's sign-up, like <see cref="AddAsync"/>.</summary>
     public async Task<DateTimeOffset?> SignUpAsync(string phone, CancellationToken cancellationToken)
     {
         try
@@ -107,9 +107,8 @@ public sealed partial class MarketingOptInService(
     }
 
     /// <summary>
-    /// Makes a phone active when it replies YES or START: a pending sign-up is confirmed, and a phone that had opted out
-    /// is listed again. A phone that never signed up stays off the list: a reply to a booking text is not consent to
-    /// news texts. True when the phone is active now and wasn't before.
+    /// Lists a phone that had opted out again when it replies YES or START. A phone that never signed up stays off the
+    /// list: a reply to a booking text is not consent to news texts. True when the phone is active now and wasn't before.
     /// </summary>
     public async Task<bool> OptInAgainAsync(string phone, CancellationToken cancellationToken)
     {
@@ -128,16 +127,6 @@ public sealed partial class MarketingOptInService(
             if (existing.IsActive)
             {
                 return false;
-            }
-
-            if (existing.IsPending)
-            {
-                if (await storage.TryReplaceTextAsync(container, blobName, Serialize(existing with { PendingSince = null }), stored.ETag, cancellationToken))
-                {
-                    return true;
-                }
-
-                continue;
             }
 
             MarketingOptIn again = new(
@@ -194,8 +183,7 @@ public sealed partial class MarketingOptInService(
             now,
             source,
             MarketingOptIn.CurrentConsentTextVersion,
-            null,
-            now
+            null
         );
         for (int attempt = 0; attempt < MaxAttempts; attempt++)
         {
@@ -214,11 +202,6 @@ public sealed partial class MarketingOptInService(
             if (current.IsActive)
             {
                 return null;
-            }
-
-            if (current.IsPending)
-            {
-                return current.PendingSince;
             }
 
             if (await storage.TryReplaceTextAsync(container, blobName, Serialize(fresh), stored.ETag, cancellationToken))

@@ -7,4 +7,5 @@ export interface Environment {
   staticMapApiKey: string;
   staticMapId: string;
   appInsightsConnectionString: string;
+  googleTagManagerId: string;
 }

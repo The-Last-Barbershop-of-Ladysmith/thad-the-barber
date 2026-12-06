@@ -116,8 +116,9 @@ public sealed partial class AdminBookingsService(
     }
 
     /// <summary>
-    /// Cancels the booking, and answers with it as it is when it already was, so a retry after a lost response is safe. A
-    /// booking that started can still be cancelled, which is how a no-show leaves the calendar.
+    /// Cancels the booking; 404 <c>booking_not_found</c>, or 409 <c>booking_started</c> once its start has passed (nothing
+    /// in the past changes, like <see cref="MoveAsync"/>). It answers as if done when it already was cancelled, so a retry
+    /// after a lost response is safe.
     /// </summary>
     public async Task CancelAsync(string bookingId, CancellationToken cancellationToken)
     {
@@ -125,6 +126,11 @@ public sealed partial class AdminBookingsService(
         if (appointment.IsCancelled)
         {
             return;
+        }
+
+        if (!appointment.IsUpcomingAt(time.GetUtcNow()))
+        {
+            throw new BookingStartedException($"Booking {bookingId} started at {appointment.StartAt:O} and is {appointment.Status}.");
         }
 
         await square.CancelBookingAsync(appointment.Id, appointment.Version, cancellationToken);

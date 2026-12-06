@@ -32,7 +32,7 @@ public sealed class AnnouncementTextServiceTests
         Assert.False(preview.IsScheduled);
         Assert.Null(preview.AlreadyTexted);
         Assert.Equal(
-            "O'Neil & Søn Barbershop: Open late Fridays. We are open until 8 PM on Fridays. https://www.example.com Reply NEWSOFF to stop shop news only. Reply STOP to opt out.",
+            "O'Neil & Søn Barbershop: New Shop Update! Open late Fridays - We are open until 8 PM on Fridays. View more: https://www.example.com Reply NEWSOFF to stop shop news only. Reply STOP to opt out.",
             preview.Message);
     }
 
@@ -280,7 +280,7 @@ public sealed class AnnouncementTextServiceTests
         TextHarness texts = TextHarness.Create(time: new FakeTimeProvider(now - TimeSpan.FromHours(1)));
         for (int index = 0; index < count; index++)
         {
-            await texts.OptIns.ConfirmedSignUpAsync($"+155501001{80 + index}", Cancellation);
+            await texts.OptIns.SignUpAsync($"+155501001{80 + index}", Cancellation);
             texts.Time.Advance(TimeSpan.FromSeconds(1));
         }
 

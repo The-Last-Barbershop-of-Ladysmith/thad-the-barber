@@ -257,13 +257,13 @@ public sealed class AdminBookingsServiceTests
     }
 
     [Fact]
-    public async Task ABookingThatHasStartedCanStillBeCancelledSoANoShowLeavesTheCalendar()
+    public async Task ABookingThatHasStartedCantBeCancelled()
     {
         _square.Hold(1, AppointmentStatus.Accepted, Instant("2026-10-06T15:00:00Z"), "C-ALVAREZ-1");
 
-        await Service().CancelAsync(_square.Bookings[0].Appointment.Id, Cancellation);
+        await Assert.ThrowsAsync<BookingStartedException>(() => Service().CancelAsync(_square.Bookings[0].Appointment.Id, Cancellation));
 
-        Assert.True(_square.Bookings[0].Appointment.IsCancelled);
+        Assert.False(_square.Bookings[0].Appointment.IsCancelled);
     }
 
     [Fact]

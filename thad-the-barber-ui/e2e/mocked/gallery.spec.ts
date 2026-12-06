@@ -33,6 +33,19 @@ test.describe(
     );
 
     test(
+      'closes the lightbox with its Close button, which the site header never covers',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        await page.goto('/#gallery');
+        await page.getByTestId('gallery').getByRole('button').first().click();
+        await expect(page.getByTestId('lightbox-count')).toBeVisible();
+
+        await page.locator('app-gallery-lightbox').getByRole('button', { name: 'Close' }).click();
+
+        await expect(page.getByTestId('lightbox-count')).toHaveCount(0);
+      },
+    );
+
+    test(
       'opens a print in the lightbox, steps through the photos around the end, and Escape closes it and returns focus',
       async ({ page }: { page: Page; }): Promise<void> => {
         await page.goto('/#gallery');

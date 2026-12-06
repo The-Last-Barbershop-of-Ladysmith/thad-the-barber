@@ -121,7 +121,7 @@ public sealed class LegacyOptInImporterTests : IDisposable
     {
         _storage.ContentFiles[LegacyOptInImporter.LegacyFileName] = "not json";
 
-        await _lazyOptIns.ConfirmedSignUpAsync(FirstPhone, Cancellation);
+        await _lazyOptIns.SignUpAsync(FirstPhone, Cancellation);
 
         Assert.Equal(FirstPhone, Assert.Single(await _optIns.ListActiveAsync(Cancellation)).Phone);
     }

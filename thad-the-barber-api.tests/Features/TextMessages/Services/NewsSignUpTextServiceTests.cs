@@ -13,7 +13,7 @@ public sealed class NewsSignUpTextServiceTests
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task ANewSignUpIsTextedOnceToReplyYesAndIsNotListedYet()
+    public async Task ANewSignUpIsListedAndTextedAWelcomeOnce()
     {
         TextHarness texts = TextHarness.Create();
 
@@ -21,9 +21,10 @@ public sealed class NewsSignUpTextServiceTests
 
         FakeTwilioMessageService.SentText text = Assert.Single(texts.Twilio.Sent);
         Assert.Equal(Phone, text.Phone);
-        Assert.StartsWith("O'Neil & Søn Barbershop: reply YES", text.Body, StringComparison.Ordinal);
+        Assert.StartsWith("O'Neil & Søn Barbershop: you're signed up", text.Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("YES", text.Body, StringComparison.Ordinal);
         Assert.Contains("Reply STOP to opt out, HELP for help.", text.Body, StringComparison.Ordinal);
-        Assert.Empty(await texts.OptIns.ListActiveAsync(Cancellation));
+        Assert.Single(await texts.OptIns.ListActiveAsync(Cancellation));
     }
 
     [Fact]
@@ -34,24 +35,23 @@ public sealed class NewsSignUpTextServiceTests
         await texts.NewsSignUps.SignUpFromBookingAsync(Phone, Cancellation);
 
         Assert.Single(texts.Twilio.Sent);
-        Assert.Empty(await texts.OptIns.ListActiveAsync(Cancellation));
+        Assert.Single(await texts.OptIns.ListActiveAsync(Cancellation));
     }
 
     [Fact]
-    public async Task SigningUpAgainWhilePendingOrActiveSendsNoSecondText()
+    public async Task SigningUpAgainWhileListedSendsNoSecondText()
     {
         TextHarness texts = TextHarness.Create();
         await texts.NewsSignUps.SignUpAsync(Phone, Cancellation);
 
         await texts.NewsSignUps.SignUpAsync(Phone, Cancellation);
-        await texts.OptIns.OptInAgainAsync(Phone, Cancellation);
-        await texts.NewsSignUps.SignUpAsync(Phone, Cancellation);
+        await texts.NewsSignUps.SignUpFromBookingAsync(Phone, Cancellation);
 
         Assert.Single(texts.Twilio.Sent);
     }
 
     [Fact]
-    public async Task ASignUpWhoseConfirmationNeverWentOutIsTextedWhenTheyTryAgain()
+    public async Task ASignUpThatIsAlreadyListedGetsNoWelcomeEvenIfTheFirstOneNeverWentOut()
     {
         TextHarness texts = TextHarness.Create();
         texts.Twilio.Failure = new TwilioRequestFailedException(400, 21211);
@@ -59,9 +59,8 @@ public sealed class NewsSignUpTextServiceTests
         texts.Twilio.Failure = null;
 
         await texts.NewsSignUps.SignUpAsync(Phone, Cancellation);
-        await texts.NewsSignUps.SignUpAsync(Phone, Cancellation);
 
-        Assert.Single(texts.Twilio.Sent);
+        Assert.Empty(texts.Twilio.Sent);
     }
 
     [Fact]
@@ -69,7 +68,6 @@ public sealed class NewsSignUpTextServiceTests
     {
         TextHarness texts = TextHarness.Create();
         await texts.NewsSignUps.SignUpAsync(Phone, Cancellation);
-        await texts.OptIns.OptInAgainAsync(Phone, Cancellation);
         await texts.OptIns.OptOutAsync(Phone, Cancellation);
         texts.Time.Advance(TimeSpan.FromDays(2));
 
@@ -79,7 +77,7 @@ public sealed class NewsSignUpTextServiceTests
     }
 
     [Fact]
-    public async Task WhileTextsAreOffASignUpIsStillKeptPendingAndNothingIsSent()
+    public async Task WhileTextsAreOffASignUpIsStillListedAndNothingIsSent()
     {
         TextHarness texts = TextHarness.Disabled();
 
@@ -87,7 +85,7 @@ public sealed class NewsSignUpTextServiceTests
 
         Assert.Empty(texts.Twilio.Sent);
         Assert.Contains(MarketingOptInService.BlobNameFor(Phone), texts.Storage.ContentFiles.Keys);
-        Assert.Empty(await texts.OptIns.ListActiveAsync(Cancellation));
+        Assert.Single(await texts.OptIns.ListActiveAsync(Cancellation));
     }
 
     [Fact]
@@ -103,10 +101,11 @@ public sealed class NewsSignUpTextServiceTests
     }
 
     [Fact]
-    public async Task APhoneThatRepliesYesIsListedAndGetsNewsTexts()
+    public async Task APhoneThatOptedOutAndRepliesYesIsListedAgain()
     {
         TextHarness texts = TextHarness.Create();
         await texts.NewsSignUps.SignUpAsync(Phone, Cancellation);
+        await texts.OptIns.OptOutAsync(Phone, Cancellation);
 
         bool isListed = await texts.OptIns.OptInAgainAsync(Phone, Cancellation);
 

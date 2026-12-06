@@ -80,8 +80,8 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
           kind: LegalPartKind.Text,
           text: 'If you choose it, the shop keeps your phone number, the date you agreed and where you agreed '
             + '(the booking form or the sign-up) in a private list in its Azure storage, so the shop can send you '
-            + 'its news and show that you agreed. A sign-up stays pending until you reply YES to the confirmation text '
-            + 'the shop sends you. The list is never shared or sold. Reply NEWSOFF to any news text to '
+            + 'its news and show that you agreed. The shop sends you one welcome text '
+            + 'when you sign up. The list is never shared or sold. Reply NEWSOFF to any news text to '
             + 'stop the news only, or STOP to stop all texts from the shop, or call or text the shop to be taken off the list. Message and data rates may apply.',
         },
       ],
@@ -207,6 +207,26 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
             + 'the errors it hits, with Microsoft Azure Application Insights. It uses no cookies and never '
             + 'records names or phone numbers.',
         },
+      ],
+    ],
+  },
+  {
+    label: 'Visitor analytics',
+    fragment: 'analytics',
+    paragraphs: [
+      [
+        {
+          kind: LegalPartKind.Text,
+          text: 'To understand how people find and use the site, it loads Google Tag Manager, which runs the shop\'s '
+            + 'analytics tags. These may set Google cookies and send Google the pages you visit, your approximate '
+            + 'location and information about your device. They never receive your name or phone number. The Google ',
+        },
+        {
+          kind: LegalPartKind.ExternalLink,
+          text: 'Privacy Policy',
+          href: 'https://policies.google.com/privacy',
+        },
+        { kind: LegalPartKind.Text, text: ' covers how Google handles it. The shop\'s admin pages do not load it.' },
       ],
     ],
   },

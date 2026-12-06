@@ -90,7 +90,7 @@ export const TERMS_SECTIONS: readonly LegalSection[] = [
           kind: LegalPartKind.Text,
           text: '. This is optional and never needed to book a haircut or to get your booking texts. You choose it '
             + 'with its own box, which starts unticked, or on the text updates sign-up in the footer. The shop then '
-            + 'texts you once to confirm: you are on the list only after you reply YES.',
+            + 'texts you one welcome message, and you are on the list from then on until you reply STOP.',
         },
       ],
       [

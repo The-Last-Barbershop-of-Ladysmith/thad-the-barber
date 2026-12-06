@@ -116,7 +116,7 @@ public sealed class TextMessageSenderTests
     public async Task APhoneThatRepliedSTOPToTheSenderIsOptedOutAndTheMarkerSaysRefused()
     {
         TextHarness texts = TextHarness.Create();
-        await texts.OptIns.ConfirmedSignUpAsync(Phone, Cancellation);
+        await texts.OptIns.SignUpAsync(Phone, Cancellation);
         texts.Twilio.Failure = new TwilioRequestFailedException(400, TextMessageSender.RecipientOptedOutErrorCode);
 
         SendAttempt? attempt = await texts.Sender.SendOnceAsync(TextKind.Confirmation, Marker, "BOOKING1", Phone, "Hi", Cancellation);

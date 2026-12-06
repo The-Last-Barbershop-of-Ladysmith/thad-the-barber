@@ -68,14 +68,21 @@
         <button type="button" class="cal-link" [disabled]="isSubmitting()" (click)="keep()">Keep booking</button>
       </div>
     } @else {
-      <div class="cal-actions">
-        @if (booking.canChange) {
+      @if (booking.canChange) {
+        <div class="cal-actions">
           <button pButton type="button" class="cal-pill" data-testid="reschedule" (click)="state.startMove()">Reschedule</button>
-        }
-        <button type="button" class="cal-link is-danger" data-testid="cancel-booking" (click)="isConfirmingCancel.set(true)">
-          Cancel booking
-        </button>
-      </div>
+          <button type="button" class="cal-link is-danger" data-testid="cancel-booking" (click)="isConfirmingCancel.set(true)">
+            Cancel booking
+          </button>
+        </div>
+      } @else {
+        <div class="cal-notice is-info" data-testid="booking-started">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          <div class="n-body">
+            <p>This booking has started, so it can’t be changed.</p>
+          </div>
+        </div>
+      }
     }
   </div>
 }

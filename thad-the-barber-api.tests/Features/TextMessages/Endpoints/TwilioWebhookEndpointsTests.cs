@@ -103,7 +103,7 @@ public sealed class TwilioWebhookEndpointsTests
         });
         Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> host = api.WithTwilioWebhooks();
         MarketingOptInService optIns = host.Services.GetRequiredService<MarketingOptInService>();
-        await optIns.ConfirmedSignUpAsync(Phone, Cancellation);
+        await optIns.SignUpAsync(Phone, Cancellation);
 
         using HttpResponseMessage response = await host.CreateClient().SendAsync(
             TwilioWebhooks.SignedRequest(Incoming, new() { ["From"] = Phone, ["Body"] = "NEWSOFF" }),
@@ -273,7 +273,7 @@ public sealed class TwilioWebhookEndpointsTests
         ApiFactory api = new(media: media);
         Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> host = api.WithTwilioWebhooks();
         MarketingOptInService optIns = host.Services.GetRequiredService<MarketingOptInService>();
-        await optIns.ConfirmedSignUpAsync(Phone, Cancellation);
+        await optIns.SignUpAsync(Phone, Cancellation);
         return (media, host.CreateClient(), optIns);
     }
 
