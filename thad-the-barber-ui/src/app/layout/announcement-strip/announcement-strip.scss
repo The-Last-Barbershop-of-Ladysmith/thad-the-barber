@@ -16,6 +16,7 @@
   }
 
   .tag {
+    display: none;
     flex: none;
     padding: 0.125rem 0.4375rem;
     border: 1px solid color-mix(in srgb, var(--p-primary-color) 50%, transparent);
@@ -69,6 +70,10 @@
     .message {
       grid-column: 2;
       justify-content: center;
+    }
+
+    .tag {
+      display: block;
     }
 
     .controls {
