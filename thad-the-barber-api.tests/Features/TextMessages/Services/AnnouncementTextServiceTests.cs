@@ -32,7 +32,7 @@ public sealed class AnnouncementTextServiceTests
         Assert.False(preview.IsScheduled);
         Assert.Null(preview.AlreadyTexted);
         Assert.Equal(
-            "O'Neil & Søn Barbershop: Open late Fridays. We are open until 8 PM on Fridays. https://www.example.com Reply NEWSOFF to stop shop news only. Reply STOP to opt out.",
+            "O'Neil & Søn Barbershop: New Shop Update! Open late Fridays - We are open until 8 PM on Fridays. View more: https://www.example.com Reply NEWSOFF to stop shop news only. Reply STOP to opt out.",
             preview.Message);
     }
 
