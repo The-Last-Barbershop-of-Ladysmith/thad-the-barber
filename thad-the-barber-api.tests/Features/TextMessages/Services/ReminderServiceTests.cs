@@ -214,7 +214,7 @@ public sealed class ReminderServiceTests
     public async Task APhoneThatRepliedSTOPIsSkippedAndOptedOut()
     {
         TextHarness texts = Harness();
-        await texts.OptIns.ConfirmedSignUpAsync(Phone, Cancellation);
+        await texts.OptIns.SignUpAsync(Phone, Cancellation);
         await texts.Reminders.ScheduleAsync(Booking(bookingStart), Phone, Cancellation);
         texts.Time.SetUtcNow(bookingStart - TimeSpan.FromMinutes(90));
         texts.Twilio.Failure = new TwilioRequestFailedException(400, 21610);

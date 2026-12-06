@@ -73,8 +73,6 @@ public sealed class MarketingOptInServiceTests
     {
         await Task.WhenAll(Enumerable.Range(0, 20).Select(index =>
             _optIns.AddAsync($"+155501002{index:00}", MarketingOptInSource.Booking, Cancellation)));
-        await Task.WhenAll(Enumerable.Range(0, 20).Select(index =>
-            _optIns.OptInAgainAsync($"+155501002{index:00}", Cancellation)));
 
         Assert.Equal(20, (await _optIns.ListActiveAsync(Cancellation)).Count);
     }
@@ -165,7 +163,6 @@ public sealed class MarketingOptInServiceTests
         _time.Advance(TimeSpan.FromDays(10));
 
         await _optIns.AddAsync(FirstPhone, MarketingOptInSource.Reply, Cancellation);
-        await _optIns.OptInAgainAsync(FirstPhone, Cancellation);
 
         MarketingOptIn active = Assert.Single(await _optIns.ListActiveAsync(Cancellation));
         Assert.Equal(_time.GetUtcNow(), active.ConsentedAt);
@@ -174,48 +171,53 @@ public sealed class MarketingOptInServiceTests
     }
 
     [Fact]
-    public async Task ASignUpIsPendingAndNotListedUntilThePhoneRepliesYes()
+    public async Task ASignUpIsListedAtOnceWithoutAReply()
     {
-        DateTimeOffset? pendingSince = await _optIns.SignUpAsync(FirstPhone, Cancellation);
+        DateTimeOffset? listedAt = await _optIns.SignUpAsync(FirstPhone, Cancellation);
 
-        Assert.Equal(_time.GetUtcNow(), pendingSince);
-        Assert.Empty(await _optIns.ListActiveAsync(Cancellation));
-        Assert.True(await _optIns.OptInAgainAsync(FirstPhone, Cancellation));
+        Assert.Equal(_time.GetUtcNow(), listedAt);
         Assert.Equal(FirstPhone, Assert.Single(await _optIns.ListActiveAsync(Cancellation)).Phone);
     }
 
     [Fact]
-    public async Task SigningUpAgainWhilePendingNamesTheSameConfirmationAndOnceActiveAsksForNone()
+    public async Task SigningUpAgainWhileListedAsksForNoSecondWelcome()
     {
-        DateTimeOffset? pendingSince = await _optIns.SignUpAsync(FirstPhone, Cancellation);
+        await _optIns.SignUpAsync(FirstPhone, Cancellation);
         _time.Advance(TimeSpan.FromHours(2));
 
-        Assert.Equal(pendingSince, await _optIns.SignUpAsync(FirstPhone, Cancellation));
-        await _optIns.OptInAgainAsync(FirstPhone, Cancellation);
         Assert.Null(await _optIns.SignUpAsync(FirstPhone, Cancellation));
     }
 
     [Fact]
-    public async Task SigningUpAgainAfterOptingOutIsPendingAgainAndAsksForAConfirmation()
+    public async Task SigningUpAgainAfterOptingOutIsListedAgainAndAsksForAWelcome()
     {
-        await _optIns.ConfirmedSignUpAsync(FirstPhone, Cancellation);
+        await _optIns.SignUpAsync(FirstPhone, Cancellation);
         await _optIns.OptOutAsync(FirstPhone, Cancellation);
         _time.Advance(TimeSpan.FromDays(3));
 
-        DateTimeOffset? pendingSince = await _optIns.SignUpAsync(FirstPhone, Cancellation);
+        DateTimeOffset? listedAt = await _optIns.SignUpAsync(FirstPhone, Cancellation);
 
-        Assert.Equal(_time.GetUtcNow(), pendingSince);
-        Assert.Empty(await _optIns.ListActiveAsync(Cancellation));
+        Assert.Equal(_time.GetUtcNow(), listedAt);
+        Assert.Single(await _optIns.ListActiveAsync(Cancellation));
     }
 
     [Fact]
-    public async Task APhoneThatRepliesSTOPWhilePendingStaysOffTheListEvenIfItRepliesYesLater()
+    public async Task APhoneThatRepliesSTOPIsOffTheList()
     {
         await _optIns.SignUpAsync(FirstPhone, Cancellation);
         await _optIns.OptOutAsync(FirstPhone, Cancellation);
 
         Assert.Empty(await _optIns.ListActiveAsync(Cancellation));
         Assert.False(ReadBlob(FirstPhone).GetProperty("optedOutAt").ValueKind == JsonValueKind.Null);
+    }
+
+    [Fact]
+    public async Task AnOldBlobStillPendingFromWhenAYesReplyWasAskedForIsActive()
+    {
+        _storage.ContentFiles[MarketingOptInService.BlobNameFor(FirstPhone)] =
+            $$"""{"phone":"{{FirstPhone}}","consentedAt":"2026-12-01T15:00:00+00:00","source":"booking","consentTextVersion":"2026-11-30","optedOutAt":null,"pendingSince":"2026-12-01T15:00:00+00:00"}""";
+
+        Assert.Equal(FirstPhone, Assert.Single(await _optIns.ListActiveAsync(Cancellation)).Phone);
     }
 
     [Fact]
@@ -242,10 +244,10 @@ public sealed class MarketingOptInServiceTests
     [Fact]
     public async Task ListingOmitsThoseWhoOptedOutAndOrdersByConsent()
     {
-        await _optIns.ConfirmedSignUpAsync(SecondPhone, Cancellation);
+        await _optIns.SignUpAsync(SecondPhone, Cancellation);
         _time.Advance(TimeSpan.FromHours(1));
-        await _optIns.ConfirmedSignUpAsync(FirstPhone, Cancellation);
-        await _optIns.ConfirmedSignUpAsync("+15550100143", Cancellation);
+        await _optIns.SignUpAsync(FirstPhone, Cancellation);
+        await _optIns.SignUpAsync("+15550100143", Cancellation);
         await _optIns.OptOutAsync("+15550100143", Cancellation);
 
         List<string> phones = [.. (await _optIns.ListActiveAsync(Cancellation)).Select(optIn => optIn.Phone)];
