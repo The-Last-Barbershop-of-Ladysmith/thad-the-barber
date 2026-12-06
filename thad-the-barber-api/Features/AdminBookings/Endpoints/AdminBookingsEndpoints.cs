@@ -99,7 +99,7 @@ public static class AdminBookingsEndpoints
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await bookings.MoveAsync(id, request.StartAt, cancellationToken));
 
-    /// <summary>204 whether or not it already was cancelled, so a retry after a lost response is safe.</summary>
+    /// <summary>204 whether or not it already was cancelled, so a retry after a lost response is safe; 409 <c>booking_started</c> once its start has passed.</summary>
     internal static async Task<NoContent> CancelBookingAsync(
         string id,
         AdminBookingsService bookings,
