@@ -138,6 +138,30 @@ test.describe(
     );
 
     test(
+      'offers no change to a booking that has started',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        const started: ReturnType<typeof bookingAt> = {
+          ...bookingAt(
+            'bk_seed-1',
+            0,
+            0,
+            MADE_UP_CUSTOMERS[2] ?? null,
+          ),
+          canChange: false,
+        };
+        await mockAdminBookings(page, [started]);
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('booking-block').first().click();
+
+        await expect(page.getByTestId('booking-started')).toBeVisible();
+        await expect(page.getByTestId('reschedule')).toHaveCount(0);
+        await expect(page.getByTestId('cancel-booking')).toHaveCount(0);
+      },
+    );
+
+    test(
       'moves a booking to another open time after a confirmation',
       async ({ page }: { page: Page; }): Promise<void> => {
         const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());
