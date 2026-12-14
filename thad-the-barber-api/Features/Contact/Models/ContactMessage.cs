@@ -1,13 +1,13 @@
 namespace ThadTheBarber.Api.Features.Contact.Models;
 
-/// <summary>What is saved for one submission, one JSON file each in the private content container.</summary>
+/// <summary>
+/// What is saved for one submission, one JSON file each in the private content container. <paramref name="Images"/>
+/// are the names of the photos saved beside it, in the order they were sent.
+/// </summary>
 public sealed record ContactMessage(
     Guid Id,
     DateTimeOffset ReceivedAt,
-    ContactCategory Category,
+    string Phone,
     string Message,
-    string? Name,
-    string? Email,
-    string? Phone,
-    string? PageOrBooking
+    IReadOnlyList<string> Images
 );

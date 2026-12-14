@@ -1,6 +1,7 @@
 <app-titled-page eyebrow="Contact" heading="Get in touch">
   <p pageSubtitle class="m-0 text-muted-color">
-    Ask a question, report a problem or tell us what you think.
+    Send the shop a message, with photos if they help. Add your phone number and we will answer
+    there.
   </p>
 
   <div class="contact-layout">
@@ -23,9 +24,16 @@
     </aside>
 
     @if (isSent()) {
-      <div id="contact-sent" class="contact-sent stack gap-4" tabindex="-1" data-testid="contact-sent">
+      <div
+        id="contact-sent"
+        class="contact-sent stack gap-4"
+        tabindex="-1"
+        data-testid="contact-sent"
+      >
         <app-notice-message [notice]="sentNotice" />
-        <a class="inline-link font-semibold" data-testid="contact-home" routerLink="/">Back to the home page</a>
+        <a class="inline-link font-semibold" data-testid="contact-home" routerLink="/"
+          >Back to the home page</a
+        >
       </div>
     } @else {
       <div class="contact-column stack gap-4">
@@ -44,20 +52,6 @@
           </p>
 
           <div class="stack gap-1.5">
-            <span id="contact-category-label" class="field-label">What is this about?</span>
-            <p-selectbutton
-              appNoParentForm
-              data-testid="contact-category"
-              ariaLabelledBy="contact-category-label"
-              optionLabel="label"
-              optionValue="value"
-              [options]="categoryOptions"
-              [allowEmpty]="false"
-              [formControl]="contactForm.controls.category"
-            />
-          </div>
-
-          <div class="stack gap-1.5">
             <label class="field-label" for="contact-message"
               >Message<span class="required-mark" aria-hidden="true">*</span></label
             >
@@ -73,83 +67,42 @@
             ></textarea>
           </div>
 
-          @if (isIssue()) {
-            <div class="stack gap-1.5">
-              <label class="field-label" for="contact-page-or-booking"
-                >Page or booking involved<span class="required-mark" aria-hidden="true">*</span></label
-              >
-              <input
-                id="contact-page-or-booking"
-                aria-required="true"
-                pInputText
-                data-testid="contact-page-or-booking"
-                [maxlength]="pageOrBookingMaxLength"
-                [fluid]="true"
-                [formControl]="contactForm.controls.pageOrBooking"
-              />
-            </div>
-          }
+          <app-phone-field
+            inputId="contact-phone"
+            [isRequiredMarked]="true"
+            [phoneControl]="contactForm.controls.phone"
+          />
 
-          <fieldset class="contact-details stack gap-4" aria-describedby="contact-details-hint">
-            <legend class="field-label">
-              {{ isAnonymousAllowed() ? 'Your details (optional)' : 'How can we reach you?' }}
-            </legend>
-            <p id="contact-details-hint" class="m-0 text-muted-color" data-testid="contact-details-hint">
-              @if (isAnonymousAllowed()) {
-                Feedback can be anonymous. Add your details if you would like a reply.
-              } @else {
-                We need your name, plus an email or a phone number (or both), so the shop can reply.
-              }
+          <div class="stack gap-1.5">
+            <span id="contact-photos-label" class="field-label">Photos (optional)</span>
+            <p class="m-0 text-muted-color" id="contact-photos-hint">
+              Up to {{ maxPhotos }} photos of a haircut, a style or a problem.
             </p>
-            <div class="stack gap-1.5">
-              <label class="field-label" for="contact-name"
-                >Name@if (!isAnonymousAllowed()) {<span class="required-mark" aria-hidden="true">*</span>}</label
-              >
-              <input
-                id="contact-name"
-                [attr.aria-required]="!isAnonymousAllowed()"
-                pInputText
-                autocomplete="name"
-                data-testid="contact-name"
-                [maxlength]="nameMaxLength"
-                [fluid]="true"
-                [formControl]="contactForm.controls.name"
-              />
-            </div>
-            <div class="stack gap-1.5">
-              <label class="field-label" for="contact-email"
-                >Email@if (!isAnonymousAllowed()) {<span class="required-mark" aria-hidden="true">*</span>}</label
-              >
-              <input
-                id="contact-email"
-                pInputText
-                type="email"
-                autocomplete="email"
-                data-testid="contact-email"
-                [attr.aria-invalid]="isEmailErrorShown() ? 'true' : null"
-                [attr.aria-describedby]="isEmailErrorShown() ? 'contact-email-error' : null"
-                [maxlength]="emailMaxLength"
-                [fluid]="true"
-                [formControl]="contactForm.controls.email"
-              />
-              @if (isEmailErrorShown()) {
-                <app-field-error errorId="contact-email-error" text="Enter an email address like name@example.com." />
-              }
-            </div>
-            <app-phone-field
-              inputId="contact-phone"
-              [isRequiredMarked]="!isAnonymousAllowed()"
-              [phoneControl]="contactForm.controls.phone"
+            <app-photo-upload
+              labelledBy="contact-photos-label"
+              [maxPhotos]="maxPhotos"
+              [accept]="photoAccept"
+              [isDisabled]="isSending()"
+              (photosChange)="setPhotos($event)"
             />
-          </fieldset>
+          </div>
 
-          <button pButton type="submit" data-testid="contact-send" [fluid]="true" [disabled]="!canSend()">
+          <button
+            pButton
+            type="submit"
+            data-testid="contact-send"
+            [fluid]="true"
+            [disabled]="!canSend()"
+          >
             Send message
           </button>
 
           <p class="m-0 text-muted-color" data-testid="contact-privacy">
-            The shop uses your details only to answer you. Your message is kept privately and never shared or sold.
-            <a class="inline-link" routerLink="/privacy" fragment="contact">Read the privacy policy</a>.
+            The shop uses your details only to answer you. Your message is kept privately and never
+            shared or sold.
+            <a class="inline-link" routerLink="/privacy" fragment="contact"
+              >Read the privacy policy</a
+            >.
           </p>
         </form>
       </div>
