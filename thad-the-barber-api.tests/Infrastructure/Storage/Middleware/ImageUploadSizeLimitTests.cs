@@ -56,7 +56,7 @@ public sealed class ImageUploadSizeLimitTests
     }
 
     [Fact]
-    public void NoOtherAdminEndpointIsMarked()
+    public void OnlyThePhotoUploadsAreMarked()
     {
         using ApiFactory api = new();
         EndpointDataSource endpoints = api.Services.GetRequiredService<EndpointDataSource>();
@@ -67,7 +67,7 @@ public sealed class ImageUploadSizeLimitTests
             .Order()
             .ToList();
 
-        Assert.Equal(["UploadAdminAnnouncementImage", "UploadAdminGalleryPhoto"], marked);
+        Assert.Equal(["SendContactMessage", "UploadAdminAnnouncementImage", "UploadAdminGalleryPhoto"], marked);
     }
 
     private static async Task<FakeBodySizeFeature> RunAsync(EndpointMetadataCollection metadata, bool isReadOnly)

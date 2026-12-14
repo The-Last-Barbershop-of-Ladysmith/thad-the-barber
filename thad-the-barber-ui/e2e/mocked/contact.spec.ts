@@ -1,9 +1,13 @@
-import { Locator, Page, Route } from '@playwright/test';
+import { Page, Route } from '@playwright/test';
 import { TEST_SHOP } from '../../src/testing/test-shop';
 import { isAvailabilityRequest } from '../support/booking';
 import { expectNoA11yViolations } from '../support/axe';
-import { isContactRequest } from '../support/contact';
+import { fillPhone, isContactRequest } from '../support/contact';
 import { expect, test } from '../support/fixtures';
+
+/** A 1×1 PNG, enough for the browser to draw and shrink. */
+const PNG_BASE64: string =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
 /** The page is prerendered, so typing before the app has taken it over would be wiped when it does. */
 async function openContactPage(page: Page): Promise<void> {
@@ -40,26 +44,46 @@ test.describe(
     );
 
     test(
-      'sends anonymous feedback and replaces the form with a thank-you',
+      'sends a message with a phone number and photos, and replaces the form with a thank-you',
       async ({ page }: { page: Page; }): Promise<void> => {
-        let sentBody: unknown;
+        let sentBody: string = '';
         await page.route(isContactRequest, async (route: Route): Promise<void> => {
-          sentBody = route.request().postDataJSON();
+          sentBody = route.request().postDataBuffer()?.toString('latin1') ?? '';
           await route.fulfill({ status: 201, json: { id: 'made-up-receipt' } });
         });
         await openContactPage(page);
 
-        await page.getByTestId('contact-category').getByRole('button').nth(2).click();
-        await page.getByTestId('contact-message').fill('Made-up feedback');
+        await page.getByTestId('contact-message').fill('Made-up message');
+        await fillPhone(page);
+        await page.locator('input[type="file"]').setInputFiles([
+          {
+            name: 'made-up.png',
+            mimeType: 'image/png',
+            buffer: Buffer.from(PNG_BASE64, 'base64'),
+          },
+        ]);
         await page.getByTestId('contact-send').click();
 
         await expect(page.getByTestId('contact-sent')).toBeVisible();
         await expect(page.getByTestId('contact-form')).toHaveCount(0);
-        expect(sentBody).toEqual({
-          category: 'feedback',
-          message: 'Made-up feedback',
-        });
+        expect(sentBody).toContain('name="phone"');
+        expect(sentBody).toContain('+15555550123');
+        expect(sentBody).toContain('Made-up message');
+        expect(sentBody).toContain('name="images"');
         await expectNoA11yViolations(page);
+      },
+    );
+
+    test(
+      'cannot be sent until it has a message and a phone number',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        await openContactPage(page);
+
+        await page.getByTestId('contact-message').fill('Made-up message');
+        await expect(page.getByTestId('contact-send')).toBeDisabled();
+
+        await fillPhone(page);
+        await expect(page.getByTestId('contact-send')).toBeEnabled();
       },
     );
 
@@ -72,43 +96,13 @@ test.describe(
           json: { code: 'rate_limited' },
         }));
         await openContactPage(page);
-        await page.getByTestId('contact-category').getByRole('button').nth(2).click();
-        await page.getByTestId('contact-message').fill('Made-up feedback');
+        await page.getByTestId('contact-message').fill('Made-up message');
+        await fillPhone(page);
 
         await page.getByTestId('contact-send').click();
 
         await expect(page.getByTestId('contact-notice')).toBeVisible();
-        await expect(page.getByTestId('contact-message')).toHaveValue('Made-up feedback');
-        await expectNoA11yViolations(page);
-      },
-    );
-
-    test(
-      'an email that is not one gets a linked error after leaving the field, with no a11y violations',
-      async ({ page }: { page: Page; }): Promise<void> => {
-        await openContactPage(page);
-        const email: Locator = page.getByTestId('contact-email');
-
-        await email.fill('not-an-email');
-        await expect(email).not.toHaveAttribute('aria-invalid', 'true');
-        await email.blur();
-
-        await expect(email).toHaveAttribute('aria-invalid', 'true');
-        const errorId: string | null = await email.getAttribute('aria-describedby');
-        expect(errorId).not.toBeNull();
-        await expect(page.locator(`#${errorId}`)).toBeVisible();
-        await expectNoA11yViolations(page);
-      },
-    );
-
-    test(
-      'reporting a problem shows its extra field without a11y violations',
-      async ({ page }: { page: Page; }): Promise<void> => {
-        await openContactPage(page);
-
-        await page.getByTestId('contact-category').getByRole('button').nth(1).click();
-
-        await expect(page.getByTestId('contact-page-or-booking')).toBeVisible();
+        await expect(page.getByTestId('contact-message')).toHaveValue('Made-up message');
         await expectNoA11yViolations(page);
       },
     );
@@ -125,8 +119,8 @@ test.describe(
           await route.fulfill({ status: 201, json: { id: 'made-up-receipt' } });
         });
         await openContactPage(page);
-        await page.getByTestId('contact-category').getByRole('button').nth(2).click();
-        await page.getByTestId('contact-message').fill('Made-up feedback');
+        await page.getByTestId('contact-message').fill('Made-up message');
+        await fillPhone(page);
 
         await page.getByTestId('contact-send').click();
         await expect(page.getByTestId('contact-message')).toBeDisabled();
@@ -146,7 +140,7 @@ test.describe(
         await page.getByTestId('booking-notice').getByTestId('notice-report').click();
 
         await expect(page).toHaveURL('/contact');
-        await expect(page.getByTestId('contact-page-or-booking')).toHaveValue('/book');
+        await expect(page.getByTestId('contact-message')).toHaveValue('I ran into a problem on /book: ');
       },
     );
   },

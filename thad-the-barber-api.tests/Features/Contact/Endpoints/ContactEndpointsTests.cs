@@ -1,6 +1,8 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using ThadTheBarber.Api.Features.Contact.Services;
 using ThadTheBarber.Api.Tests.TestSupport;
 using ThadTheBarber.Api.Tests.TestSupport.Fakes;
 
@@ -8,139 +10,141 @@ namespace ThadTheBarber.Api.Tests.Features.Contact.Endpoints;
 
 public sealed class ContactEndpointsTests
 {
-    private const string AnyName = "Quillon Vey-Ashgrove";
-    private const string AnyEmail = "quillon@example.test";
+    private const string AnyPhone = "+15550100163";
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task AQuestionIs201WithItsIdAndIsSavedAsAFile()
+    public async Task AMessageIs201WithItsIdAndIsSavedAsAFile()
     {
         FakeMediaStorage media = new();
         using ApiFactory api = new(media: media);
+        using MultipartFormDataContent form = Form(AnyPhone, "Made-up question.");
 
-        using HttpResponseMessage response = await api.CreateClient().PostAsJsonAsync(
-            "/api/contact",
-            new { category = "question", message = "Made-up question.", name = AnyName, email = AnyEmail },
-            Cancellation);
+        using HttpResponseMessage response = await api.CreateClient().PostAsync("/api/contact", form, Cancellation);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         JsonElement body = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
         string fileName = Assert.Single(media.ContentFiles.Keys);
         Assert.StartsWith("contact/", fileName, StringComparison.Ordinal);
         Assert.EndsWith($"-{body.GetProperty("id").GetGuid():N}.json", fileName, StringComparison.Ordinal);
+        Assert.Empty(media.MediaFiles);
     }
 
     [Fact]
-    public async Task AnonymousFeedbackIs201()
+    public async Task PhotosAreSavedBesideTheMessageAndNamedInIt()
     {
-        using ApiFactory api = new();
+        FakeMediaStorage media = new();
+        using ApiFactory api = new(media: media);
+        using MultipartFormDataContent form = Form(AnyPhone, "Made-up words.", ImageBytes.Jpeg, ImageBytes.Png);
 
-        using HttpResponseMessage response = await api.CreateClient().PostAsJsonAsync(
-            "/api/contact",
-            new { category = "feedback", message = "Made-up praise." },
-            Cancellation);
+        using HttpResponseMessage response = await api.CreateClient().PostAsync("/api/contact", form, Cancellation);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        string messageName = Assert.Single(media.ContentFiles.Keys);
+        string stem = messageName[..^".json".Length];
+        Assert.Equal([$"{stem}-1.jpg", $"{stem}-2.png"], media.MediaFiles.Keys.Order().ToList());
+        Assert.Equal("image/png", media.MediaFiles[$"{stem}-2.png"].ContentType);
+        using JsonDocument file = JsonDocument.Parse(media.ContentFiles[messageName]);
+        Assert.Equal(
+            [$"{stem}-1.jpg", $"{stem}-2.png"],
+            file.RootElement.GetProperty("images").EnumerateArray().Select(name => name.GetString()).ToList());
+    }
+
+    [Theory]
+    [InlineData("", "Made-up words.", "Phone")]
+    [InlineData("5550100163", "Made-up words.", "Phone")]
+    [InlineData("+15550100163", "", "Message")]
+    [InlineData("+15550100163", "   ", "Message")]
+    public async Task ABadPhoneOrBlankMessageIsAValidationProblemAndSavesNothing(string phone, string message, string member)
+    {
+        FakeMediaStorage media = new();
+        using ApiFactory api = new(media: media);
+        using MultipartFormDataContent form = Form(phone, message, ImageBytes.Jpeg);
+
+        using HttpResponseMessage response = await api.CreateClient().PostAsync("/api/contact", form, Cancellation);
+
+        JsonElement problem = await ProblemAssert.IsProblemAsync(response, 400, "validation_failed");
+        Assert.True(problem.GetProperty("errors").TryGetProperty(member, out JsonElement _));
+        Assert.Empty(media.ContentFiles);
+        Assert.Empty(media.MediaFiles);
     }
 
     [Fact]
-    public async Task AQuestionWithoutContactDetailsIsAValidationProblemOnTheMissingFieldsAndSavesNothing()
+    public async Task ATooLongMessageIsAValidationProblemAndOneAtTheLimitIsSaved()
+    {
+        using ApiFactory api = new();
+        HttpClient client = api.CreateClient();
+        using MultipartFormDataContent tooLong = Form(AnyPhone, new string('m', 2001));
+        using MultipartFormDataContent atLimit = Form(AnyPhone, new string('m', 2000));
+
+        using HttpResponseMessage rejected = await client.PostAsync("/api/contact", tooLong, Cancellation);
+        using HttpResponseMessage saved = await client.PostAsync("/api/contact", atLimit, Cancellation);
+
+        JsonElement problem = await ProblemAssert.IsProblemAsync(rejected, 400, "validation_failed");
+        Assert.True(problem.GetProperty("errors").TryGetProperty("Message", out JsonElement _));
+        Assert.Equal(HttpStatusCode.Created, saved.StatusCode);
+    }
+
+    [Fact]
+    public async Task AFileThatIsNotAPhotoIs400InvalidImageAndSavesNothing()
+    {
+        FakeMediaStorage media = new();
+        using ApiFactory api = new(media: media);
+        using MultipartFormDataContent form = Form(AnyPhone, "Made-up words.", ImageBytes.Jpeg, ImageBytes.Script);
+
+        using HttpResponseMessage response = await api.CreateClient().PostAsync("/api/contact", form, Cancellation);
+
+        await ProblemAssert.IsProblemAsync(response, 400, "invalid_image");
+        Assert.Empty(media.ContentFiles);
+        Assert.Empty(media.MediaFiles);
+    }
+
+    [Fact]
+    public async Task MoreThanThreePhotosIs400InvalidImage()
+    {
+        using ApiFactory api = new();
+        using MultipartFormDataContent form = Form(
+            AnyPhone,
+            "Made-up words.",
+            ImageBytes.Jpeg,
+            ImageBytes.Jpeg,
+            ImageBytes.Jpeg,
+            ImageBytes.Jpeg);
+
+        using HttpResponseMessage response = await api.CreateClient().PostAsync("/api/contact", form, Cancellation);
+
+        await ProblemAssert.IsProblemAsync(response, 400, "invalid_image");
+    }
+
+    [Fact]
+    public async Task APhotoOverTheLimitIs400InvalidImageAndOneAtTheLimitIsSaved()
+    {
+        using ApiFactory api = new();
+        HttpClient client = api.CreateClient();
+        using MultipartFormDataContent over = Form(AnyPhone, "Made-up words.", Padded(ContactImages.MaxBytes + 1));
+        using MultipartFormDataContent at = Form(AnyPhone, "Made-up words.", Padded(ContactImages.MaxBytes));
+
+        using HttpResponseMessage rejected = await client.PostAsync("/api/contact", over, Cancellation);
+        using HttpResponseMessage saved = await client.PostAsync("/api/contact", at, Cancellation);
+
+        await ProblemAssert.IsProblemAsync(rejected, 400, "invalid_image");
+        Assert.Equal(HttpStatusCode.Created, saved.StatusCode);
+    }
+
+    [Fact]
+    public async Task AJsonBodyIsRefusedAndSavesNothing()
     {
         FakeMediaStorage media = new();
         using ApiFactory api = new(media: media);
 
         using HttpResponseMessage response = await api.CreateClient().PostAsJsonAsync(
             "/api/contact",
-            new { category = "question", message = "Made-up question." },
+            new { phone = AnyPhone, message = "Made-up words." },
             Cancellation);
 
-        JsonElement problem = await ProblemAssert.IsProblemAsync(response, 400, "validation_failed");
-        JsonElement errors = problem.GetProperty("errors");
-        Assert.True(errors.TryGetProperty("Name", out JsonElement _));
-        Assert.True(errors.TryGetProperty("Email", out JsonElement _));
-        Assert.True(errors.TryGetProperty("Phone", out JsonElement _));
+        Assert.False(response.IsSuccessStatusCode);
         Assert.Empty(media.ContentFiles);
-    }
-
-    [Fact]
-    public async Task AnIssueWithoutAPageOrBookingIsAValidationProblem()
-    {
-        using ApiFactory api = new();
-
-        using HttpResponseMessage response = await api.CreateClient().PostAsJsonAsync(
-            "/api/contact",
-            new { category = "issue", message = "It broke.", name = AnyName, email = AnyEmail },
-            Cancellation);
-
-        JsonElement problem = await ProblemAssert.IsProblemAsync(response, 400, "validation_failed");
-        Assert.True(problem.GetProperty("errors").TryGetProperty("PageOrBooking", out JsonElement _));
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    public async Task ABlankMessageIsAValidationProblem(string message)
-    {
-        using ApiFactory api = new();
-
-        using HttpResponseMessage response = await api.CreateClient().PostAsJsonAsync(
-            "/api/contact",
-            new { category = "feedback", message },
-            Cancellation);
-
-        JsonElement problem = await ProblemAssert.IsProblemAsync(response, 400, "validation_failed");
-        Assert.True(problem.GetProperty("errors").TryGetProperty("Message", out JsonElement _));
-    }
-
-    [Fact]
-    public async Task FeedbackStillChecksTheContactDetailsItIsGiven()
-    {
-        using ApiFactory api = new();
-
-        using HttpResponseMessage response = await api.CreateClient().PostAsJsonAsync(
-            "/api/contact",
-            new { category = "feedback", message = "Made-up praise.", email = "not-an-email", phone = "5550100163" },
-            Cancellation);
-
-        JsonElement problem = await ProblemAssert.IsProblemAsync(response, 400, "validation_failed");
-        JsonElement errors = problem.GetProperty("errors");
-        Assert.True(errors.TryGetProperty("Email", out JsonElement _));
-        Assert.True(errors.TryGetProperty("Phone", out JsonElement _));
-    }
-
-    [Fact]
-    public async Task TooLongTextIsAValidationProblemAndTextAtTheLimitsIsSaved()
-    {
-        using ApiFactory api = new();
-        HttpClient client = api.CreateClient();
-
-        using HttpResponseMessage tooLong = await client.PostAsJsonAsync(
-            "/api/contact",
-            new { category = "issue", message = new string('m', 2001), name = new string('n', 251), email = AnyEmail, pageOrBooking = new string('p', 301) },
-            Cancellation);
-        using HttpResponseMessage atLimits = await client.PostAsJsonAsync(
-            "/api/contact",
-            new { category = "issue", message = new string('m', 2000), name = new string('n', 250), email = AnyEmail, pageOrBooking = new string('p', 300) },
-            Cancellation);
-
-        JsonElement problem = await ProblemAssert.IsProblemAsync(tooLong, 400, "validation_failed");
-        Assert.Equal(["Message", "Name", "PageOrBooking"], problem.GetProperty("errors").EnumerateObject().Select(error => error.Name).Order().ToList());
-        Assert.Equal(HttpStatusCode.Created, atLimits.StatusCode);
-    }
-
-    [Theory]
-    [InlineData("{\"message\":\"Made-up words.\"}")]
-    [InlineData("{\"category\":\"complaint\",\"message\":\"Made-up words.\"}")]
-    [InlineData("{\"category\":\"feedback\",\"message\":\"Made-up words.\",\"unexpected\":1}")]
-    public async Task ABodyWithoutAKnownCategoryOrWithUnknownFieldsIs400(string body)
-    {
-        using ApiFactory api = new();
-        using StringContent content = new(body, System.Text.Encoding.UTF8, "application/json");
-
-        using HttpResponseMessage response = await api.CreateClient().PostAsync("/api/contact", content, Cancellation);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
@@ -148,11 +152,9 @@ public sealed class ContactEndpointsTests
     {
         FakeMediaStorage media = new();
         using ApiFactory api = new(media: media);
+        using MultipartFormDataContent form = Form(AnyPhone, "Made-up words.");
 
-        using HttpResponseMessage response = await api.CreateClientWithoutToken().PostAsJsonAsync(
-            "/api/contact",
-            new { category = "feedback", message = "Made-up praise." },
-            Cancellation);
+        using HttpResponseMessage response = await api.CreateClientWithoutToken().PostAsync("/api/contact", form, Cancellation);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Empty(media.ContentFiles);
@@ -162,12 +164,35 @@ public sealed class ContactEndpointsTests
     public async Task WhenTheMessageCannotBeSavedItIs503ContactUnavailable()
     {
         using ApiFactory api = new(media: new FakeMediaStorage { Failure = new InvalidOperationException("Storage is down.") });
+        using MultipartFormDataContent form = Form(AnyPhone, "Made-up words.", ImageBytes.Jpeg);
 
-        using HttpResponseMessage response = await api.CreateClient().PostAsJsonAsync(
-            "/api/contact",
-            new { category = "feedback", message = "Made-up praise." },
-            Cancellation);
+        using HttpResponseMessage response = await api.CreateClient().PostAsync("/api/contact", form, Cancellation);
 
         await ProblemAssert.IsProblemAsync(response, 503, "contact_unavailable");
+    }
+
+    /// <summary>The first bytes of a JPEG followed by zeros, <paramref name="length"/> long.</summary>
+    private static byte[] Padded(int length)
+    {
+        byte[] bytes = new byte[length];
+        ImageBytes.Jpeg.CopyTo(bytes, 0);
+        return bytes;
+    }
+
+    private static MultipartFormDataContent Form(string phone, string message, params byte[][] photos)
+    {
+        MultipartFormDataContent form = new()
+        {
+            { new StringContent(phone), "phone" },
+            { new StringContent(message), "message" },
+        };
+        foreach (byte[] photo in photos)
+        {
+            ByteArrayContent file = new(photo);
+            file.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+            form.Add(file, "images", "photo.bin");
+        }
+
+        return form;
     }
 }
