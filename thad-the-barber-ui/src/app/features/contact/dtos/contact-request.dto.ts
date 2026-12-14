@@ -1,10 +1,5 @@
-import { ContactCategory } from '../../../shared/models/contact-category.model';
-
+/** The message's form fields; its photos travel beside it as the form's files. */
 export interface ContactRequest {
-  category: ContactCategory;
+  phone: string;
   message: string;
-  name?: string;
-  email?: string;
-  phone?: string;
-  pageOrBooking?: string;
 }

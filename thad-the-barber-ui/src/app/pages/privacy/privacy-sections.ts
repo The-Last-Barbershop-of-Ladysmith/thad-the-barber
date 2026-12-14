@@ -141,18 +141,16 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
       [
         {
           kind: LegalPartKind.Text,
-          text: 'If you write to the shop from the contact page, we keep your message and what you choose to give: '
-            + 'a name, an email address, a phone number and, for a problem, the page or booking involved. A question '
-            + 'or a problem needs a name and an email or phone number, so the shop can reply; feedback can be '
-            + 'anonymous.',
+          text: 'If you write to the shop from the contact page, we keep your message, your phone number and any '
+            + 'photos you choose to add (up to three), so the shop can reply.',
         },
       ],
       [
         {
           kind: LegalPartKind.Text,
-          text: "Each message is saved privately, as its own file in the shop's Azure storage, and is used only to "
-            + 'answer you or fix the problem. A question or a problem also sends the shop an alert that names the '
-            + 'kind of message and its file, never your details. Messages are never shared or sold, and the shop '
+          text: "Each message is saved privately, with its photos, as files in the shop's Azure storage, and is used "
+            + 'only to answer you or fix the problem. Every message also sends the shop an alert that names its '
+            + 'file, never your phone number or photos. Messages are never shared or sold, and the shop '
             + 'keeps one until it removes it. To have yours deleted, call or text the shop.',
         },
       ],

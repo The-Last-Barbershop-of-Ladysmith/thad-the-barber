@@ -9,7 +9,6 @@ import { PhoneLinks } from '../../models/phone-links.model';
 import { AppState } from '../../../store/app.state';
 import * as ShopActions from '../../../features/shop/state/shop.actions';
 import { shopFeature } from '../../../features/shop/state/shop.feature';
-import { ContactCategory } from '../../models/contact-category.model';
 import { Notice } from '../../models/notice.model';
 import { NoticeSeverity } from '../../models/notice-severity.model';
 import { NoticeMessage } from './notice-message';
@@ -129,8 +128,7 @@ describe(
         find(fixture, 'notice-report')?.click();
 
         expect(navigate.mock.calls[0]?.[1]?.state).toEqual({
-          category: ContactCategory.Issue,
-          pageOrBooking: '/made-up/page',
+          page: '/made-up/page',
         });
       },
     );
