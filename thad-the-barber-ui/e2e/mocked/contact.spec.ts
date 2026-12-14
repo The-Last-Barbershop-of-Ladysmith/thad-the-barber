@@ -2,7 +2,7 @@ import { Page, Route } from '@playwright/test';
 import { TEST_SHOP } from '../../src/testing/test-shop';
 import { isAvailabilityRequest } from '../support/booking';
 import { expectNoA11yViolations } from '../support/axe';
-import { isContactRequest } from '../support/contact';
+import { fillPhone, isContactRequest } from '../support/contact';
 import { expect, test } from '../support/fixtures';
 
 /** A 1×1 PNG, enough for the browser to draw and shrink. */
@@ -54,7 +54,7 @@ test.describe(
         await openContactPage(page);
 
         await page.getByTestId('contact-message').fill('Made-up message');
-        await page.locator('#contact-phone').pressSequentially('5555550123');
+        await fillPhone(page);
         await page.locator('input[type="file"]').setInputFiles([
           {
             name: 'made-up.png',
@@ -82,7 +82,7 @@ test.describe(
         await page.getByTestId('contact-message').fill('Made-up message');
         await expect(page.getByTestId('contact-send')).toBeDisabled();
 
-        await page.locator('#contact-phone').pressSequentially('5555550123');
+        await fillPhone(page);
         await expect(page.getByTestId('contact-send')).toBeEnabled();
       },
     );
@@ -97,7 +97,7 @@ test.describe(
         }));
         await openContactPage(page);
         await page.getByTestId('contact-message').fill('Made-up message');
-        await page.locator('#contact-phone').pressSequentially('5555550123');
+        await fillPhone(page);
 
         await page.getByTestId('contact-send').click();
 
@@ -120,7 +120,7 @@ test.describe(
         });
         await openContactPage(page);
         await page.getByTestId('contact-message').fill('Made-up message');
-        await page.locator('#contact-phone').pressSequentially('5555550123');
+        await fillPhone(page);
 
         await page.getByTestId('contact-send').click();
         await expect(page.getByTestId('contact-message')).toBeDisabled();
