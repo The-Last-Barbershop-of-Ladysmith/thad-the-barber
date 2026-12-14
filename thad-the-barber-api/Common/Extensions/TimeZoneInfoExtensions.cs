@@ -30,7 +30,13 @@ public static class TimeZoneInfoExtensions
     {
         DateTime midnight = date.ToDateTime(TimeOnly.MinValue);
         TimeSpan offset = timeZone.GetUtcOffset(midnight);
-        if (timeZone.IsAmbiguousTime(midnight))
+        if (timeZone.IsInvalidTime(midnight))
+        {
+            // .NET answers a skipped time with the offset of the moment it knows, which for a year past the tz data's
+            // table can be the one after the jump; the hour before is always a real time on the offset before it.
+            offset = timeZone.GetUtcOffset(midnight.AddHours(-1));
+        }
+        else if (timeZone.IsAmbiguousTime(midnight))
         {
             offset = timeZone.GetAmbiguousTimeOffsets(midnight).Max();
         }
