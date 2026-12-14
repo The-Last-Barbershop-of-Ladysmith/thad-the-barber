@@ -221,12 +221,14 @@
   & a[target='_blank'] {
     @apply external-link;
   }
+  /* Wide enough for the marker, which sits outside the text: "10." is wider than a bullet, and a marker past the left
+     edge is cut off by the card or page it sits in. */
   & ul {
-    padding-left: 1.25em;
+    padding-left: 1.5em;
     list-style: disc;
   }
   & ol {
-    padding-left: 1.25em;
+    padding-left: 2em;
     list-style: decimal;
   }
   & h2,

@@ -188,7 +188,14 @@ public sealed class RateLimitSetupTests(ApiFactory factory) : IClassFixture<ApiF
         client.PostAsJsonAsync("/api/bookings", new { }, TestContext.Current.CancellationToken);
 
     private static Task<HttpResponseMessage> SendContactMessageAsync(HttpClient client) =>
-        client.PostAsJsonAsync("/api/contact", new { category = "feedback", message = "Made-up praise." }, TestContext.Current.CancellationToken);
+        client.PostAsync(
+            "/api/contact",
+            new MultipartFormDataContent
+            {
+                { new StringContent("+15550100163"), "phone" },
+                { new StringContent("Made-up praise."), "message" },
+            },
+            TestContext.Current.CancellationToken);
 
     private static Task<HttpResponseMessage> SendLookupCodeAsync(HttpClient client, string phone) =>
         client.PostAsJsonAsync("/api/bookings/lookup/code", new { phone }, TestContext.Current.CancellationToken);

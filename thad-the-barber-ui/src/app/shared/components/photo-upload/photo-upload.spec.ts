@@ -63,6 +63,33 @@ describe('PhotoUpload', (): void => {
     expect(chosen.at(-1)).toBeNull();
   });
 
+  it('lists every photo chosen when it takes several', (): void => {
+    fixture.componentRef.setInput('maxPhotos', 3);
+    fixture.detectChanges();
+    const listed: File[][] = [];
+    fixture.componentInstance.photosChange.subscribe((files: File[]): void => {
+      listed.push(files);
+    });
+    const first: File = new File(
+      ['x'],
+      'first.webp',
+      { type: 'image/webp' },
+    );
+    const second: File = new File(
+      ['y'],
+      'second.webp',
+      { type: 'image/webp' },
+    );
+
+    choose(first);
+    choose(second);
+    fixture.componentInstance.clear();
+
+    expect(listed.at(0)).toEqual([first]);
+    expect(listed.at(1)).toEqual([first, second]);
+    expect(listed.at(-1)).toEqual([]);
+  });
+
   it('turns the drop zone off while disabled', (): void => {
     fixture.componentRef.setInput('isDisabled', true);
     fixture.detectChanges();
