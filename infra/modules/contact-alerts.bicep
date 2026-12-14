@@ -1,6 +1,6 @@
-// A log alert (issue #286), checked every 15 minutes (cents to ~$0.50/month): a visitor sent a question or an issue
-// from the contact page, so someone needs to reply or fix something. The API logs ContactNeedsReply with the category
-// and the saved file's name only; the contact details stay in that file, which keeps them out of telemetry and email.
+// A log alert (issue #286), checked every 15 minutes (cents to ~$0.50/month): a visitor sent a message from the
+// contact page, so someone needs to reply. The API logs ContactNeedsReply with the saved file's name only; the phone
+// number and photos stay beside that file, which keeps them out of telemetry and email.
 // One alert per file (the dimensions), so each message gets its own email, up to ~15 minutes after it was sent.
 // Severity 1 (Error) and the "ACTION REQUIRED" name put the Azure email in the subject line as "Sev1" so a Gmail
 // filter can mark it important; Azure doesn't allow a custom email subject.
@@ -18,7 +18,7 @@ var query = '''
 AppTraces
 | where _ResourceId has 'APP_INSIGHTS'
 | where tostring(Properties.EventName) == 'ContactNeedsReply'
-| project TimeGenerated, Category = tostring(Properties.Category), FileName = tostring(Properties.FileName)
+| project TimeGenerated, FileName = tostring(Properties.FileName)
 '''
 
 resource alert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
@@ -27,7 +27,7 @@ resource alert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
   tags: tags
   properties: {
     displayName: 'ACTION REQUIRED: contact message needs a reply (${envName})'
-    description: 'A visitor sent a question or reported a problem through the contact page. The alert lists its category and file name. Open that file under contact/ in the link below to see who wrote and what they said, then reply: ${contentContainerLink}'
+    description: 'A visitor sent a message through the contact page. The alert lists its file name. Open that file under contact/ in the link below (its photos are saved beside it) to see the phone number and what they said, then reply: ${contentContainerLink}'
     severity: 1
     enabled: true
     autoMitigate: false
@@ -44,13 +44,6 @@ resource alert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
           operator: 'GreaterThan'
           threshold: 0
           dimensions: [
-            {
-              name: 'Category'
-              operator: 'Include'
-              values: [
-                '*'
-              ]
-            }
             {
               name: 'FileName'
               operator: 'Include'
