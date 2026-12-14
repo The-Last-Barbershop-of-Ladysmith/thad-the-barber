@@ -87,7 +87,7 @@ var appShell = fs.existsSync(path.join(angularDist, 'index.csr.html')) ? loadPag
 var notFoundPage = loadPage(path.join('404', 'index.html'));
 
 // Every HTML response gets a fresh nonce and the matching header, and is never cached, which would replay a nonce.
-function sendPage(res, status, page, isAdminPage = false) {
+function sendPage(res, status, page, isAdminPage = false, canPreviewPhotos = isAdminPage) {
   var nonce = csp.createNonce();
   res.removeHeader('Content-Security-Policy');
   if (isAdminPage) {
@@ -96,7 +96,7 @@ function sendPage(res, status, page, isAdminPage = false) {
     res.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups').set('X-Robots-Tag', 'noindex');
   }
   res.status(status)
-    .set(cspHeader, csp.contentSecurityPolicy(nonce, cspSources, page.styleHashes, isAdminPage))
+    .set(cspHeader, csp.contentSecurityPolicy(nonce, cspSources, page.styleHashes, isAdminPage, canPreviewPhotos))
     .set('Cache-Control', 'no-cache')
     .type('html')
     .send(csp.applyNonce(page.html, nonce));
@@ -129,7 +129,7 @@ router.get('/{*splat}', async function(req, res, next) {
     if (route === '/') {
       page = await homePageWithStructuredData(page);
     }
-    return sendPage(res, 200, page);
+    return sendPage(res, 200, page, false, route === '/contact');
   }
   if (appShell && isClientRoute(route)) {
     return sendPage(res, 200, appShell, isAdminRoute(route));

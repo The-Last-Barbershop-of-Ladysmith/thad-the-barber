@@ -1,43 +1,40 @@
-import { ContactCategory } from '../../../shared/models/contact-category.model';
 import { ContactPrefill } from '../../../shared/models/contact-prefill.model';
-import { toContactPrefill } from './contact-prefill.utils';
+import { toContactPrefill, toPrefilledMessage } from './contact-prefill.utils';
 
 describe(
   'toContactPrefill',
   (): void => {
     it(
-      'reads a known category and the page',
+      'reads the page',
       (): void => {
-        const prefill: ContactPrefill | null = toContactPrefill({
-          category: 'issue',
-          pageOrBooking: '/book',
-        });
-
-        expect(prefill).toEqual({
-          category: ContactCategory.Issue,
-          pageOrBooking: '/book',
-        });
+        expect(toContactPrefill({ page: '/book' })).toEqual({ page: '/book' });
       },
     );
 
     it.each([
       null,
       undefined,
-      'issue',
+      '/book',
       {},
-      {
-        category: 'complaint',
-        pageOrBooking: '/book',
-      },
-      { category: 'issue' },
-      {
-        category: 'issue',
-        pageOrBooking: 7,
-      },
+      { page: 7 },
     ])(
       'is null for state that is not a prefill: %j',
       (state: unknown): void => {
         expect(toContactPrefill(state)).toBeNull();
+      },
+    );
+  },
+);
+
+describe(
+  'toPrefilledMessage',
+  (): void => {
+    it(
+      'starts a sentence about the page for the visitor to finish',
+      (): void => {
+        const prefill: ContactPrefill = { page: '/book' };
+
+        expect(toPrefilledMessage(prefill)).toBe('I ran into a problem on /book: ');
       },
     );
   },

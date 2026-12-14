@@ -5,7 +5,7 @@ import { ProblemCode } from '../../../shared/models/problem-code.model';
 export const CONTACT_SENT_NOTICE: Notice = {
   severity: NoticeSeverity.Success,
   title: 'Message sent.',
-  text: 'Thank you. If you asked a question or reported a problem, the shop will reply by phone or email.',
+  text: 'Thank you. The shop will reply on the phone number you gave.',
   canRetry: false,
 };
 
@@ -29,6 +29,11 @@ export const CONTACT_PROBLEM_NOTICES: Record<string, Notice> = {
   [ProblemCode.ContactUnavailable]: {
     severity: NoticeSeverity.Error,
     text: 'Messages can’t be sent right now.',
+    canRetry: false,
+  },
+  [ProblemCode.InvalidImage]: {
+    severity: NoticeSeverity.Warn,
+    text: 'One of the photos can’t be used. Send up to 3 JPEG, PNG, WebP or AVIF photos, each under 5 MB.',
     canRetry: false,
   },
   [ProblemCode.ValidationFailed]: {

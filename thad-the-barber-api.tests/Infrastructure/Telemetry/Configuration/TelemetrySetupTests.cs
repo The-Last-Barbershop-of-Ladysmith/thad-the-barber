@@ -43,7 +43,7 @@ public sealed partial class TelemetrySetupTests
     }
 
     [Fact]
-    public async Task AContactQuestionKeepsItsContactDetailsAndWordsOutOfTelemetryButLogsItsFileName()
+    public async Task AContactMessageKeepsItsPhoneAndWordsOutOfTelemetryButLogsItsFileName()
     {
         TelemetryCapture capture = new();
         FakeMediaStorage media = new();
@@ -52,14 +52,11 @@ public sealed partial class TelemetrySetupTests
         ActivityTraceId traceId = ActivityTraceId.CreateRandom();
         using HttpRequestMessage request = new(HttpMethod.Post, "/api/contact")
         {
-            Content = JsonContent.Create(new
+            Content = new MultipartFormDataContent
             {
-                category = "question",
-                message = $"Call {GivenName} about the {SecretWord}.",
-                name = $"{GivenName} {FamilyName}",
-                email = Email,
-                phone = Phone,
-            }),
+                { new StringContent($"Call {GivenName} about the {SecretWord}."), "message" },
+                { new StringContent(Phone), "phone" },
+            },
         };
         request.Headers.Add("traceparent", $"00-{traceId.ToHexString()}-{ActivitySpanId.CreateRandom().ToHexString()}-01");
 
@@ -69,7 +66,7 @@ public sealed partial class TelemetrySetupTests
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Contains(capture.Texts, text => text.Contains(Assert.Single(media.ContentFiles.Keys), StringComparison.Ordinal));
         Assert.DoesNotContain(capture.Texts, text => text.Contains(SecretWord, StringComparison.Ordinal));
-        Assert.DoesNotContain(capture.Texts, text => text.Contains(Email, StringComparison.Ordinal));
+        Assert.DoesNotContain(capture.Texts, text => text.Contains(Phone, StringComparison.Ordinal));
         AssertNoCustomerData(capture);
     }
 

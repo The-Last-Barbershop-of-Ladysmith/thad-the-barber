@@ -13,24 +13,27 @@ public static class ImageUploadSizeLimit
     public const int MaxRequestBytes = ImageFileInspector.MaxBytes + FormOverheadBytes;
 
     /// <summary>
-    /// Lets the endpoints marked with <see cref="AllowImageUpload"/> read a body as big as a photo. Every other endpoint
-    /// keeps the small limit set for the whole API, so only a signed-in admin's upload can send this much.
+    /// Lets the endpoints marked with <see cref="AllowImageUpload"/> read a body as big as their photos. Every other
+    /// endpoint keeps the small limit set for the whole API, so only a signed-in admin's upload can send a photo's size.
     /// </summary>
     public static IApplicationBuilder UseImageUploadSizeLimit(this IApplicationBuilder app) =>
         app.Use((context, next) =>
         {
-            bool isUpload = context.GetEndpoint()?.Metadata.GetMetadata<ImageUploadMetadata>() is not null;
+            ImageUploadMetadata? upload = context.GetEndpoint()?.Metadata.GetMetadata<ImageUploadMetadata>();
             IHttpMaxRequestBodySizeFeature? feature = context.Features.Get<IHttpMaxRequestBodySizeFeature>();
-            if (isUpload && feature is { IsReadOnly: false })
+            if (upload is not null && feature is { IsReadOnly: false })
             {
-                feature.MaxRequestBodySize = MaxRequestBytes;
+                feature.MaxRequestBodySize = upload.MaxRequestBytes;
             }
 
             return next(context);
         });
 
-    /// <summary>Marks an endpoint as taking a photo upload (see <see cref="UseImageUploadSizeLimit"/>).</summary>
-    public static TBuilder AllowImageUpload<TBuilder>(this TBuilder builder)
+    /// <summary>
+    /// Marks an endpoint as taking a photo upload (see <see cref="UseImageUploadSizeLimit"/>), of one photo's size
+    /// unless <paramref name="maxRequestBytes"/> says less.
+    /// </summary>
+    public static TBuilder AllowImageUpload<TBuilder>(this TBuilder builder, int maxRequestBytes = MaxRequestBytes)
         where TBuilder : IEndpointConventionBuilder =>
-        builder.WithMetadata(new ImageUploadMetadata());
+        builder.WithMetadata(new ImageUploadMetadata(maxRequestBytes));
 }

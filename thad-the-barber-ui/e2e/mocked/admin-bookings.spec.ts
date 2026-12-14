@@ -1,6 +1,12 @@
 import { Page, Route } from '@playwright/test';
 import { ADMIN_SESSION_URL, adminSession, goToAdminSection, mockGoogleSignIn } from '../support/admin';
-import { MADE_UP_CUSTOMERS, MockedAdminBookings, bookingAt, mockAdminBookings } from '../support/admin-bookings';
+import {
+  MADE_UP_CUSTOMERS,
+  MockedAdminBookings,
+  bookingAt,
+  mockAdminBookings,
+  weeksAhead,
+} from '../support/admin-bookings';
 import { expectNoA11yViolations } from '../support/axe';
 import { expect, test } from '../support/fixtures';
 
@@ -20,8 +26,12 @@ async function signInAndOpenBookings(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/admin\/bookings$/);
 }
 
-async function openWeek(page: Page): Promise<void> {
+/** Opens the Week view on the week holding the seeded bookings: `daysAhead` days from now, one day by default. */
+async function openWeek(page: Page, daysAhead: number = 1): Promise<void> {
   await page.getByTestId('view-switch').getByRole('button', { name: 'Week' }).click();
+  for (let week: number = 0; week < weeksAhead(daysAhead); week++) {
+    await page.getByTestId('nav-next').click();
+  }
   await expect(page.getByTestId('time-grid')).toBeVisible();
 }
 
@@ -151,7 +161,7 @@ test.describe(
         };
         await mockAdminBookings(page, [started]);
         await signInAndOpenBookings(page);
-        await openWeek(page);
+        await openWeek(page, 0);
 
         await page.getByTestId('booking-block').first().click();
 
