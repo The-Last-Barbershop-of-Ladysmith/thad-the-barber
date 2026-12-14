@@ -127,6 +127,15 @@ function toBooking(
   };
 }
 
+/**
+ * How many weeks past this one `daysAhead` days from now falls, on the shop's clock. Weeks run Sunday to
+ * Saturday, so on a Saturday "tomorrow" is already next week: a test that seeds a booking then pages forward.
+ */
+export function weeksAhead(daysAhead: number): number {
+  const weekday: number = new Date(`${dayIn(new Date(now()).toISOString())}T00:00:00Z`).getUTCDay();
+  return Math.floor((weekday + daysAhead) / 7);
+}
+
 /** A booking `daysAhead` days from now at `slot` half hours after 10:00 on the shop's clock. */
 export function bookingAt(
   id: string,

@@ -36,8 +36,9 @@ var GOOGLE_SIGN_IN = {
   'style-src': 'https://accounts.google.com/gsi/style',
 };
 
-// sources is the build's csp-sources.json. isAdminPage adds Google's sign-in sources and blob: images for upload previews.
-function contentSecurityPolicy(nonce, sources, styleHashes = [], isAdminPage = false) {
+// sources is the build's csp-sources.json. isAdminPage adds Google's sign-in sources; it and canPreviewPhotos (the admin
+// pages and the contact page, where a photo is chosen) add blob: images, for the preview of a chosen photo.
+function contentSecurityPolicy(nonce, sources, styleHashes = [], isAdminPage = false, canPreviewPhotos = isAdminPage) {
   var directives = {
     'default-src': ["'self'"],
     'script-src': ["'nonce-" + nonce + "'", "'strict-dynamic'"],
@@ -53,9 +54,11 @@ function contentSecurityPolicy(nonce, sources, styleHashes = [], isAdminPage = f
     'base-uri': ["'self'"],
     'form-action': ["'self'"],
   };
-  if (isAdminPage) {
-    // The gallery and announcement uploads preview the chosen photo from a blob: URL before it is sent.
+  if (canPreviewPhotos) {
+    // The gallery, announcement and contact uploads preview the chosen photo from a blob: URL before it is sent.
     directives['img-src'].push('blob:');
+  }
+  if (isAdminPage) {
     Object.entries(GOOGLE_SIGN_IN).forEach(function([name, source]) {
       directives[name].push(source);
     });

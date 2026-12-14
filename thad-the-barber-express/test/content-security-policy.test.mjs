@@ -55,9 +55,14 @@ describe('content security policy', function() {
     expect(site).not.toContain('accounts.google.com');
   });
 
-  it('lets admin pages, and only them, preview a chosen photo from a blob: URL', function() {
+  it('lets admin pages, and pages that ask for it, preview a chosen photo from a blob: URL', function() {
     expect(directive(csp.contentSecurityPolicy('abc', sources, [], true), 'img-src')).toContain('blob:');
+    expect(directive(csp.contentSecurityPolicy('abc', sources, [], false, true), 'img-src')).toContain('blob:');
     expect(directive(csp.contentSecurityPolicy('abc', sources), 'img-src')).not.toContain('blob:');
+  });
+
+  it('gives a page that only previews photos none of the admin sign-in sources', function() {
+    expect(csp.contentSecurityPolicy('abc', sources, [], false, true)).not.toContain('accounts.google.com');
   });
 
   it("loads images from the build's media host", function() {

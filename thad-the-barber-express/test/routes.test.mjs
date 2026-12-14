@@ -21,6 +21,7 @@ beforeAll(function() {
     'index.csr.html': page('shell'),
     '404/index.html': page('not found'),
     'book/index.html': page('booking'),
+    'contact/index.html': page('contact'),
     'assets/app.css': 'body {}',
     'csp-sources.json': JSON.stringify({
       'connect-src': ['https://api.example.com'],
@@ -134,6 +135,16 @@ describe('static files', function() {
     var response = await request(app).get('/assets/missing.css');
     expect(response.status).toBe(404);
     expect(response.text).not.toContain('not found</body>');
+  });
+});
+
+describe('contact page', function() {
+  it('lets the contact page, and no other public page, preview a chosen photo from a blob: URL', async function() {
+    var contact = await request(app).get('/contact');
+    var booking = await request(app).get('/book');
+    expect(contact.headers['content-security-policy']).toMatch(/img-src [^;]*blob:/);
+    expect(contact.headers['content-security-policy']).not.toContain('accounts.google.com');
+    expect(booking.headers['content-security-policy']).not.toContain('blob:');
   });
 });
 

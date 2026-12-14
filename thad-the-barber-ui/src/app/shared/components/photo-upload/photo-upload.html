@@ -4,20 +4,32 @@
   name="photo"
   [attr.aria-labelledby]="labelledBy()"
   [customUpload]="true"
-  [pt]="fileUploadPassThrough"
+  [pt]="fileUploadPassThrough()"
+  [accept]="accept()"
+  [chooseLabel]="'Add another photo'"
   [disabled]="isDisabled()"
-  [multiple]="false"
-  [fileLimit]="1"
+  [multiple]="isMultiple()"
+  [fileLimit]="maxPhotos()"
   [showUploadButton]="false"
   [showCancelButton]="false"
   (onSelect)="onFileSelect($event)"
-  (onRemove)="onFileRemove()"
-  (onClear)="onFileRemove()"
+  (onRemove)="onFileRemove($event)"
+  (onClear)="onFileClear()"
 >
   <ng-template #empty>
-    <button type="button" class="drop-zone" data-testid="photo-drop-zone" [disabled]="isDisabled()" (click)="fileUpload.choose()">
+    <button
+      type="button"
+      class="drop-zone"
+      data-testid="photo-drop-zone"
+      [disabled]="isDisabled()"
+      (click)="fileUpload.choose()"
+    >
       <i class="pi pi-cloud-upload" aria-hidden="true"></i>
-      <span>Click to choose a photo, or drag one here.</span>
+      <span>{{
+        isMultiple()
+          ? 'Click to choose photos, or drag them here.'
+          : 'Click to choose a photo, or drag one here.'
+      }}</span>
     </button>
   </ng-template>
 </p-fileupload>
