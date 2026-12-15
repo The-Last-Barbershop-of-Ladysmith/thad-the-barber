@@ -1,24 +1,14 @@
-import { ContactCategory } from '../../../shared/models/contact-category.model';
 import { ContactPrefill } from '../../../shared/models/contact-prefill.model';
-
-interface PossiblePrefill {
-  category?: unknown;
-  pageOrBooking?: unknown;
-}
 
 /** The navigation state as a prefill, or null when it isn't one (the page was opened directly). */
 export function toContactPrefill(state: unknown): ContactPrefill | null {
-  if (typeof state !== 'object' || state === null) {
+  if (typeof state !== 'object' || state === null || !('page' in state) || typeof state.page !== 'string') {
     return null;
   }
-  const possiblePrefill: PossiblePrefill = state;
-  const category: ContactCategory | undefined = Object.values(ContactCategory)
-    .find((knownCategory: ContactCategory): boolean => knownCategory === possiblePrefill.category);
-  if (!category || typeof possiblePrefill.pageOrBooking !== 'string') {
-    return null;
-  }
-  return {
-    category,
-    pageOrBooking: possiblePrefill.pageOrBooking,
-  };
+  return { page: state.page };
+}
+
+/** The start of the message for a problem on `page`, which the visitor finishes. */
+export function toPrefilledMessage(prefill: ContactPrefill): string {
+  return `I ran into a problem on ${prefill.page}: `;
 }

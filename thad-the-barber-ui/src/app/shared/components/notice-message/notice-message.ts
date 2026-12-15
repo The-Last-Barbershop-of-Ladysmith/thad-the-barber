@@ -18,7 +18,6 @@ import { MessageModule } from 'primeng/message';
 import { PhoneLinks } from '../../models/phone-links.model';
 import { AppState } from '../../../store/app.state';
 import { shopFeature } from '../../../features/shop/state/shop.feature';
-import { ContactCategory } from '../../models/contact-category.model';
 import { ContactPrefill } from '../../models/contact-prefill.model';
 import { Notice } from '../../models/notice.model';
 import { NoticeSeverity } from '../../models/notice-severity.model';
@@ -50,10 +49,7 @@ export class NoticeMessage {
     if (!this.notice().canReport) {
       return undefined;
     }
-    return {
-      category: ContactCategory.Issue,
-      pageOrBooking: this.router.url.split(/[?#]/)[0] ?? '',
-    };
+    return { page: this.router.url.split(/[?#]/)[0] ?? '' };
   });
 
   /** Every problem ends with the phone, text and Square's booking site, so a customer is never stuck (BR-14). */

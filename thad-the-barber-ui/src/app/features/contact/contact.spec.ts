@@ -8,12 +8,13 @@ import { ProblemCode } from '../../shared/models/problem-code.model';
 import { AppState } from '../../store/app.state';
 import * as ShopActions from '../shop/state/shop.actions';
 import { shopFeature } from '../shop/state/shop.feature';
+import { By } from '@angular/platform-browser';
+import { PhotoUpload } from '../../shared/components/photo-upload/photo-upload';
 import { Contact } from './contact';
-import { PAGE_OR_BOOKING_MAX_LENGTH } from './config/contact-limits';
+import { MAX_PHOTOS } from './config/contact-limits';
 import { CONTACT_PROBLEM_NOTICES } from './config/contact-notices';
 import { ContactReceipt } from './dtos/contact-receipt.dto';
 import { ContactRequest } from './dtos/contact-request.dto';
-import { ContactCategory } from '../../shared/models/contact-category.model';
 import { ContactPrefill } from '../../shared/models/contact-prefill.model';
 import { ContactService } from './services/contact.service';
 
@@ -24,10 +25,12 @@ describe(
   (): void => {
     let fixture: ComponentFixture<Contact>;
     let sentRequests: ContactRequest[];
+    let sentPhotos: File[][];
     let responses: Subject<ContactReceipt>[];
 
     beforeEach((): void => {
       sentRequests = [];
+      sentPhotos = [];
       responses = [];
       TestBed.configureTestingModule({
         providers: [
@@ -36,9 +39,10 @@ describe(
           {
             provide: ContactService,
             useValue: {
-              sendMessage: (request: ContactRequest): Subject<ContactReceipt> => {
+              sendMessage: (request: ContactRequest, photos: readonly File[]): Subject<ContactReceipt> => {
                 const response: Subject<ContactReceipt> = new Subject<ContactReceipt>();
                 sentRequests.push(request);
+                sentPhotos.push([...photos]);
                 responses.push(response);
                 return response;
               },
@@ -63,11 +67,6 @@ describe(
       return (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`[data-testid="${testId}"]`);
     }
 
-    function inputByTestId(testId: string): HTMLInputElement | null {
-      fixture.detectChanges();
-      return (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(`[data-testid="${testId}"]`);
-    }
-
     function textareaByTestId(testId: string): HTMLTextAreaElement | null {
       fixture.detectChanges();
       return (fixture.nativeElement as HTMLElement).querySelector<HTMLTextAreaElement>(`[data-testid="${testId}"]`);
@@ -84,18 +83,6 @@ describe(
       }
       element.value = text;
       element.dispatchEvent(new Event('input'));
-      fixture.detectChanges();
-    }
-
-    function pickCategory(category: ContactCategory): void {
-      const categoryOrder: ContactCategory[] = [
-        ContactCategory.Question,
-        ContactCategory.Issue,
-        ContactCategory.Feedback,
-      ];
-      const choices: NodeListOf<HTMLElement> = (fixture.nativeElement as HTMLElement)
-        .querySelectorAll<HTMLElement>('[data-testid="contact-category"] [role="button"]');
-      choices[categoryOrder.indexOf(category)]?.click();
       fixture.detectChanges();
     }
 
@@ -138,130 +125,102 @@ describe(
       fixture.detectChanges();
     }
 
+    function choosePhotos(photos: File[]): void {
+      const photoUpload: PhotoUpload = fixture.debugElement
+        .query(By.directive(PhotoUpload)).componentInstance as PhotoUpload;
+      photoUpload.photosChange.emit(photos);
+      fixture.detectChanges();
+    }
+
     describe(
-      'a question',
+      'the form',
       (): void => {
         beforeEach((): void => {
           openPage();
         });
 
         it(
-          'marks the message, name, email and phone as required',
+          'asks for a message and a phone number, and nothing else required',
           (): void => {
             const noteMark: number = 1;
-            const requiredFields: number = 4;
+            const requiredFields: number = 2;
 
             expect(requiredMarkCount()).toBe(noteMark + requiredFields);
+            expect(byTestId('contact-name')).toBeNull();
+            expect(byTestId('contact-email')).toBeNull();
+            expect(byTestId('contact-category')).toBeNull();
           },
         );
 
         it(
           'cannot be sent without a message',
           (): void => {
-            type(inputByTestId('contact-name'), 'Fake Person');
-            type(inputByTestId('contact-email'), 'fake.person@example.test');
+            typePhone();
 
             expect(isSendDisabled()).toBe(true);
           },
         );
 
         it(
-          'cannot be sent without a way to reply',
+          'cannot be sent without a phone number',
           (): void => {
             type(textareaByTestId('contact-message'), 'Made-up question');
-            type(inputByTestId('contact-name'), 'Fake Person');
 
             expect(isSendDisabled()).toBe(true);
           },
         );
 
         it(
-          'cannot be sent with an email that is not one',
+          'is sent with the phone as E.164 and no photos',
           (): void => {
             type(textareaByTestId('contact-message'), 'Made-up question');
-            type(inputByTestId('contact-name'), 'Fake Person');
-            type(inputByTestId('contact-email'), 'not-an-email');
-
-            expect(isSendDisabled()).toBe(true);
-          },
-        );
-
-        it(
-          'says nothing about the email while it is still being typed',
-          (): void => {
-            type(inputByTestId('contact-email'), 'not-an-email');
-
-            expect(byTestId('contact-email')?.getAttribute('aria-invalid')).toBeNull();
-          },
-        );
-
-        it(
-          'links an email error to the field once it is left',
-          (): void => {
-            const email: HTMLInputElement | null = inputByTestId('contact-email');
-            type(email, 'not-an-email');
-            email?.dispatchEvent(new Event('blur'));
-            fixture.detectChanges();
-
-            const errorId: string | null = email?.getAttribute('aria-describedby') ?? null;
-            expect(email?.getAttribute('aria-invalid')).toBe('true');
-            expect(errorId).not.toBeNull();
-            expect((fixture.nativeElement as HTMLElement).querySelector(`#${errorId}`)).not.toBeNull();
-          },
-        );
-
-        it(
-          'is sent with a name and a phone, as E.164',
-          (): void => {
-            type(textareaByTestId('contact-message'), 'Made-up question');
-            type(inputByTestId('contact-name'), 'Fake Person');
             typePhone();
             submit();
 
             expect(sentRequests).toEqual([
               {
-                category: ContactCategory.Question,
-                message: 'Made-up question',
-                name: 'Fake Person',
                 phone: '+15555550123',
+                message: 'Made-up question',
               },
             ]);
-          },
-        );
-      },
-    );
-
-    describe(
-      'feedback',
-      (): void => {
-        beforeEach((): void => {
-          openPage();
-          pickCategory(ContactCategory.Feedback);
-        });
-
-        it(
-          'marks only the message as required',
-          (): void => {
-            const noteMark: number = 1;
-            const requiredFields: number = 1;
-
-            expect(requiredMarkCount()).toBe(noteMark + requiredFields);
+            expect(sentPhotos).toEqual([[]]);
           },
         );
 
         it(
-          'can be sent anonymously',
+          'is sent with the photos chosen',
           (): void => {
-            type(textareaByTestId('contact-message'), 'Made-up feedback');
+            const photo: File = new File(
+              ['x'],
+              'made-up.jpg',
+              { type: 'image/jpeg' },
+            );
+            type(textareaByTestId('contact-message'), 'Made-up question');
+            typePhone();
+            choosePhotos([photo]);
+            submit();
 
-            expect(isSendDisabled()).toBe(false);
+            expect(sentPhotos).toEqual([[photo]]);
           },
         );
 
         it(
-          'does not ask for the page or booking',
+          'never sends more photos than the API takes',
           (): void => {
-            expect(byTestId('contact-page-or-booking')).toBeNull();
+            const photos: File[] = Array.from(
+              { length: MAX_PHOTOS + 2 },
+              (_: unknown, index: number): File => new File(
+                ['x'],
+                `made-up-${index}.jpg`,
+                { type: 'image/jpeg' },
+              ),
+            );
+            type(textareaByTestId('contact-message'), 'Made-up question');
+            typePhone();
+            choosePhotos(photos);
+            submit();
+
+            expect(sentPhotos[0]).toHaveLength(MAX_PHOTOS);
           },
         );
       },
@@ -271,69 +230,13 @@ describe(
       'a problem report opened from an error notice',
       (): void => {
         beforeEach((): void => {
-          openPage({
-            category: ContactCategory.Issue,
-            pageOrBooking: '/book',
-          });
+          openPage({ page: '/book' });
         });
 
         it(
-          'also marks the page or booking as required',
+          'starts the message with the page it came from',
           (): void => {
-            const noteMark: number = 1;
-            const requiredFields: number = 5;
-
-            expect(requiredMarkCount()).toBe(noteMark + requiredFields);
-          },
-        );
-
-        it(
-          'is prefilled with the page it came from',
-          (): void => {
-            expect(inputByTestId('contact-page-or-booking')?.value).toBe('/book');
-          },
-        );
-
-        it(
-          'keeps a prefilled page within the length the API takes',
-          (): void => {
-            fixture.destroy();
-            openPage({
-              category: ContactCategory.Issue,
-              pageOrBooking: `/${'a'.repeat(PAGE_OR_BOOKING_MAX_LENGTH * 2)}`,
-            });
-
-            expect(inputByTestId('contact-page-or-booking')?.value).toHaveLength(PAGE_OR_BOOKING_MAX_LENGTH);
-          },
-        );
-
-        it(
-          'is sent with the page or booking involved',
-          (): void => {
-            type(textareaByTestId('contact-message'), 'Made-up problem');
-            type(inputByTestId('contact-name'), 'Fake Person');
-            type(inputByTestId('contact-email'), 'fake.person@example.test');
-            submit();
-
-            expect(sentRequests[0]).toEqual({
-              category: ContactCategory.Issue,
-              message: 'Made-up problem',
-              name: 'Fake Person',
-              email: 'fake.person@example.test',
-              pageOrBooking: '/book',
-            });
-          },
-        );
-
-        it(
-          'cannot be sent once the page or booking is cleared',
-          (): void => {
-            type(textareaByTestId('contact-message'), 'Made-up problem');
-            type(inputByTestId('contact-name'), 'Fake Person');
-            type(inputByTestId('contact-email'), 'fake.person@example.test');
-            type(inputByTestId('contact-page-or-booking'), '');
-
-            expect(isSendDisabled()).toBe(true);
+            expect(textareaByTestId('contact-message')?.value).toBe('I ran into a problem on /book: ');
           },
         );
       },
@@ -344,8 +247,8 @@ describe(
       (): void => {
         beforeEach((): void => {
           openPage();
-          pickCategory(ContactCategory.Feedback);
           type(textareaByTestId('contact-message'), 'Made-up feedback');
+          typePhone();
           submit();
         });
 
@@ -393,6 +296,18 @@ describe(
             );
 
             expect(byTestId('contact-notice')?.textContent).toContain(CONTACT_PROBLEM_NOTICES[ProblemCode.RateLimited]?.text);
+          },
+        );
+
+        it(
+          'shows its own notice for a photo the API refuses',
+          (): void => {
+            fail(
+              ProblemCode.InvalidImage,
+              400,
+            );
+
+            expect(byTestId('contact-notice')?.textContent).toContain(CONTACT_PROBLEM_NOTICES[ProblemCode.InvalidImage]?.text);
           },
         );
       },
