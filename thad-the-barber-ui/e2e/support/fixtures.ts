@@ -65,7 +65,12 @@ export const test: typeof base = base.extend({
     });
     await page.addInitScript((): void => {
       document.addEventListener('securitypolicyviolation', (event: SecurityPolicyViolationEvent): void => {
-        (window as unknown as CspReporter).reportCspViolation(`${event.effectiveDirective} blocked ${event.blockedURI || 'inline'}`);
+        // The sample (the first 80 characters of an inline style or script) and the source name what was blocked, so a
+        // flaky violation in CI can be traced to the code that injected it.
+        (window as unknown as CspReporter).reportCspViolation(
+          `${event.effectiveDirective} blocked ${event.blockedURI || 'inline'} on ${location.pathname} ` +
+          `(${event.sourceFile || 'no source'}:${event.lineNumber}) sample: ${event.sample}`,
+        );
       });
     });
 
