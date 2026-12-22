@@ -16,6 +16,14 @@ public sealed class TextMessagesSettings
     /// <summary>The site customers open, <c>https://…</c> with no trailing slash needed; the manage link is built from it.</summary>
     public string SiteUrl { get; set; } = string.Empty;
 
+    /// <summary>
+    /// When set, a booking made on Square's own booking site or in Square (it lacks the note this site gives its own) after
+    /// this time gets the same confirmation and reminder texts, sent to the phone on its Square customer. Unset, those
+    /// bookings get none, which is how it starts: set it to the moment Square's own confirmations and reminders are turned
+    /// off, so a booking made earlier isn't texted by us as well as by Square.
+    /// </summary>
+    public DateTimeOffset? SquareSiteTextsFrom { get; set; }
+
     /// <summary>How long before a booking its reminder goes out. A booking made closer to its start than this gets no reminder.</summary>
     public TimeSpan ReminderLead { get; set; } = TimeSpan.FromHours(2);
 

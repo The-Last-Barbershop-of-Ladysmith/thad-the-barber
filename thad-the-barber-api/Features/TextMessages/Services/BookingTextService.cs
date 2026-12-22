@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Options;
+using ThadTheBarber.Api.Common.Extensions;
+using ThadTheBarber.Api.Features.AdminBookings.Services;
 using ThadTheBarber.Api.Features.TextMessages.Configuration;
 using ThadTheBarber.Api.Features.TextMessages.Models;
 using ThadTheBarber.Api.Square.Models;
@@ -14,6 +16,7 @@ public sealed partial class BookingTextService(
     ISquareService square,
     TextMessageSender sender,
     ReminderService reminders,
+    CustomerDirectory customers,
     IOptions<TextMessagesSettings> settings,
     ILogger<BookingTextService> logger)
 {
@@ -35,6 +38,47 @@ public sealed partial class BookingTextService(
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             LogNotHandled(logger, exception, "booked");
+        }
+    }
+
+    /// <summary>
+    /// A booking Square's notification names that wasn't made on this site gets the texts too, so the customer isn't left
+    /// with none now that Square's own are off. The confirmation and the reminder job are made once per booking, so Square
+    /// repeating a notification, or sending an update for the same booking, texts nobody twice. A booking made before
+    /// <see cref="TextMessagesSettings.SquareSiteTextsFrom"/>, or one whose customer has no phone, gets none.
+    /// </summary>
+    public async Task AfterSquareNotificationAsync(string bookingId, CancellationToken cancellationToken)
+    {
+        DateTimeOffset? textsFrom = settings.Value.SquareSiteTextsFrom;
+        if (!settings.Value.IsEnabled || textsFrom is null)
+        {
+            return;
+        }
+
+        try
+        {
+            Appointment? appointment = await square.GetBookingAsync(bookingId, cancellationToken);
+            bool isMadeOnSquare = appointment is { IsMadeOnThisSite: false, IsActive: true, CustomerId: not null };
+            bool isMadeAfterTheCutoff = appointment?.CreatedAt >= textsFrom;
+            if (!isMadeOnSquare || !isMadeAfterTheCutoff)
+            {
+                return;
+            }
+
+            Dictionary<string, SquareCustomer> found = await customers.GetByIdsAsync([appointment!.CustomerId!], cancellationToken);
+            string? phone = found.GetValueOrDefault(appointment.CustomerId!)?.Phone;
+            string? e164Phone = PhoneNumbers.ToE164(phone);
+            if (e164Phone is null)
+            {
+                LogNoPhone(logger, bookingId);
+                return;
+            }
+
+            await AfterBookedAsync(appointment, e164Phone, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogNotHandled(logger, exception, "made on Square");
         }
     }
 
@@ -77,6 +121,9 @@ public sealed partial class BookingTextService(
             LogNotHandled(logger, exception, "rescheduled");
         }
     }
+
+    [LoggerMessage(EventName = "SquareBookingHasNoPhone", Level = LogLevel.Information, Message = "Booking {BookingId} was made on Square and its customer has no usable phone, so it gets no texts.")]
+    private static partial void LogNoPhone(ILogger logger, string bookingId);
 
     [LoggerMessage(EventName = "BookingTextNotHandled", Level = LogLevel.Error, Message = "The texts for a booking that was {Change} couldn't be handled.")]
     private static partial void LogNotHandled(ILogger logger, Exception exception, string change);

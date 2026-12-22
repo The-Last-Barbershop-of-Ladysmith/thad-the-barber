@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+using ThadTheBarber.Api.Features.AdminBookings.Services;
 using ThadTheBarber.Api.Features.MarketingTexts.Services;
 using ThadTheBarber.Api.Features.TextMessages.Configuration;
 using ThadTheBarber.Api.Features.TextMessages.Services;
@@ -33,7 +34,7 @@ public sealed class TextHarness
         Log = new TextLog(storage, storageSettings, time, NullLogger<TextLog>.Instance);
         Sender = new TextMessageSender(Twilio, storage, storageSettings, options, OptIns, Log, time, NullLogger<TextMessageSender>.Instance);
         Reminders = new ReminderService(square, storage, storageSettings, options, ManageTokens.Signer, Sender, time, NullLogger<ReminderService>.Instance);
-        Bookings = new BookingTextService(square, Sender, Reminders, options, NullLogger<BookingTextService>.Instance);
+        Bookings = new BookingTextService(square, Sender, Reminders, new CustomerDirectory(square, time), options, NullLogger<BookingTextService>.Instance);
         NewsSignUps = new NewsSignUpTextService(OptIns, square, Sender, options, NullLogger<NewsSignUpTextService>.Instance);
         Worker = new ReminderWorker(Reminders, square, options, time, NullLogger<ReminderWorker>.Instance);
         Signal = new AnnouncementTextSignal();
