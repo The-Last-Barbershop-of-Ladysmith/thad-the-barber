@@ -8,13 +8,15 @@ namespace ThadTheBarber.Api.Features.AdminBookings.Models;
 /// <summary>
 /// The owner books an open time (one of the UTC starts availability returned, sent back unchanged) for exactly one of an
 /// existing <see cref="CustomerId"/> or a <see cref="NewCustomer"/> to create. <see cref="IdempotencyKey"/> is a UUID the
-/// client makes once per attempt. The customer isn't texted (no per-booking consent exists for an admin booking, BR-25).
+/// client makes once per attempt. <see cref="HasTextConsent"/> is the owner's word that the customer asked for the
+/// confirmation text and one reminder, as the box on the public form is (BR-25); without it the customer isn't texted.
 /// </summary>
 public sealed record AdminBookingRequest(
     [property: JsonRequired] DateTimeOffset StartAt,
     [property: JsonRequired] Guid IdempotencyKey,
     string? CustomerId = null,
-    NewCustomerRequest? NewCustomer = null
+    NewCustomerRequest? NewCustomer = null,
+    bool HasTextConsent = false
 ) : IValidatableObject
 {
     public const int MinNameLength = 2;

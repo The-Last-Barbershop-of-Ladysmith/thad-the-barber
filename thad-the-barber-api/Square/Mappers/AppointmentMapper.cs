@@ -16,7 +16,9 @@ public static class AppointmentMapper
             Enum.Parse<AppointmentStatus>(status.Replace("_", string.Empty, StringComparison.Ordinal), ignoreCase: true),
             ToStartAt(booking),
             booking.CustomerId,
-            ToDurationMinutes(booking)
+            ToDurationMinutes(booking),
+            ToCreatedAt(booking),
+            booking.SellerNote == Appointment.SiteMarker
         );
     }
 
@@ -44,6 +46,16 @@ public static class AppointmentMapper
         }
 
         return durations.Sum();
+    }
+
+    private static DateTimeOffset? ToCreatedAt(Booking booking)
+    {
+        if (booking.CreatedAt is null)
+        {
+            return null;
+        }
+
+        return DateTimeOffset.Parse(booking.CreatedAt, CultureInfo.InvariantCulture).ToUniversalTime();
     }
 
     private static DateTimeOffset ToStartAt(Booking booking) =>

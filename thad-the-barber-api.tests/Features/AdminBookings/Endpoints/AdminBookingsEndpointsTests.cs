@@ -27,6 +27,7 @@ public sealed class AdminBookingsEndpointsTests
     [InlineData("POST", "/api/admin/bookings")]
     [InlineData("POST", "/api/admin/bookings/bk_test-0001fk/move")]
     [InlineData("POST", "/api/admin/bookings/bk_test-0001fk/cancel")]
+    [InlineData("POST", "/api/admin/bookings/bk_test-0001fk/text")]
     public async Task OnlyAnAdminSessionCanUseThem(string method, string path)
     {
         using ApiFactory api = Api(Square());
@@ -113,6 +114,31 @@ public sealed class AdminBookingsEndpointsTests
 
         await ProblemAssert.IsProblemAsync(response, 409, "slot_unavailable");
         Assert.Single(square.Bookings);
+    }
+
+    [Fact]
+    public async Task TextingAMissingBookingIs404()
+    {
+        using ApiFactory api = Api(Square());
+        using HttpClient client = AdminClient(api);
+
+        using HttpResponseMessage response = await client.PostAsync("/api/admin/bookings/bk_nobody/text", null, Cancellation);
+
+        await ProblemAssert.IsProblemAsync(response, 404, "booking_not_found");
+    }
+
+    [Fact]
+    public async Task TextingABookingWhileTextsAreOffIs503TextsUnavailable()
+    {
+        FakeSquareService square = Square();
+        using ApiFactory api = Api(square);
+        using HttpClient client = AdminClient(api);
+        using HttpResponseMessage booked = await client.PostAsJsonAsync("/api/admin/bookings", Booking(DateTimeOffset.Parse(OpenTime, CultureInfo.InvariantCulture)), Cancellation);
+        string bookingId = (await booked.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("id").GetString()!;
+
+        using HttpResponseMessage response = await client.PostAsync($"/api/admin/bookings/{bookingId}/text", null, Cancellation);
+
+        await ProblemAssert.IsProblemAsync(response, 503, "texts_unavailable");
     }
 
     [Fact]

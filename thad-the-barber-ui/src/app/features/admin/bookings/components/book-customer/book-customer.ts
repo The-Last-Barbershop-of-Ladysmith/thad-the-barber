@@ -9,9 +9,11 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Store } from '@ngrx/store';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { Observable, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { formatLongDate, formatMinutes, fromIsoDate } from '../../../../../shared/utils/date.utils';
@@ -47,7 +49,12 @@ const DEFAULT_SLOT_MINUTES: number = 30;
 /** Finds a customer by name or phone (or adds one) and books the picked open time for them. */
 @Component({
   selector: 'app-book-customer',
-  imports: [ButtonModule, InputTextModule],
+  imports: [
+    FormsModule,
+    ButtonModule,
+    CheckboxModule,
+    InputTextModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './book-customer.html',
 })
@@ -61,6 +68,7 @@ export class BookCustomer {
   protected readonly isAdding: WritableSignal<boolean> = signal<boolean>(false);
   protected readonly newName: WritableSignal<string> = signal<string>('');
   protected readonly newPhone: WritableSignal<string> = signal<string>('');
+  protected readonly hasTextConsent: WritableSignal<boolean> = signal<boolean>(false);
   protected readonly isSubmitting: Signal<boolean> = this.store.selectSignal(adminBookingsFeature.selectIsSubmitting);
   protected readonly error: Signal<AdminBookingsError | null> = this.store.selectSignal(adminBookingsFeature.selectSubmitError);
   protected readonly booked: Signal<AdminBookingDto | null> = this.store.selectSignal(adminBookingsFeature.selectBooked);
@@ -192,6 +200,7 @@ export class BookCustomer {
     const request: AdminBookingRequestDto = {
       startAt: pick.startAt,
       idempotencyKey: this.idempotencyKey,
+      hasTextConsent: this.hasTextConsent(),
     };
     if (customer.id === null) {
       request.newCustomer = {
@@ -205,12 +214,14 @@ export class BookCustomer {
   }
 
   protected bookAnother(): void {
+    this.hasTextConsent.set(false);
     this.store.dispatch(AdminBookingsActions.AdminBookingsSubmitReset());
     this.state.openSlot.set(null);
     this.state.panel.set(CalendarPanel.Book);
   }
 
   protected close(): void {
+    this.hasTextConsent.set(false);
     this.store.dispatch(AdminBookingsActions.AdminBookingsSubmitReset());
     this.state.closePanel();
   }

@@ -7,11 +7,14 @@ using ThadTheBarber.Api.Features.AdminBookings.Models;
 using ThadTheBarber.Api.Features.AdminBookings.Services;
 using ThadTheBarber.Api.Features.Booking.Exceptions;
 using ThadTheBarber.Api.Features.Booking.Services;
+using ThadTheBarber.Api.Features.TextMessages.Exceptions;
 using ThadTheBarber.Api.Square.Configuration;
 using ThadTheBarber.Api.Square.Exceptions;
 using ThadTheBarber.Api.Square.Models;
 using ThadTheBarber.Api.Square.Services;
+using ThadTheBarber.Api.Tests.TestSupport;
 using ThadTheBarber.Api.Tests.TestSupport.Fakes;
+using ThadTheBarber.Api.Twilio.Exceptions;
 
 namespace ThadTheBarber.Api.Tests.Features.AdminBookings.Services;
 
@@ -27,9 +30,11 @@ public sealed class AdminBookingsServiceTests
 
     private readonly FakeSquareService _square = new();
     private readonly FakeTimeProvider _time = new(now);
+    private readonly TextHarness _texts;
 
     public AdminBookingsServiceTests()
     {
+        _texts = TextHarness.Create(_square, time: _time);
         _square.Customers.AddRange(
         [
             new SquareCustomer("C-ALVAREZ-1", "Chris  Alvarez", "+15550100142"),
@@ -282,6 +287,153 @@ public sealed class AdminBookingsServiceTests
         Assert.Equal("C-ALVAREZ-2", Assert.Single(byPhone).Id);
     }
 
+    [Fact]
+    public async Task ABookingWithTheTextBoxTickedTextsThePickedCustomerAndSchedulesTheReminder()
+    {
+        await Service().BookAsync(ForCustomer(openTime) with { HasTextConsent = true }, Cancellation);
+
+        Assert.Equal("+15550100147", Assert.Single(_texts.Twilio.Sent).Phone);
+        Assert.Contains("reminders/2026-10-07/", Assert.Single(_texts.Storage.ContentFiles.Keys, name => name.StartsWith("reminders/", StringComparison.Ordinal)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ABookingWithTheTextBoxTickedTextsANewCustomersPhone()
+    {
+        _square.CustomerId = null;
+
+        await Service().BookAsync(ForNewCustomer(openTime) with { HasTextConsent = true }, Cancellation);
+
+        Assert.Equal("+15550100150", Assert.Single(_texts.Twilio.Sent).Phone);
+    }
+
+    [Fact]
+    public async Task ABookingWithoutTheTextBoxTickedTextsNobody()
+    {
+        await Service().BookAsync(ForCustomer(openTime), Cancellation);
+
+        Assert.Empty(_texts.Twilio.Sent);
+        Assert.Empty(_texts.Storage.ContentFiles);
+    }
+
+    [Fact]
+    public async Task MovingATextedBookingMovesItsReminderToTheNewDay()
+    {
+        AdminBookingsService service = Service();
+        AdminBooking booked = await service.BookAsync(ForCustomer(openTime) with { HasTextConsent = true }, Cancellation);
+
+        await service.MoveAsync(booked.Id, otherOpenTime, Cancellation);
+
+        Assert.DoesNotContain(_texts.Storage.ContentFiles.Keys, name => name.StartsWith("reminders/2026-10-07/", StringComparison.Ordinal));
+        Assert.Contains(_texts.Storage.ContentFiles.Keys, name => name.StartsWith("reminders/2026-10-08/", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task CancellingATextedBookingRemovesItsReminder()
+    {
+        AdminBookingsService service = Service();
+        AdminBooking booked = await service.BookAsync(ForCustomer(openTime) with { HasTextConsent = true }, Cancellation);
+
+        await service.CancelAsync(booked.Id, Cancellation);
+
+        Assert.DoesNotContain(_texts.Storage.ContentFiles.Keys, name => name.StartsWith("reminders/", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task TheConfirmationIsTextedEveryTimeItIsAskedFor()
+    {
+        AdminBookingsService service = Service();
+        AdminBooking booked = await service.BookAsync(ForCustomer(openTime), Cancellation);
+
+        await service.TextConfirmationAsync(booked.Id, Cancellation);
+        await service.TextConfirmationAsync(booked.Id, Cancellation);
+
+        Assert.Equal(2, _texts.Twilio.Sent.Count);
+        Assert.All(_texts.Twilio.Sent, text => Assert.Equal("+15550100147", text.Phone));
+        Assert.Single(_texts.Storage.ContentFiles.Keys, name => name.StartsWith("reminders/", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ACancelledBookingCantBeTexted()
+    {
+        AdminBookingsService service = Service();
+        AdminBooking booked = await service.BookAsync(ForCustomer(openTime), Cancellation);
+        await service.CancelAsync(booked.Id, Cancellation);
+
+        await Assert.ThrowsAsync<BookingCancelledException>(() => service.TextConfirmationAsync(booked.Id, Cancellation));
+    }
+
+    [Fact]
+    public async Task AStartedBookingCantBeTexted()
+    {
+        _square.Hold(1, AppointmentStatus.Accepted, Instant("2026-10-06T15:00:00Z"), "C-ALVAREZ-1");
+
+        await Assert.ThrowsAsync<BookingStartedException>(() => Service().TextConfirmationAsync(_square.Bookings[0].Appointment.Id, Cancellation));
+    }
+
+    [Fact]
+    public async Task AMissingBookingCantBeTexted() =>
+        await Assert.ThrowsAsync<BookingNotFoundException>(() => Service().TextConfirmationAsync("bk_nobody", Cancellation));
+
+    [Fact]
+    public async Task ACustomerWithNoPhoneCantBeTexted()
+    {
+        _square.Customers.Add(new SquareCustomer("C-NO-PHONE", "Sam Ek", null));
+        AdminBooking booked = await Service().BookAsync(ForCustomer(openTime, "C-NO-PHONE"), Cancellation);
+
+        await Assert.ThrowsAsync<CustomerHasNoPhoneException>(() => Service().TextConfirmationAsync(booked.Id, Cancellation));
+        Assert.Empty(_texts.Twilio.Sent);
+    }
+
+    [Fact]
+    public async Task ACustomerWhoRepliedStopCantBeTexted()
+    {
+        AdminBooking booked = await Service().BookAsync(ForCustomer(openTime), Cancellation);
+        _texts.Twilio.Failure = new TwilioRequestFailedException(400, 21610);
+
+        await Assert.ThrowsAsync<CustomerOptedOutException>(() => Service().TextConfirmationAsync(booked.Id, Cancellation));
+    }
+
+    [Fact]
+    public async Task ATextTwilioDidntAnswerForIsReportedAsMaybeSentAndNotAsFailed()
+    {
+        AdminBooking booked = await Service().BookAsync(ForCustomer(openTime), Cancellation);
+        _texts.Twilio.Failure = new TwilioRequestFailedException(503, 0);
+
+        await Assert.ThrowsAsync<TextUncertainException>(() => Service().TextConfirmationAsync(booked.Id, Cancellation));
+    }
+
+    [Fact]
+    public async Task WhileTextsAreOffTheConfirmationCantBeTexted()
+    {
+        TextHarness off = TextHarness.Disabled(_square, time: _time);
+        AdminBooking booked = await Service(off).BookAsync(ForCustomer(openTime), Cancellation);
+
+        await Assert.ThrowsAsync<TextsUnavailableException>(() => Service(off).TextConfirmationAsync(booked.Id, Cancellation));
+        Assert.Empty(off.Twilio.Sent);
+    }
+
+    [Fact]
+    public async Task MovingOrCancellingABookingThatWasNeverTextedCreatesNoJobAndSendsNothing()
+    {
+        AdminBookingsService service = Service();
+        AdminBooking booked = await service.BookAsync(ForCustomer(openTime), Cancellation);
+
+        AdminBooking moved = await service.MoveAsync(booked.Id, otherOpenTime, Cancellation);
+        await service.CancelAsync(moved.Id, Cancellation);
+
+        Assert.Empty(_texts.Twilio.Sent);
+        Assert.Empty(_texts.Storage.ContentFiles);
+    }
+
+    [Fact]
+    public async Task ATextTwilioCantSendIsUnavailable()
+    {
+        AdminBooking booked = await Service().BookAsync(ForCustomer(openTime), Cancellation);
+        _texts.Twilio.Failure = new TwilioRequestFailedException(400, 30008);
+
+        await Assert.ThrowsAsync<TextsUnavailableException>(() => Service().TextConfirmationAsync(booked.Id, Cancellation));
+    }
+
     private async Task TakeElsewhereAsync(DateTimeOffset startAt) =>
         await _square.CreateBookingAsync(
             "C-ELSEWHERE",
@@ -289,7 +441,7 @@ public sealed class AdminBookingsServiceTests
             Guid.NewGuid().ToString(),
             Cancellation);
 
-    private AdminBookingsService Service()
+    private AdminBookingsService Service(TextHarness? texts = null)
     {
         BookableServiceResolver resolver = new(_square, Options.Create(new SquareSettings()));
         return new AdminBookingsService(
@@ -297,6 +449,7 @@ public sealed class AdminBookingsServiceTests
             new AvailabilityService(_square, resolver, _time),
             resolver,
             new CustomerDirectory(_square, _time),
+            (texts ?? _texts).Bookings,
             _time,
             NullLogger<AdminBookingsService>.Instance
         );

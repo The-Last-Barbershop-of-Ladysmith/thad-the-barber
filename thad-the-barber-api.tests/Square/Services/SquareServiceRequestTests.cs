@@ -141,6 +141,7 @@ public sealed class SquareServiceRequestTests
         JsonElement segment = booking.GetProperty("appointment_segments").EnumerateArray().Single();
         Assert.Equal("key-1", body.GetProperty("idempotency_key").GetString());
         Assert.Equal("CUSTOMER-1", booking.GetProperty("customer_id").GetString());
+        Assert.Equal(Appointment.SiteMarker, booking.GetProperty("seller_note").GetString());
         Assert.Equal("LOCATION0TEST", booking.GetProperty("location_id").GetString());
         Assert.Equal("2026-10-05T13:00:00Z", booking.GetProperty("start_at").GetString());
         Assert.Equal("TM_test-Barber01", segment.GetProperty("team_member_id").GetString());
@@ -273,7 +274,8 @@ public sealed class SquareServiceRequestTests
                 AppointmentStatus.Accepted,
                 new DateTimeOffset(2026, 10, 5, 13, 0, 0, TimeSpan.Zero),
                 "CUSTOMER0TEST0000000000001",
-                30
+                30,
+                new DateTimeOffset(2026, 10, 4, 4, 20, 38, TimeSpan.Zero)
             ),
             appointment);
     }

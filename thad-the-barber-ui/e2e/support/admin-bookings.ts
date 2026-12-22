@@ -35,6 +35,7 @@ export interface MockedAdminBookings {
   created: AdminBookingRequestDto[];
   moves: { id: string; startAt: string; }[];
   cancels: string[];
+  texts: string[];
   searches: string[];
   shares: string[];
   scenario: Scenario;
@@ -162,6 +163,7 @@ export async function mockAdminBookings(page: Page, seed: AdminBookingDto[]): Pr
     created: [],
     moves: [],
     cancels: [],
+    texts: [],
     searches: [],
     shares: [],
     scenario: 'ok',
@@ -273,6 +275,9 @@ export async function mockAdminBookings(page: Page, seed: AdminBookingDto[]): Pr
           404,
           'booking_not_found',
         );
+      } else if (parts[1] === 'text') {
+        mocked.texts.push(parts[0] ?? '');
+        await route.fulfill({ status: 204 });
       } else if (parts[1] === 'cancel') {
         mocked.cancels.push(parts[0] ?? '');
         mocked.bookings.splice(index, 1);
