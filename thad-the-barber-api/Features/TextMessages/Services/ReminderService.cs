@@ -33,7 +33,9 @@ public sealed partial class ReminderService(
 
     /// <summary>
     /// Creates the booking's job, and leaves an existing one alone, so a retried booking can't make a sent reminder pending
-    /// again. A booking made too close to its start gets a skipped job, which keeps its phone for a reschedule to a later time.
+    /// again. A job for another time on the same day (a booking moved in Square, which this isn't told about) that hasn't gone
+    /// out is replaced, since it would be skipped as no longer held. A booking made too close to its start gets a skipped job,
+    /// which keeps its phone for a reschedule to a later time.
     /// </summary>
     public async Task ScheduleAsync(Appointment appointment, string phone, CancellationToken cancellationToken)
     {
@@ -48,12 +50,26 @@ public sealed partial class ReminderService(
             isTooSoon ? now : null,
             null
         );
-        await storage.TryWriteNewTextAsync(
-            storageSettings.Value.ContentContainerName,
-            TextBlobNames.Reminder(zone.ToLocalDate(appointment.StartAt), appointment.Id),
-            TextJson.Write(job),
-            cancellationToken
-        );
+        string container = storageSettings.Value.ContentContainerName;
+        string blobName = TextBlobNames.Reminder(zone.ToLocalDate(appointment.StartAt), appointment.Id);
+        if (await storage.TryWriteNewTextAsync(container, blobName, TextJson.Write(job), cancellationToken))
+        {
+            return;
+        }
+
+        StoredText? stored = await storage.ReadTextWithETagAsync(container, blobName, cancellationToken);
+        if (stored is null)
+        {
+            return;
+        }
+
+        ReminderJob existing = TextJson.Read<ReminderJob>(stored.Text);
+        bool isForAnotherTime = existing.StartAt != appointment.StartAt;
+        bool hasNotGoneOut = existing.State is ReminderState.Pending or ReminderState.Skipped;
+        if (isForAnotherTime && hasNotGoneOut)
+        {
+            await storage.TryReplaceTextAsync(container, blobName, TextJson.Write(job), stored.ETag, cancellationToken);
+        }
     }
 
     /// <summary>The phone the booking's texts are for, or null when the customer didn't ask for them.</summary>

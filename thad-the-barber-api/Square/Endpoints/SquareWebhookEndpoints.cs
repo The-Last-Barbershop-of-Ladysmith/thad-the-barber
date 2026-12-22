@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using ThadTheBarber.Api.Common.Extensions;
 using ThadTheBarber.Api.Features.CalendarSync.Services;
+using ThadTheBarber.Api.Features.TextMessages.Services;
 using ThadTheBarber.Api.Square.Services;
 
 namespace ThadTheBarber.Api.Square.Endpoints;
@@ -30,12 +31,14 @@ public static class SquareWebhookEndpoints
         [FromHeader(Name = SignatureHeader)] string? signature,
         SquareWebhookService webhooks,
         CalendarSyncService calendarSync,
+        BookingTextService bookingTexts,
         CancellationToken cancellationToken)
     {
         string? bookingId = webhooks.Handle(await request.ReadWebhookBodyAsync(cancellationToken), signature);
         if (bookingId is not null)
         {
             await calendarSync.SyncBookingAsync(bookingId, cancellationToken);
+            await bookingTexts.AfterSquareNotificationAsync(bookingId, cancellationToken);
         }
 
         return TypedResults.Ok();
