@@ -116,6 +116,7 @@ describe(
             expect(box?.checked).toBe(false);
             expect(box?.hasAttribute('required')).toBe(false);
             expect(label).toContain('optional');
+            expect(label).toContain('Up to 4 messages a month');
             expect(label).toContain('Not needed to book');
             expect(label).toContain('Reply STOP to opt out');
           },
