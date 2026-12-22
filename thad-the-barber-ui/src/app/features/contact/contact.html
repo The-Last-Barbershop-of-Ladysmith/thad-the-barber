@@ -31,6 +31,15 @@
         data-testid="contact-sent"
       >
         <app-notice-message [notice]="sentNotice" />
+        <button
+          pButton
+          type="button"
+          severity="secondary"
+          data-testid="contact-write-another"
+          (click)="writeAnother()"
+        >
+          Send another message
+        </button>
         <a class="inline-link font-semibold" data-testid="contact-home" routerLink="/"
           >Back to the home page</a
         >

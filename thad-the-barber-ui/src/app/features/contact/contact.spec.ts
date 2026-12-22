@@ -317,6 +317,20 @@ describe(
         );
 
         it(
+          'offers a blank form for another message once one is sent',
+          (): void => {
+            answer({ id: 'made-up-receipt' });
+
+            buttonByTestId('contact-write-another')?.click();
+
+            expect(byTestId('contact-sent')).toBeNull();
+            expect(textareaByTestId('contact-message')?.value).toBe('');
+            expect(textareaByTestId('contact-message')?.disabled).toBe(false);
+            expect(isSendDisabled()).toBe(true);
+          },
+        );
+
+        it(
           'keeps the form and shows a notice when it fails',
           (): void => {
             fail(

@@ -116,6 +116,14 @@ export class Contact implements ContactLeaveConfirmable {
     askBeforeUnloadWhile(this.hasUnsentDraft);
   }
 
+  protected writeAnother(): void {
+    this.contactForm.reset();
+    this.contactForm.enable({ emitEvent: false });
+    this.photos.set([]);
+    this.notice.set(null);
+    this.isSent.set(false);
+  }
+
   protected send(): void {
     if (!this.canSend()) {
       return;
