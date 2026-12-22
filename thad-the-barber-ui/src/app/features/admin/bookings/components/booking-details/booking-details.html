@@ -35,6 +35,30 @@
         </div>
       </div>
     }
+    @if (textResult(); as result) {
+      <div class="cal-notice" [class.is-info]="result === textResults.Sent" [class.is-error]="result !== textResults.Sent" role="status" data-testid="text-result">
+        <i class="pi" [class.pi-check]="result === textResults.Sent" [class.pi-exclamation-triangle]="result !== textResults.Sent" aria-hidden="true"></i>
+        <div class="n-body">
+          @switch (result) {
+            @case (textResults.Sent) {
+              <p>Text sent.</p>
+            }
+            @case (textResults.NoPhone) {
+              <p>This customer has no phone on file.</p>
+            }
+            @case (textResults.OptedOut) {
+              <p>This customer replied STOP, so they can’t be texted.</p>
+            }
+            @case (textResults.NotChangeable) {
+              <p>This booking has started or was cancelled. The calendar has been refreshed.</p>
+            }
+            @default {
+              <p>The text didn’t go. Try again.</p>
+            }
+          }
+        </div>
+      </div>
+    }
     @if (error() !== null) {
       <div class="cal-notice is-error" role="alert" data-testid="details-error">
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
@@ -71,6 +95,17 @@
       @if (booking.canChange) {
         <div class="cal-actions">
           <button pButton type="button" class="cal-pill" data-testid="reschedule" (click)="state.startMove()">Reschedule</button>
+          @if (booking.customer?.phone) {
+            <button pButton type="button" class="cal-pill" severity="secondary" [outlined]="true" data-testid="send-text" [disabled]="isTexting()" (click)="sendText(booking)">
+              @if (isTexting()) {
+                <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>Sending
+              } @else if (textResult() === textResults.Sent) {
+                Send again
+              } @else {
+                Send confirmation text
+              }
+            </button>
+          }
           <button type="button" class="cal-link is-danger" data-testid="cancel-booking" (click)="isConfirmingCancel.set(true)">
             Cancel booking
           </button>

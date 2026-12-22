@@ -106,6 +106,50 @@ test.describe(
     );
 
     test(
+      'texts the customer only when the text box is ticked while booking',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('open-slot').first().click();
+        await page.getByLabel('Find a customer').fill('marcus');
+        await page.getByTestId('customer-results').getByRole('button').first().click();
+        await page.getByTestId('book').click();
+        await expect(page.getByTestId('book-done')).toBeVisible();
+        await page.getByTestId('book-another').click();
+        await page.getByTestId('open-slot').nth(1).click();
+        await page.getByLabel('Find a customer').fill('marcus');
+        await page.getByTestId('customer-results').getByRole('button').first().click();
+        await page.getByTestId('text-customer').click();
+        await page.getByTestId('book').click();
+        await expect(page.getByTestId('book-done')).toBeVisible();
+
+        expect(mocked.created.map((request: { hasTextConsent?: boolean; }): boolean | undefined => request.hasTextConsent)).toEqual([
+          undefined,
+          true,
+        ]);
+      },
+    );
+
+    test(
+      'sends the booking customer the confirmation text, and again when asked',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('booking-block').first().click();
+        await page.getByTestId('send-text').click();
+        await expect(page.getByTestId('text-result')).toBeVisible();
+        await page.getByTestId('send-text').click();
+
+        await expect.poll((): number => mocked.texts.length).toBe(2);
+        expect(mocked.texts).toEqual(['bk_seed-1', 'bk_seed-1']);
+      },
+    );
+
+    test(
       'keeps the customer picked when the time was just taken, and when Square does not answer',
       async ({ page }: { page: Page; }): Promise<void> => {
         const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());

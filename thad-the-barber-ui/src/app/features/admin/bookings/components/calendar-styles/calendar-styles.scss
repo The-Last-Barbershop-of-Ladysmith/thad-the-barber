@@ -13,6 +13,12 @@
   color: var(--p-surface-400);
 }
 
+.cal-check {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
 .cal-help {
   font-size: 0.8125rem;
   color: var(--p-surface-400);
