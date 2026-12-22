@@ -1,6 +1,7 @@
 import { RequestStatus } from '../../../../shared/models/request.models';
 import { AdminBookingDto } from '../dtos/admin-booking.dto';
 import { AdminBookingsError } from '../models/admin-bookings-error.model';
+import { TimeOffOutcomeKind } from '../models/time-off-outcome-kind.model';
 import * as AdminBookingsActions from './admin-bookings.actions';
 import { adminBookingsReducer } from './admin-bookings.reducer';
 import { AdminBookingsState, initialAdminBookingsState } from './admin-bookings.state';
@@ -15,6 +16,7 @@ const BOOKING: AdminBookingDto = {
     name: 'Chris Alvarez',
     phone: '+15550100142',
   },
+  isTimeOff: false,
 };
 
 const LOADED: AdminBookingsState = {
@@ -104,5 +106,96 @@ describe('adminBookingsReducer', (): void => {
     expect(cleared.submitError).toBeNull();
     expect(cleared.booked).toBeNull();
     expect(cleared.openDays).toEqual(LOADED.openDays);
+  });
+
+  it('clears the conflicts of an earlier time off when a new one is sent', (): void => {
+    const sending: AdminBookingsState = adminBookingsReducer(
+      {
+        ...LOADED,
+        timeOffConflicts: [BOOKING],
+      },
+      AdminBookingsActions.AdminTimeOffBlock({
+        request: {
+          from: '2026-12-02',
+          to: '2026-12-02',
+          startTime: null,
+          endTime: null,
+        },
+      }),
+    );
+
+    expect(sending.submitStatus).toBe(RequestStatus.Pending);
+    expect(sending.timeOffConflicts).toEqual([]);
+  });
+
+  it('says how many times were blocked', (): void => {
+    const blocked: AdminBookingsState = adminBookingsReducer(
+      LOADED,
+      AdminBookingsActions.AdminTimeOffBlockSuccess({
+        blocked: [
+          {
+            ...BOOKING,
+            isTimeOff: true,
+            customer: null,
+          },
+          {
+            ...BOOKING,
+            id: 'bk_2',
+            isTimeOff: true,
+            customer: null,
+          },
+        ],
+      }),
+    );
+
+    expect(blocked.submitStatus).toBe(RequestStatus.Success);
+    expect(blocked.timeOffOutcome).toEqual({
+      kind: TimeOffOutcomeKind.Blocked,
+      count: 2,
+    });
+  });
+
+  it('keeps the bookings that stopped a time off, and why', (): void => {
+    const refused: AdminBookingsState = adminBookingsReducer(
+      LOADED,
+      AdminBookingsActions.AdminTimeOffBlockFailure({
+        error: AdminBookingsError.TimeOffConflict,
+        conflicts: [BOOKING],
+      }),
+    );
+
+    expect(refused.submitStatus).toBe(RequestStatus.Error);
+    expect(refused.submitError).toBe(AdminBookingsError.TimeOffConflict);
+    expect(refused.timeOffConflicts).toEqual([BOOKING]);
+    expect(refused.takenStartAt).toBeNull();
+  });
+
+  it('says how many blocked times were opened again', (): void => {
+    const opened: AdminBookingsState = adminBookingsReducer(
+      LOADED,
+      AdminBookingsActions.AdminTimeOffUnblockSuccess({ count: 3 }),
+    );
+
+    expect(opened.timeOffOutcome).toEqual({
+      kind: TimeOffOutcomeKind.Unblocked,
+      count: 3,
+    });
+  });
+
+  it('forgets a time off outcome and its conflicts on reset', (): void => {
+    const reset: AdminBookingsState = adminBookingsReducer(
+      {
+        ...LOADED,
+        timeOffConflicts: [BOOKING],
+        timeOffOutcome: {
+          kind: TimeOffOutcomeKind.Blocked,
+          count: 1,
+        },
+      },
+      AdminBookingsActions.AdminBookingsSubmitReset(),
+    );
+
+    expect(reset.timeOffConflicts).toEqual([]);
+    expect(reset.timeOffOutcome).toBeNull();
   });
 });

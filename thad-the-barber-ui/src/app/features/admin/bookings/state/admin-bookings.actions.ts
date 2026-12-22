@@ -3,6 +3,7 @@ import { AvailableDay } from '../../../booking/dtos/available-day.dto';
 import { DayRange } from '../../../booking/models/day-range.model';
 import { AdminBookingRequestDto } from '../dtos/admin-booking-request.dto';
 import { AdminBookingDto } from '../dtos/admin-booking.dto';
+import { TimeOffRequestDto } from '../dtos/time-off-request.dto';
 import { AdminBookingsError } from '../models/admin-bookings-error.model';
 
 export enum AdminBookingsActionTypes {
@@ -18,6 +19,12 @@ export enum AdminBookingsActionTypes {
   AdminBookingCancel = '[Admin Bookings] Cancel Requested',
   AdminBookingCancelSuccess = '[Admin Bookings API] Cancel Success',
   AdminBookingCancelFailure = '[Admin Bookings API] Cancel Failed',
+  AdminTimeOffBlock = '[Admin Bookings] Time Off Block Requested',
+  AdminTimeOffBlockSuccess = '[Admin Bookings API] Time Off Block Success',
+  AdminTimeOffBlockFailure = '[Admin Bookings API] Time Off Block Failed',
+  AdminTimeOffUnblock = '[Admin Bookings] Time Off Unblock Requested',
+  AdminTimeOffUnblockSuccess = '[Admin Bookings API] Time Off Unblock Success',
+  AdminTimeOffUnblockFailure = '[Admin Bookings API] Time Off Unblock Failed',
   AdminBookingsSubmitReset = '[Admin Bookings] Submit Reset',
 }
 
@@ -90,6 +97,42 @@ export const AdminBookingCancelSuccess = createAction(
 // eslint-disable-next-line @typescript-eslint/typedef -- NgRx does not export the ActionCreator type.
 export const AdminBookingCancelFailure = createAction(
   AdminBookingsActionTypes.AdminBookingCancelFailure,
+  props<{ error: AdminBookingsError; }>(),
+);
+
+// eslint-disable-next-line @typescript-eslint/typedef -- NgRx does not export the ActionCreator type.
+export const AdminTimeOffBlock = createAction(
+  AdminBookingsActionTypes.AdminTimeOffBlock,
+  props<{ request: TimeOffRequestDto; }>(),
+);
+
+// eslint-disable-next-line @typescript-eslint/typedef -- NgRx does not export the ActionCreator type.
+export const AdminTimeOffBlockSuccess = createAction(
+  AdminBookingsActionTypes.AdminTimeOffBlockSuccess,
+  props<{ blocked: AdminBookingDto[]; }>(),
+);
+
+// eslint-disable-next-line @typescript-eslint/typedef -- NgRx does not export the ActionCreator type.
+export const AdminTimeOffBlockFailure = createAction(
+  AdminBookingsActionTypes.AdminTimeOffBlockFailure,
+  props<{ error: AdminBookingsError; conflicts: AdminBookingDto[]; }>(),
+);
+
+// eslint-disable-next-line @typescript-eslint/typedef -- NgRx does not export the ActionCreator type.
+export const AdminTimeOffUnblock = createAction(
+  AdminBookingsActionTypes.AdminTimeOffUnblock,
+  props<{ bookingIds: string[]; }>(),
+);
+
+// eslint-disable-next-line @typescript-eslint/typedef -- NgRx does not export the ActionCreator type.
+export const AdminTimeOffUnblockSuccess = createAction(
+  AdminBookingsActionTypes.AdminTimeOffUnblockSuccess,
+  props<{ count: number; }>(),
+);
+
+// eslint-disable-next-line @typescript-eslint/typedef -- NgRx does not export the ActionCreator type.
+export const AdminTimeOffUnblockFailure = createAction(
+  AdminBookingsActionTypes.AdminTimeOffUnblockFailure,
   props<{ error: AdminBookingsError; }>(),
 );
 

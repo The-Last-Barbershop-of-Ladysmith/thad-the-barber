@@ -18,6 +18,7 @@ import { CalendarView } from '../models/calendar-view.model';
 import { DaySummary } from '../models/day-summary.model';
 import { OpenSlot } from '../models/open-slot.model';
 import { SlotBooking } from '../models/slot-booking.model';
+import { toTimeOffRuns } from './time-off.utils';
 
 const MINUTES_PER_HOUR: number = 60;
 const DEFAULT_GRID_START: number = 8 * MINUTES_PER_HOUR;
@@ -174,7 +175,7 @@ export function toDaySummary(
   hours: readonly ShopOpeningHours[],
   timeZone: string,
 ): DaySummary {
-  const slotBookings: SlotBooking[] = bookings
+  const placed: SlotBooking[] = bookings
     .filter((booking: AdminBookingDto): boolean => toIsoDateIn(timeZone, new Date(booking.startAt)) === day)
     .map((booking: AdminBookingDto): SlotBooking => ({
       booking,
@@ -182,6 +183,8 @@ export function toDaySummary(
       durationMinutes: Math.round((Date.parse(booking.endAt) - Date.parse(booking.startAt)) / 60_000),
     }))
     .sort((left: SlotBooking, right: SlotBooking): number => left.minutes - right.minutes);
+  const slotBookings: SlotBooking[] = placed.filter((slot: SlotBooking): boolean => !slot.booking.isTimeOff);
+  const timeOff: SlotBooking[] = placed.filter((slot: SlotBooking): boolean => slot.booking.isTimeOff);
   const openSlots: OpenSlot[] = (openDays.find((open: AvailableDay): boolean => open.date === day)?.times ?? [])
     .map((startAt: string): OpenSlot => ({
       startAt,
@@ -192,6 +195,7 @@ export function toDaySummary(
     day,
     bookings: slotBookings,
     openSlots,
+    timeOff: toTimeOffRuns(timeOff),
     hasHours: hoursOn(day, hours) !== null,
   };
 }

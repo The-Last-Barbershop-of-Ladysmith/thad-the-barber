@@ -4,6 +4,7 @@ import { DayRange } from '../../../booking/models/day-range.model';
 import { AdminBookingDto } from '../dtos/admin-booking.dto';
 import { AdminBookingsError } from '../models/admin-bookings-error.model';
 import { BookingOutcome } from '../models/booking-outcome.model';
+import { TimeOffOutcome } from '../models/time-off-outcome.model';
 
 export interface AdminBookingsState {
   /** The days the lists below were asked for; a change reloads the same days. */
@@ -20,6 +21,9 @@ export interface AdminBookingsState {
   /** The booking just made, so the sheet can say who and when. */
   booked: AdminBookingDto | null;
   outcome: BookingOutcome | null;
+  /** The customers' bookings that stopped a time off, as the API listed them. */
+  timeOffConflicts: AdminBookingDto[];
+  timeOffOutcome: TimeOffOutcome | null;
 }
 
 export const initialAdminBookingsState: AdminBookingsState = {
@@ -33,4 +37,6 @@ export const initialAdminBookingsState: AdminBookingsState = {
   takenStartAt: null,
   booked: null,
   outcome: null,
+  timeOffConflicts: [],
+  timeOffOutcome: null,
 };

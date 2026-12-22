@@ -4,6 +4,7 @@ import { AvailableDay } from '../../../booking/dtos/available-day.dto';
 import { DayRange } from '../../../booking/models/day-range.model';
 import { AdminBookingDto } from '../dtos/admin-booking.dto';
 import { AdminBookingsError } from '../models/admin-bookings-error.model';
+import { TimeOffOutcomeKind } from '../models/time-off-outcome-kind.model';
 import * as AdminBookingsActions from './admin-bookings.actions';
 import { AdminBookingsState, initialAdminBookingsState } from './admin-bookings.state';
 
@@ -128,6 +129,59 @@ export const adminBookingsReducer: ActionReducer<AdminBookingsState> = createRed
       ),
   ),
   on(
+    AdminBookingsActions.AdminTimeOffBlock,
+    (state: AdminBookingsState): AdminBookingsState => ({
+      ...submitting(state),
+      timeOffConflicts: [],
+    }),
+  ),
+  on(
+    AdminBookingsActions.AdminTimeOffBlockSuccess,
+    (state: AdminBookingsState, { blocked }: { blocked: AdminBookingDto[]; }): AdminBookingsState => ({
+      ...state,
+      submitStatus: RequestStatus.Success,
+      timeOffOutcome: {
+        kind: TimeOffOutcomeKind.Blocked,
+        count: blocked.length,
+      },
+    }),
+  ),
+  on(
+    AdminBookingsActions.AdminTimeOffBlockFailure,
+    (
+      state: AdminBookingsState,
+      { error, conflicts }: { error: AdminBookingsError; conflicts: AdminBookingDto[]; },
+    ): AdminBookingsState => ({
+      ...refused(
+        state,
+        error,
+        null,
+      ),
+      timeOffConflicts: conflicts,
+    }),
+  ),
+  on(AdminBookingsActions.AdminTimeOffUnblock, submitting),
+  on(
+    AdminBookingsActions.AdminTimeOffUnblockSuccess,
+    (state: AdminBookingsState, { count }: { count: number; }): AdminBookingsState => ({
+      ...state,
+      submitStatus: RequestStatus.Success,
+      timeOffOutcome: {
+        kind: TimeOffOutcomeKind.Unblocked,
+        count,
+      },
+    }),
+  ),
+  on(
+    AdminBookingsActions.AdminTimeOffUnblockFailure,
+    (state: AdminBookingsState, { error }: { error: AdminBookingsError; }): AdminBookingsState =>
+      refused(
+        state,
+        error,
+        null,
+      ),
+  ),
+  on(
     AdminBookingsActions.AdminBookingsSubmitReset,
     (state: AdminBookingsState): AdminBookingsState => ({
       ...state,
@@ -136,6 +190,8 @@ export const adminBookingsReducer: ActionReducer<AdminBookingsState> = createRed
       takenStartAt: null,
       booked: null,
       outcome: null,
+      timeOffConflicts: [],
+      timeOffOutcome: null,
     }),
   ),
 );

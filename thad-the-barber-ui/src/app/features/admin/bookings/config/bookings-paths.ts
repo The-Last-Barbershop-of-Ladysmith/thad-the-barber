@@ -1,6 +1,12 @@
 /** The router path of the admin Bookings page. */
 export const BOOKINGS_PATH: string = '/admin/bookings';
 
+/** The most days one time off can cover; the API refuses more. */
+export const MAX_TIME_OFF_DAYS: number = 31;
+
+/** Time off starts and ends on these minutes of the hour. */
+export const TIME_OFF_STEP_MINUTES: number = 15;
+
 /** How many customers a search shows; the API returns at most this many. */
 export const MAX_CUSTOMER_RESULTS: number = 10;
 
