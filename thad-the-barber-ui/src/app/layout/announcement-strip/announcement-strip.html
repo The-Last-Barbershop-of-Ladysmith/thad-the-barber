@@ -9,6 +9,7 @@
     (focusout)="rotation.release()"
   >
     <div class="message">
+      <span class="update-dot" aria-hidden="true"></span>
       <span class="tag">Shop update</span>
       <div class="items crossfade-stack">
         @for (announcement of announcements(); track $index; let i = $index) {

@@ -15,6 +15,14 @@
     min-width: 0;
   }
 
+  .update-dot {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--p-brand-warn);
+  }
+
   .tag {
     display: none;
     flex: none;
@@ -70,6 +78,10 @@
     .message {
       grid-column: 2;
       justify-content: center;
+    }
+
+    .update-dot {
+      display: none;
     }
 
     .tag {
