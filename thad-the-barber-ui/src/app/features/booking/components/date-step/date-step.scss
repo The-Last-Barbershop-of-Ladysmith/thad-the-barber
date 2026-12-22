@@ -60,7 +60,16 @@
       }
 
       &.is-unavailable {
-        border-style: dashed;
+        align-items: center;
+        padding-bottom: 0;
+        border-color: transparent;
+        background: var(--p-brand-day-closed-background);
+
+        .legend-day {
+          font-size: 0.75rem;
+          color: var(--p-espresso-600);
+          text-decoration: line-through;
+        }
       }
     }
 
