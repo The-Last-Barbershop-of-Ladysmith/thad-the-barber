@@ -35,9 +35,9 @@ public sealed class AppointmentMapperTests
     {
         SquareBooking booking = ReadBooking();
 
-        Assert.True((booking with { SellerNote = Appointment.SiteMarker }).ToAppointment().IsMadeOnThisSite);
-        Assert.False((booking with { SellerNote = "Walk-in, paid cash" }).ToAppointment().IsMadeOnThisSite);
-        Assert.False((booking with { SellerNote = null }).ToAppointment().IsMadeOnThisSite);
+        Assert.True((booking with { CustomerNote = Appointment.SiteMarker }).ToAppointment().IsMadeOnThisSite);
+        Assert.False((booking with { CustomerNote = "Walk-in, paid cash" }).ToAppointment().IsMadeOnThisSite);
+        Assert.False((booking with { CustomerNote = null }).ToAppointment().IsMadeOnThisSite);
     }
 
     [Fact]

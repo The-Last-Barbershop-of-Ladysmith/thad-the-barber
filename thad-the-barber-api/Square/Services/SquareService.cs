@@ -183,7 +183,7 @@ public sealed class SquareService : ISquareService
             Booking = new Booking
             {
                 CustomerId = customerId,
-                SellerNote = Appointment.SiteMarker,
+                CustomerNote = Appointment.SiteMarker,
                 LocationId = timeSlot.LocationId,
                 StartAt = ToSquareTime(timeSlot.StartAt),
                 AppointmentSegments =
