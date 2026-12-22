@@ -6,14 +6,7 @@ import { ShopOpeningHours } from '../models/shop-opening-hours.model';
 import { WeekTime } from '../../../shared/models/week-time.model';
 import { Weekday } from '../../../shared/models/weekday.model';
 import { formatMinutes, fromTimeOfDay, weekTimeIn } from '../../../shared/utils/date.utils';
-import {
-  WEEKDAY_NAMES,
-  WEEKDAY_SHORT_NAMES,
-  WEEK_FROM_MONDAY,
-  toDayRuns,
-  toWeekday,
-  weekdaySpanLabel,
-} from '../../../shared/utils/weekday.utils';
+import { WEEKDAY_NAMES, WEEKDAY_SHORT_NAMES, WEEK_FROM_MONDAY, toWeekday } from '../../../shared/utils/weekday.utils';
 import { AppState } from '../../../store/app.state';
 import { shopFeature } from '../state/shop.feature';
 
@@ -27,14 +20,6 @@ export class ShopHoursService {
   private readonly hours: Signal<ShopOpeningHours[]> = this.store.selectSignal(shopFeature.selectOpeningHours);
   private readonly timeZone: Signal<string | null> = this.store.selectSignal(shopFeature.selectTimeZone);
   private readonly now: WritableSignal<Date> = signal(new Date());
-
-  /**
-   * One row per open day, Monday first (so the weekend reads Sat, Sun), then one "closed" row for each run of
-   * closed days.
-   */
-  readonly businessHours: Signal<HoursRow[]> = computed(
-    (): HoursRow[] => this.generateOperatingHoursRows(this.hours()),
-  );
 
   private readonly today: Signal<Weekday | null> = computed((): Weekday | null => {
     const timeZone: string | null = this.timeZone();
@@ -118,40 +103,6 @@ export class ShopHoursService {
       isClosed: periods.length === 0,
       isToday: false,
     };
-  }
-
-  private generateOperatingHoursRows(hours: ShopOpeningHours[]): HoursRow[] {
-    if (hours.length === 0) {
-      return [];
-    }
-
-    const operatingHours: HoursRow[] = WEEK_FROM_MONDAY
-      .filter((day: Weekday): boolean => this.isOpenDay(day))
-      .map((day: Weekday): HoursRow => this.toDayRow(day));
-
-    const closedRows: HoursRow[] = toDayRuns(WEEK_FROM_MONDAY.filter((day: Weekday): boolean => !this.isOpenDay(day)))
-      .map((run: Weekday[]): HoursRow => {
-        const first: Weekday = run[0] ?? Weekday.Monday;
-        const last: Weekday = run[run.length - 1] ?? first;
-        return {
-          label: weekdaySpanLabel(
-            first,
-            last,
-            WEEKDAY_NAMES,
-          ),
-          shortLabel: weekdaySpanLabel(
-            first,
-            last,
-            WEEKDAY_SHORT_NAMES,
-          ),
-          range: '',
-          shortRange: '',
-          isClosed: true,
-          isToday: false,
-        };
-      });
-
-    return [...operatingHours, ...closedRows];
   }
 }
 

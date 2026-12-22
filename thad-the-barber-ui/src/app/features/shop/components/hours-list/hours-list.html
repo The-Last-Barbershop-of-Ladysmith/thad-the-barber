@@ -14,19 +14,6 @@
       }
     </dl>
   }
-  @case (HoursListVariant.Stacked) {
-    <div class="stack gap-1">
-      @for (hourEntry of shopHoursEntries(); track hourEntry.label) {
-        @if (hourEntry.isClosed) {
-          <span class="text-sm text-muted-color">Closed {{ hourEntry.label }}</span>
-        } @else {
-          <span class="font-semibold text-color">
-            {{ hourEntry.label }} · {{ hourEntry.shortRange }}
-          </span>
-        }
-      }
-    </div>
-  }
   @case (HoursListVariant.Compact) {
     <div class="compact">
       @for (hourEntry of weekHoursEntries(); track hourEntry.label) {

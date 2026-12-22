@@ -112,24 +112,6 @@ describe(
     );
 
     describe(
-      'stacked',
-      (): void => {
-        it(
-          'writes each day and its short times on one line, closed spans last',
-          (): void => {
-            const element: HTMLElement = render(TEST_SHOP, HoursListVariant.Stacked);
-
-            expect(toTexts(element.querySelectorAll('.stack > span'))).toEqual([
-              'Saturday · 10 AM – 7:30 PM',
-              'Sunday · 10 AM – 4 PM',
-              'Closed Monday – Friday',
-            ]);
-          },
-        );
-      },
-    );
-
-    describe(
       'compact',
       (): void => {
         it(
