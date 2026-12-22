@@ -86,16 +86,18 @@ export class DateStep {
     return closedDates;
   });
 
+  // Follow the month or year in view, not the month whose days were loaded: paging by year reaches a month without
+  // loading it, and a month that was never loaded would keep the arrows locked.
   protected readonly isFirstMonth: Signal<boolean> = computed((): boolean => {
-    const dayRange: DayRange | null = this.dayRange();
     const bookingWindow: DateRange | null = this.bookingWindow();
-    return !dayRange || !bookingWindow || dayRange.firstDay <= toIsoDate(bookingWindow.min);
+    const monthInView: Date | undefined = this.defaultDate();
+    return !bookingWindow || !monthInView || this.monthNumber(monthInView) <= this.monthNumber(bookingWindow.min);
   });
 
   protected readonly isLastMonth: Signal<boolean> = computed((): boolean => {
-    const dayRange: DayRange | null = this.dayRange();
     const bookingWindow: DateRange | null = this.bookingWindow();
-    return !dayRange || !bookingWindow || dayRange.lastDay >= toIsoDate(bookingWindow.max);
+    const monthInView: Date | undefined = this.defaultDate();
+    return !bookingWindow || !monthInView || this.monthNumber(monthInView) >= this.monthNumber(bookingWindow.max);
   });
 
   protected isFillingUp({
@@ -117,6 +119,17 @@ export class DateStep {
     }
   }
 
+  protected showYear({ year, month }: DatePickerMonthChangeEvent): void {
+    if (!year || !month) {
+      return;
+    }
+    this.viewedMonth.set(new Date(
+      year,
+      month - 1,
+      1,
+    ));
+  }
+
   // The API refuses a month wholly outside the booking window, which keyboard paging could still reach.
   protected showMonth({ year, month }: DatePickerMonthChangeEvent): void {
     const bookingWindow: DateRange | null = this.bookingWindow();
@@ -134,5 +147,9 @@ export class DateStep {
     if (isInWindow) {
       this.store.dispatch(BookingActions.AvailabilityRequest({ dayRange }));
     }
+  }
+
+  private monthNumber(date: Date): number {
+    return date.getFullYear() * 12 + date.getMonth();
   }
 }

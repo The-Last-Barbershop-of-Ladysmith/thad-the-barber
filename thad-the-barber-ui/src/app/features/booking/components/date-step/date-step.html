@@ -26,6 +26,7 @@
           [disabledDates]="closedDates()"
           [showOtherMonths]="false"
           (onMonthChange)="showMonth($event)"
+          (onYearChange)="showYear($event)"
         >
           <ng-template #date let-dateMeta>
             <span class="calendar-day">

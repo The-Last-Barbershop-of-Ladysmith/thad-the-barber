@@ -11,6 +11,7 @@ import { AppState } from '../../../../store/app.state';
 import * as ShopActions from '../../../shop/state/shop.actions';
 import { shopFeature } from '../../../shop/state/shop.feature';
 import { AvailableDay } from '../../dtos/available-day.dto';
+import { DateRange } from '../../models/date-range.model';
 import { DayRange } from '../../models/day-range.model';
 import * as BookingActions from '../../state/booking.actions';
 import { bookingFeature } from '../../state/booking.feature';
@@ -21,6 +22,10 @@ interface DateStepPage {
   closedDates: Signal<Date[]>;
   isFillingUp: (dateMeta: DatePickerDateMeta) => boolean;
   showMonth: (event: DatePickerMonthChangeEvent) => void;
+  showYear: (event: DatePickerMonthChangeEvent) => void;
+  bookingWindow: Signal<DateRange | null>;
+  isFirstMonth: Signal<boolean>;
+  isLastMonth: Signal<boolean>;
 }
 
 const NOVEMBER: DayRange = testMonthView('2026-11');
@@ -149,6 +154,31 @@ describe(
 
         expect(dispatched).toContainEqual(BookingActions.AvailabilityRequest({ dayRange: testMonthView('2026-12') }));
         expect(dispatched).toHaveLength(2);
+      },
+    );
+
+    it(
+      'locks the back arrow only on the first month and the next arrow only on the last, wherever paging started',
+      (): void => {
+        const bookingWindow: DateRange | null = page.bookingWindow();
+        if (!bookingWindow) {
+          throw new Error('No booking window');
+        }
+        expect(page.isFirstMonth()).toBe(true);
+        expect(page.isLastMonth()).toBe(false);
+
+        page.showYear({
+          year: bookingWindow.max.getFullYear(),
+          month: bookingWindow.max.getMonth() + 1,
+        });
+        expect(page.isFirstMonth()).toBe(false);
+        expect(page.isLastMonth()).toBe(true);
+
+        page.showYear({
+          year: bookingWindow.min.getFullYear(),
+          month: bookingWindow.min.getMonth() + 1,
+        });
+        expect(page.isFirstMonth()).toBe(true);
       },
     );
 
