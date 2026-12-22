@@ -94,6 +94,8 @@ public sealed partial class BookingTextService(
         {
             case SendOutcome.OptedOut:
                 throw new CustomerOptedOutException($"The customer of booking {appointment.Id} replied STOP.");
+            case SendOutcome.Uncertain:
+                throw new TextUncertainException($"Twilio didn't answer for the confirmation text of booking {appointment.Id}.");
             case not SendOutcome.Sent:
                 throw new TextsUnavailableException($"The confirmation text for booking {appointment.Id} ended {attempt.Outcome}.");
         }

@@ -394,6 +394,38 @@ public sealed class AdminBookingsServiceTests
     }
 
     [Fact]
+    public async Task ATextTwilioDidntAnswerForIsReportedAsMaybeSentAndNotAsFailed()
+    {
+        AdminBooking booked = await Service().BookAsync(ForCustomer(openTime), Cancellation);
+        _texts.Twilio.Failure = new TwilioRequestFailedException(503, 0);
+
+        await Assert.ThrowsAsync<TextUncertainException>(() => Service().TextConfirmationAsync(booked.Id, Cancellation));
+    }
+
+    [Fact]
+    public async Task WhileTextsAreOffTheConfirmationCantBeTexted()
+    {
+        TextHarness off = TextHarness.Disabled(_square, time: _time);
+        AdminBooking booked = await Service(off).BookAsync(ForCustomer(openTime), Cancellation);
+
+        await Assert.ThrowsAsync<TextsUnavailableException>(() => Service(off).TextConfirmationAsync(booked.Id, Cancellation));
+        Assert.Empty(off.Twilio.Sent);
+    }
+
+    [Fact]
+    public async Task MovingOrCancellingABookingThatWasNeverTextedCreatesNoJobAndSendsNothing()
+    {
+        AdminBookingsService service = Service();
+        AdminBooking booked = await service.BookAsync(ForCustomer(openTime), Cancellation);
+
+        AdminBooking moved = await service.MoveAsync(booked.Id, otherOpenTime, Cancellation);
+        await service.CancelAsync(moved.Id, Cancellation);
+
+        Assert.Empty(_texts.Twilio.Sent);
+        Assert.Empty(_texts.Storage.ContentFiles);
+    }
+
+    [Fact]
     public async Task ATextTwilioCantSendIsUnavailable()
     {
         AdminBooking booked = await Service().BookAsync(ForCustomer(openTime), Cancellation);
@@ -409,7 +441,7 @@ public sealed class AdminBookingsServiceTests
             Guid.NewGuid().ToString(),
             Cancellation);
 
-    private AdminBookingsService Service()
+    private AdminBookingsService Service(TextHarness? texts = null)
     {
         BookableServiceResolver resolver = new(_square, Options.Create(new SquareSettings()));
         return new AdminBookingsService(
@@ -417,7 +449,7 @@ public sealed class AdminBookingsServiceTests
             new AvailabilityService(_square, resolver, _time),
             resolver,
             new CustomerDirectory(_square, _time),
-            _texts.Bookings,
+            (texts ?? _texts).Bookings,
             _time,
             NullLogger<AdminBookingsService>.Instance
         );

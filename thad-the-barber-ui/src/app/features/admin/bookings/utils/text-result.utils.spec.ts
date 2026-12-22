@@ -13,6 +13,7 @@ describe('toTextResult', (): void => {
   it.each([
     ['customer_has_no_phone', TextResult.NoPhone],
     ['customer_opted_out', TextResult.OptedOut],
+    ['text_uncertain', TextResult.MaybeSent],
     ['booking_started', TextResult.NotChangeable],
     ['booking_cancelled', TextResult.NotChangeable],
     ['booking_not_found', TextResult.NotChangeable],

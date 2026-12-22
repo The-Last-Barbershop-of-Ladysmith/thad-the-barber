@@ -200,6 +200,7 @@ export class BookCustomer {
     const request: AdminBookingRequestDto = {
       startAt: pick.startAt,
       idempotencyKey: this.idempotencyKey,
+      hasTextConsent: this.hasTextConsent(),
     };
     if (customer.id === null) {
       request.newCustomer = {
@@ -208,9 +209,6 @@ export class BookCustomer {
       };
     } else {
       request.customerId = customer.id;
-    }
-    if (this.hasTextConsent()) {
-      request.hasTextConsent = true;
     }
     this.store.dispatch(AdminBookingsActions.AdminBookingCreate({ request }));
   }

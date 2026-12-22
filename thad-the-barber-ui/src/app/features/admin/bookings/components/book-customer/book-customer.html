@@ -10,7 +10,7 @@
     </div>
     <div class="cal-actions">
       <button pButton type="button" class="cal-pill" data-testid="book-another" (click)="bookAnother()">Book another</button>
-      <button pButton type="button" class="cal-pill" severity="secondary" [outlined]="true" (click)="close()">Close</button>
+      <button pButton type="button" class="cal-pill" severity="secondary" [outlined]="true" data-testid="book-done-close" (click)="close()">Close</button>
     </div>
   </div>
 } @else {

@@ -1,10 +1,10 @@
 import { NewCustomerDto } from './new-customer.dto';
 
-/** `POST /api/admin/bookings`: exactly one of `customerId` or `newCustomer`; `hasTextConsent` texts the customer a confirmation and a reminder. */
+/** `POST /api/admin/bookings`: exactly one of `customerId` or `newCustomer` */
 export interface AdminBookingRequestDto {
   startAt: string;
   idempotencyKey: string;
   customerId?: string;
   newCustomer?: NewCustomerDto;
-  hasTextConsent?: boolean;
+  hasTextConsent: boolean;
 }

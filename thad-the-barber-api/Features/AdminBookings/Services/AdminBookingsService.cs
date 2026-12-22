@@ -1,11 +1,11 @@
 using System.Security.Cryptography;
 using System.Text;
 using ThadTheBarber.Api.Common.Extensions;
+using ThadTheBarber.Api.Features.AdminBookings.Exceptions;
 using ThadTheBarber.Api.Features.AdminBookings.Mappers;
 using ThadTheBarber.Api.Common.Models;
 using ThadTheBarber.Api.Features.AdminBookings.Models;
 using ThadTheBarber.Api.Features.Booking.Exceptions;
-using ThadTheBarber.Api.Features.AdminBookings.Exceptions;
 using ThadTheBarber.Api.Features.Booking.Services;
 using ThadTheBarber.Api.Features.TextMessages.Services;
 using ThadTheBarber.Api.Square.Exceptions;
@@ -19,7 +19,7 @@ namespace ThadTheBarber.Api.Features.AdminBookings.Services;
 /// public site's (<see cref="AvailabilityService"/>: the same hours and the same Square calendar, no override) and a
 /// time taken meanwhile is 409 <c>slot_unavailable</c>, as for a customer (BR-10). Neither the bot check (BR-24) nor the
 /// per-phone and per-IP limits (BR-13) apply, because the caller is the owner. The customer is never texted about what
-/// happens here unless the owner says they asked for it: ticking the box when booking, or his Send text button (BR-25). Names and phones are returned to the
+/// happens here unless the owner says the customer asked for it, by ticking the box when booking or pressing Send confirmation text (BR-25). Names and phones are returned to the
 /// owner (the BR-20 exception) but never logged (BR-23): logs carry booking ids only.
 /// </summary>
 public sealed partial class AdminBookingsService(
@@ -150,8 +150,8 @@ public sealed partial class AdminBookingsService(
 
     /// <summary>
     /// Texts the booking's customer its confirmation, again if one already went; 404 <c>booking_not_found</c>, 409
-    /// <c>booking_cancelled</c>, <c>booking_started</c>, <c>customer_has_no_phone</c> or <c>customer_opted_out</c>, and 503
-    /// <c>texts_unavailable</c> when the text couldn't go.
+    /// <c>booking_cancelled</c>, <c>booking_started</c>, <c>customer_has_no_phone</c> or <c>customer_opted_out</c>, 503
+    /// <c>texts_unavailable</c> when the text couldn't go, and 504 <c>text_uncertain</c> when it may have.
     /// </summary>
     public async Task TextConfirmationAsync(string bookingId, CancellationToken cancellationToken)
     {

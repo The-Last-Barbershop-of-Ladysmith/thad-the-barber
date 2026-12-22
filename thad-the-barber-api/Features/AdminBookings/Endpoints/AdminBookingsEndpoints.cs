@@ -101,7 +101,6 @@ public static class AdminBookingsEndpoints
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await bookings.MoveAsync(id, request.StartAt, cancellationToken));
 
-    /// <summary>204 once the confirmation text is sent, every time it is asked for.</summary>
     internal static async Task<NoContent> TextConfirmationAsync(
         string id,
         AdminBookingsService bookings,

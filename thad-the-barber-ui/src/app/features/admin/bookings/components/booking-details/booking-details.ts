@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, Signal, WritableSignal, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  Signal,
+  WritableSignal,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngrx/store';
 import { ButtonModule } from 'primeng/button';
 import {
@@ -22,10 +32,7 @@ import { adminBookingsFeature } from '../../state/admin-bookings.feature';
 import { cleanName } from '../../utils/customer.utils';
 import { toTextResult } from '../../utils/text-result.utils';
 
-/**
- * A booking's customer and time, their phone as a link with Call and Text beside it, Send confirmation text (every
- * press sends one, so it reads Send again after the first), and Reschedule and Cancel.
- */
+/** A booking's customer and time, their phone as a link with Call and Text beside it, and Reschedule and Cancel. */
 @Component({
   selector: 'app-booking-details',
   imports: [ButtonModule],
@@ -35,6 +42,7 @@ import { toTextResult } from '../../utils/text-result.utils';
 export class BookingDetails {
   private readonly store: Store<AppState> = inject<Store<AppState>>(Store);
   private readonly service: AdminBookingsService = inject(AdminBookingsService);
+  private readonly destroyRef: DestroyRef = inject(DestroyRef);
 
   protected readonly state: BookingsCalendarState = inject(BookingsCalendarState);
   protected readonly isConfirmingCancel: WritableSignal<boolean> = signal<boolean>(false);
@@ -51,6 +59,7 @@ export class BookingDetails {
     }
     return outcome?.bookingId === this.state.detail()?.id ? (outcome?.result ?? null) : null;
   });
+  protected readonly isTextSent: Signal<boolean> = computed((): boolean => this.textResult() === TextResult.Sent);
 
   protected name(booking: AdminBookingDto): string {
     return cleanName(booking.customer?.name ?? 'No customer');
@@ -76,7 +85,7 @@ export class BookingDetails {
 
   protected sendText(booking: AdminBookingDto): void {
     this.isTexting.set(true);
-    this.service.textConfirmation(booking.id).subscribe({
+    this.service.textConfirmation(booking.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (): void => {
         this.isTexting.set(false);
         this.textOutcome.set({ bookingId: booking.id, result: TextResult.Sent });
