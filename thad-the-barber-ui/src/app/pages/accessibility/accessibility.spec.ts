@@ -24,6 +24,16 @@ describe(
     );
 
     it(
+      'dates the last manual check',
+      (): void => {
+        const checkedOn: string | null = element
+          .querySelector('[data-testid="accessibility-audit-date"]')?.getAttribute('datetime') ?? null;
+
+        expect(checkedOn).toBe('2026-11-20');
+      },
+    );
+
+    it(
       'links the shop phone so a visitor can ask for help',
       (): void => {
         const href: string | null = element
