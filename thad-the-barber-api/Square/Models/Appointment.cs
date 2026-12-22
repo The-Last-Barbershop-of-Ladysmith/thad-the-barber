@@ -16,7 +16,7 @@ public sealed record Appointment(
     bool IsMadeOnThisSite = false
 )
 {
-    public const string SiteMarker = "Booked on the website";
+    public const string SiteMarker = "Booked by the shop system";
 
     /// <summary>Still holds its time: pending or accepted, not cancelled, declined or a no-show.</summary>
     public bool IsActive => Status is AppointmentStatus.Pending or AppointmentStatus.Accepted;
