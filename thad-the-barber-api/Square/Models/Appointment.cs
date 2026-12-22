@@ -2,7 +2,8 @@ namespace ThadTheBarber.Api.Square.Models;
 
 /// <summary>
 /// A Square booking. Rescheduling or cancelling it needs <see cref="Version"/>. <see cref="DurationMinutes"/> adds up
-/// its service segments.
+/// its service segments. <see cref="IsMadeOnThisSite"/> is true when it carries <see cref="SiteMarker"/>, which every
+/// booking made on this site gets and one made on Square's own booking site or in Square never does.
 /// </summary>
 public sealed record Appointment(
     string Id,
@@ -10,9 +11,13 @@ public sealed record Appointment(
     AppointmentStatus Status,
     DateTimeOffset StartAt,
     string? CustomerId = null,
-    int? DurationMinutes = null
+    int? DurationMinutes = null,
+    DateTimeOffset? CreatedAt = null,
+    bool IsMadeOnThisSite = false
 )
 {
+    public const string SiteMarker = "Booked on the website";
+
     /// <summary>Still holds its time: pending or accepted, not cancelled, declined or a no-show.</summary>
     public bool IsActive => Status is AppointmentStatus.Pending or AppointmentStatus.Accepted;
 

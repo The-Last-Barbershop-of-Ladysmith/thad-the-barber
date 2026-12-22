@@ -24,9 +24,28 @@ public sealed class AppointmentMapperTests
                 status,
                 DateTimeOffset.Parse(startAt, CultureInfo.InvariantCulture),
                 "CUSTOMER0TEST0000000000001",
-                30
+                30,
+                new DateTimeOffset(2026, 10, 4, 4, 20, 38, TimeSpan.Zero)
             ),
             booking.ToAppointment());
+    }
+
+    [Fact]
+    public void OnlyABookingWithTheSiteMarkerIsMadeOnThisSite()
+    {
+        SquareBooking booking = ReadBooking();
+
+        Assert.True((booking with { SellerNote = Appointment.SiteMarker }).ToAppointment().IsMadeOnThisSite);
+        Assert.False((booking with { SellerNote = "Walk-in, paid cash" }).ToAppointment().IsMadeOnThisSite);
+        Assert.False((booking with { SellerNote = null }).ToAppointment().IsMadeOnThisSite);
+    }
+
+    [Fact]
+    public void ABookingWithoutACreationTimeHasNone()
+    {
+        SquareBooking booking = ReadBooking() with { CreatedAt = null };
+
+        Assert.Null(booking.ToAppointment().CreatedAt);
     }
 
     [Fact]
