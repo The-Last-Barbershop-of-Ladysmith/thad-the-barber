@@ -29,9 +29,9 @@
   }
   @case (HoursListVariant.Compact) {
     <div class="compact">
-      @for (hourEntry of shopHoursEntries(); track hourEntry.label) {
+      @for (hourEntry of weekHoursEntries(); track hourEntry.label) {
         @if (hourEntry.isClosed) {
-          <span class="text-sm text-muted-color">Closed {{ hourEntry.shortLabel }}</span>
+          <span class="text-sm text-muted-color">{{ hourEntry.shortLabel }} · Closed</span>
         } @else {
           <span class="text-surface-100">
             {{ hourEntry.shortLabel }} · {{ hourEntry.shortRange }}

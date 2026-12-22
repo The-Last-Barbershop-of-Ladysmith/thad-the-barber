@@ -7,7 +7,7 @@ import { ShopHoursService } from '../../services/shop-hours.service';
  * Opening hours in the three shapes the wireframe uses:
  * - `table`:   one ruled row per weekday, today marked and closed days dimmed (schedule section)
  * - `stacked`: "Saturday · 10 AM – 7 PM" lines (visit section)
- * - `compact`: short labels in the footer
+ * - `compact`: every weekday Monday first with short labels, closed days in place, in the footer
  */
 @Component({
   selector: 'app-hours-list',
