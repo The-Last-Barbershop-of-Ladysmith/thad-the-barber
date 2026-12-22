@@ -80,7 +80,9 @@ public sealed partial class BookingTextService(
         {
             LogNotHandled(logger, exception, "made on Square");
         }
+    }
 
+    /// <summary>
     /// The confirmation again, on the owner's asking: it is sent every time, whether or not one went before, and a text
     /// that can't go is an exception for him to see, unlike <see cref="AfterBookedAsync"/>, which the booking never waits on.
     /// The booking's reminder is made if it has none.
