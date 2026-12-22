@@ -36,8 +36,9 @@ function securityHeaders(noIndex) {
   };
 }
 
+// Bicep's string(false) writes "False", so the comparison ignores case.
 function isNoIndex() {
-  return process.env.NOINDEX !== 'false';
+  return String(process.env.NOINDEX).toLowerCase() !== 'false';
 }
 
 module.exports = { securityHeaders, isNoIndex };

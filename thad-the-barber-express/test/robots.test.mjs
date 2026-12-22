@@ -54,6 +54,12 @@ describe('robots.txt', function() {
     expect(response.text).toContain('Allow: /');
     expect(response.text).toContain('Sitemap: https://fake-shop.example/sitemap.xml');
   });
+
+  it('treats the "False" that Bicep writes the same as "false"', async function() {
+    process.env.NOINDEX = 'False';
+    var response = await request(fakeDist.app).get('/robots.txt');
+    expect(response.text).toContain('Allow: /');
+  });
 });
 
 describe('sitemap.xml', function() {
