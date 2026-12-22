@@ -248,6 +248,14 @@
           }
         }
 
+        &.is-block {
+          background: repeating-linear-gradient(135deg, cream(10) 0 6px, cream(4) 6px 12px);
+
+          &::before {
+            background: var(--p-surface-400);
+          }
+        }
+
         &.is-picked {
           outline: 2px solid var(--p-surface-50);
           outline-offset: -2px;

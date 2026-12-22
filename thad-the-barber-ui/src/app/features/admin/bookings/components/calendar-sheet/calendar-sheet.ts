@@ -18,10 +18,14 @@ import { BookingsCalendarState } from '../../services/bookings-calendar.state';
 import * as AdminBookingsActions from '../../state/admin-bookings.actions';
 import { adminBookingsFeature } from '../../state/admin-bookings.feature';
 import { cleanName } from '../../utils/customer.utils';
+import { TimeOffOutcome } from '../../models/time-off-outcome.model';
+import { TimeOffOutcomeKind } from '../../models/time-off-outcome-kind.model';
+import { BlockTime } from '../block-time/block-time';
 import { BookCustomer } from '../book-customer/book-customer';
 import { BookingDetails } from '../booking-details/booking-details';
 import { LinkCalendar } from '../link-calendar/link-calendar';
 import { MoveBooking } from '../move-booking/move-booking';
+import { TimeOffDetails } from '../time-off-details/time-off-details';
 
 const TITLES: Record<CalendarPanel, string> = {
   [CalendarPanel.None]: '',
@@ -30,6 +34,9 @@ const TITLES: Record<CalendarPanel, string> = {
   [CalendarPanel.Move]: 'Move booking',
   [CalendarPanel.Result]: 'Done',
   [CalendarPanel.LinkCalendar]: 'Link your calendar',
+  [CalendarPanel.BlockTime]: 'Block time',
+  [CalendarPanel.TimeOff]: 'Time off',
+  [CalendarPanel.TimeOffResult]: 'Done',
 };
 
 /** The sheet over the calendar: a frosted bottom sheet on phones, a floating side sheet on wide screens. */
@@ -38,10 +45,12 @@ const TITLES: Record<CalendarPanel, string> = {
   imports: [
     ButtonModule,
     DrawerModule,
+    BlockTime,
     BookCustomer,
     BookingDetails,
     LinkCalendar,
     MoveBooking,
+    TimeOffDetails,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './calendar-sheet.html',
@@ -49,12 +58,15 @@ const TITLES: Record<CalendarPanel, string> = {
 export class CalendarSheet {
   private readonly store: Store<AppState> = inject<Store<AppState>>(Store);
   private readonly outcome: Signal<BookingOutcome | null> = this.store.selectSignal(adminBookingsFeature.selectOutcome);
+  private readonly timeOffOutcome: Signal<TimeOffOutcome | null> = this.store.selectSignal(adminBookingsFeature.selectTimeOffOutcome);
   private readonly booked: Signal<AdminBookingDto | null> = this.store.selectSignal(adminBookingsFeature.selectBooked);
   private readonly error: Signal<AdminBookingsError | null> = this.store.selectSignal(adminBookingsFeature.selectSubmitError);
 
   protected readonly state: BookingsCalendarState = inject(BookingsCalendarState);
   protected readonly panels: typeof CalendarPanel = CalendarPanel;
   protected readonly result: Signal<BookingOutcome | null> = this.outcome;
+  protected readonly timeOffResult: Signal<TimeOffOutcome | null> = this.timeOffOutcome;
+  protected readonly timeOffKinds: typeof TimeOffOutcomeKind = TimeOffOutcomeKind;
   protected readonly position: Signal<'bottom' | 'right'> = computed(
     (): 'bottom' | 'right' => (this.state.isPhone() ? 'bottom' : 'right'),
   );
@@ -65,6 +77,13 @@ export class CalendarSheet {
       if (this.outcome() !== null) {
         untracked((): void => {
           this.state.showResult();
+        });
+      }
+    });
+    effect((): void => {
+      if (this.timeOffOutcome() !== null) {
+        untracked((): void => {
+          this.state.showTimeOffResult();
         });
       }
     });
@@ -95,6 +114,16 @@ export class CalendarSheet {
     const date: Date = new Date(outcome.startAt);
     const day: string = formatLongDate(fromIsoDate(toIsoDateIn(this.state.timeZone(), date)));
     return `${cleanName(outcome.name)}’s time on ${day} at ${formatMinutes(weekTimeIn(this.state.timeZone(), date).minutes)} is open again.`;
+  }
+
+  protected timeOffText(outcome: TimeOffOutcome): string {
+    if (outcome.kind === TimeOffOutcomeKind.Unblocked) {
+      return 'The time is open for booking again.';
+    }
+    if (outcome.count === 0) {
+      return 'Nothing was blocked: those times are closed or already off.';
+    }
+    return `${outcome.count} ${outcome.count === 1 ? 'time is' : 'times are'} now off. Customers can’t book ${outcome.count === 1 ? 'it' : 'them'}.`;
   }
 
   protected onVisible(isVisible: boolean): void {

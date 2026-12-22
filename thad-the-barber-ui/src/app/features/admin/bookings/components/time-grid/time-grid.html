@@ -13,13 +13,13 @@
           class="chip-day"
           [class.is-filling]="isFilling(day)"
           [attr.aria-pressed]="state.anchor() === day"
-          [attr.aria-label]="longDay(day) + (isOff(day) || !isReachable(day) ? ', closed' : ', ' + openCount(day) + ' open')"
+          [attr.aria-label]="longDay(day) + (isOff(day) || !isReachable(day) ? ', closed' : isBlocked(day) ? ', time off' : ', ' + openCount(day) + ' open')"
           [disabled]="isOff(day) || !isReachable(day)"
           (click)="state.anchor.set(day)"
         >
           <span class="cd-dow">{{ dow(day) }}</span>
           <span class="cd-num">{{ dayNumber(day) }}</span>
-          <span class="cd-left">{{ isOff(day) || !isReachable(day) ? 'closed' : openCount(day) + ' open' }}</span>
+          <span class="cd-left">{{ isOff(day) || !isReachable(day) ? 'closed' : isBlocked(day) ? 'time off' : openCount(day) + ' open' }}</span>
         </button>
       }
     </div>
@@ -39,7 +39,7 @@
         >
           <span class="hd-dow">{{ dow(day) }}</span>
           <span class="hd-num">{{ dayNumber(day) }}</span>
-          <span class="hd-open">{{ isOff(day) ? ' ' : openCount(day) + ' open' }}</span>
+          <span class="hd-open">{{ isOff(day) ? ' ' : isBlocked(day) ? 'time off' : openCount(day) + ' open' }}</span>
         </button>
       }
     </div>
@@ -75,6 +75,20 @@
           >
             <span class="ev-name">{{ shownName(slot) }}</span>
             <span class="ev-time">{{ time(slot.minutes) }}</span>
+          </button>
+        }
+        @for (run of column.summary.timeOff; track run.bookingIds[0]) {
+          <button
+            type="button"
+            class="ev is-block"
+            data-testid="time-off-block"
+            [style.top]="'calc(var(--k) * ' + offset(run.minutes) + ')'"
+            [style.height]="'calc(var(--k) * ' + run.durationMinutes + ' - 3px)'"
+            [attr.aria-label]="'Time off, ' + time(run.minutes) + ' to ' + time(run.minutes + run.durationMinutes)"
+            (click)="state.seeTimeOff(column.summary.day, run)"
+          >
+            <span class="ev-name">{{ state.isPhone() && state.view() !== dayView ? 'Off' : 'Time off' }}</span>
+            <span class="ev-time">{{ time(run.minutes) }} to {{ time(run.minutes + run.durationMinutes) }}</span>
           </button>
         }
         @for (slot of column.summary.openSlots; track slot.startAt) {

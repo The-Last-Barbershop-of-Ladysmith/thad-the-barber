@@ -32,6 +32,26 @@
       @case (panels.LinkCalendar) {
         <app-link-calendar />
       }
+      @case (panels.BlockTime) {
+        <app-block-time />
+      }
+      @case (panels.TimeOff) {
+        <app-time-off-details />
+      }
+      @case (panels.TimeOffResult) {
+        @if (timeOffResult(); as done) {
+          <div class="cal-stack" aria-live="polite" data-testid="time-off-result">
+            <div class="cal-done">
+              <span class="tick"><i class="pi pi-check" aria-hidden="true"></i></span>
+              <h2>{{ done.kind === timeOffKinds.Blocked ? 'Blocked' : 'Unblocked' }}</h2>
+              <p>{{ timeOffText(done) }}</p>
+            </div>
+            <div class="cal-actions">
+              <button pButton type="button" class="cal-pill" (click)="close()">Close</button>
+            </div>
+          </div>
+        }
+      }
       @case (panels.Result) {
         @if (result(); as done) {
           <div class="cal-stack" aria-live="polite" data-testid="result">

@@ -9,6 +9,7 @@ import { CalendarPanel } from '../../models/calendar-panel.model';
 import { DaySummary } from '../../models/day-summary.model';
 import { OpenSlot } from '../../models/open-slot.model';
 import { SlotBooking } from '../../models/slot-booking.model';
+import { TimeOffRun } from '../../models/time-off-run.model';
 import { BookingsCalendarState } from '../../services/bookings-calendar.state';
 import { monthDays, monthLead } from '../../utils/calendar.utils';
 import { cleanName } from '../../utils/customer.utils';
@@ -24,6 +25,7 @@ interface DayRow {
   minutes: number;
   booking: SlotBooking | null;
   open: OpenSlot | null;
+  timeOff: TimeOffRun | null;
 }
 
 /** Month: the days as a grid with counts, and the picked day's bookings and open times beside or under it. */
@@ -61,11 +63,19 @@ export class MonthView {
         minutes: booking.minutes,
         booking,
         open: null,
+        timeOff: null,
       })),
       ...summary.openSlots.map((open: OpenSlot): DayRow => ({
         minutes: open.minutes,
         booking: null,
         open,
+        timeOff: null,
+      })),
+      ...summary.timeOff.map((run: TimeOffRun): DayRow => ({
+        minutes: run.minutes,
+        booking: null,
+        open: null,
+        timeOff: run,
       })),
     ].sort((left: DayRow, right: DayRow): number => left.minutes - right.minutes);
   });
@@ -93,11 +103,25 @@ export class MonthView {
   protected isClosed(day: string): boolean {
     const summary: DaySummary = this.summary(day);
     const isReachable: boolean = day >= this.state.today() && day <= this.state.lastDay();
-    return !isReachable || (summary.bookings.length === 0 && summary.openSlots.length === 0);
+    const isEmpty: boolean = summary.bookings.length === 0 && summary.openSlots.length === 0 && summary.timeOff.length === 0;
+    return !isReachable || isEmpty;
+  }
+
+  protected isBlocked(day: string): boolean {
+    const summary: DaySummary = this.summary(day);
+    return !this.isClosed(day) && summary.bookings.length === 0 && summary.openSlots.length === 0;
+  }
+
+  protected timeOffEnd(run: TimeOffRun): string {
+    return formatMinutes(run.minutes + run.durationMinutes);
+  }
+
+  protected seeTimeOff(run: TimeOffRun): void {
+    this.state.seeTimeOff(this.state.selectedDay() ?? '', run);
   }
 
   protected isFilling(day: string): boolean {
-    return !this.isClosed(day) && this.summary(day).openSlots.length < FILLING_UP_BELOW;
+    return !this.isClosed(day) && !this.isBlocked(day) && this.summary(day).openSlots.length < FILLING_UP_BELOW;
   }
 
   protected dots(day: string): number[] {
@@ -110,6 +134,9 @@ export class MonthView {
   protected ariaLabel(day: string): string {
     if (this.isClosed(day)) {
       return `${this.longDay(day)}, closed`;
+    }
+    if (this.isBlocked(day)) {
+      return `${this.longDay(day)}, time off`;
     }
     const summary: DaySummary = this.summary(day);
     return `${this.longDay(day)}, ${summary.bookings.length} booked, ${summary.openSlots.length} open`;

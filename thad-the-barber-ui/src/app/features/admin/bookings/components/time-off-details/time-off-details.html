@@ -1,0 +1,43 @@
+@if (state.timeOffSelection(); as selection) {
+  <div class="cal-detail cal-stack" data-testid="time-off-details">
+    <dl>
+      <div>
+        <dt>What</dt>
+        <dd>
+          Time off
+          <small>Customers can’t book it. Square shows it as “Time off”.</small>
+        </dd>
+      </div>
+      <div>
+        <dt>When</dt>
+        <dd>
+          {{ day(selection) }}
+          <small>{{ range(selection) }}</small>
+        </dd>
+      </div>
+    </dl>
+    @if (error() !== null) {
+      <div class="cal-notice is-error" role="alert" data-testid="time-off-error">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <div class="n-body">
+          <span class="n-title">That didn’t work</span>
+          <p>Nothing was changed. Try again.</p>
+        </div>
+      </div>
+    }
+    <div class="cal-actions">
+      <button pButton type="button" class="cal-pill" data-testid="unblock" [disabled]="isSubmitting()" (click)="unblockThis(selection)">
+        @if (isSubmitting()) {
+          <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>Unblocking
+        } @else {
+          Unblock this time
+        }
+      </button>
+      @if (hasMoreThanOneRun()) {
+        <button type="button" class="cal-link" data-testid="unblock-day" [disabled]="isSubmitting()" (click)="unblockDay()">
+          Unblock all of {{ day(selection) }}
+        </button>
+      }
+    </div>
+  </div>
+}
