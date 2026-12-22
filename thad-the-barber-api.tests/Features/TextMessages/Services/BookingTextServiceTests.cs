@@ -147,6 +147,17 @@ public sealed class BookingTextServiceTests
     }
 
     [Fact]
+    public async Task ATimeOffIsNeverTexted()
+    {
+        TextHarness texts = SquareSiteHarness(SquareBooking() with { IsTimeOff = true });
+
+        await texts.Bookings.AfterSquareNotificationAsync("BOOKING1", Cancellation);
+
+        Assert.Empty(texts.Twilio.Sent);
+        Assert.Empty(texts.Storage.ContentFiles);
+    }
+
+    [Fact]
     public async Task ABookingMadeOnThisSiteIsLeftToTheBookingEndpoint()
     {
         TextHarness texts = SquareSiteHarness(SquareBooking() with { IsMadeOnThisSite = true });

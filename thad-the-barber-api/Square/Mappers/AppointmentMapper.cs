@@ -18,7 +18,8 @@ public static class AppointmentMapper
             booking.CustomerId,
             ToDurationMinutes(booking),
             ToCreatedAt(booking),
-            booking.CustomerNote == Appointment.SiteMarker
+            booking.CustomerNote == Appointment.SiteMarker,
+            booking.CustomerNote == Appointment.TimeOffMarker
         );
     }
 

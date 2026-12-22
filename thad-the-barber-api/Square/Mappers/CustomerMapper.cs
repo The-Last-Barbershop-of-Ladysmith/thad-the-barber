@@ -9,6 +9,7 @@ public static class CustomerMapper
         new(
             customer.Id ?? throw new InvalidOperationException("A Square customer has no id."),
             string.Join(' ', new[] { customer.GivenName, customer.FamilyName }.Where(part => !string.IsNullOrWhiteSpace(part))),
-            customer.PhoneNumber
+            customer.PhoneNumber,
+            customer.ReferenceId == SquareCustomer.TimeOffReferenceId
         );
 }

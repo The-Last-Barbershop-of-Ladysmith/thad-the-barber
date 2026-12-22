@@ -40,7 +40,7 @@ public sealed partial class AdminBookingsService(
             .Where(appointment => appointment.IsActive)
             .OrderBy(appointment => appointment.StartAt)];
         Dictionary<string, SquareCustomer> byId = await customers.GetByIdsAsync(
-            [.. appointments.Select(appointment => appointment.CustomerId).OfType<string>()],
+            [.. appointments.Where(appointment => !appointment.IsTimeOff).Select(appointment => appointment.CustomerId).OfType<string>()],
             cancellationToken);
         TimeSpan fallbackDuration = await GetServiceDurationAsync(cancellationToken);
         DateTimeOffset now = time.GetUtcNow();

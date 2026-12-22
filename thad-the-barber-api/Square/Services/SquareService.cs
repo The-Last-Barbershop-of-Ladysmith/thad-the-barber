@@ -175,15 +175,56 @@ public sealed class SquareService : ISquareService
         return createCustomerResponse.Customer?.Id ?? throw new InvalidOperationException("Square created a customer without an id.");
     }
 
-    public async Task<Appointment> CreateBookingAsync(string customerId, TimeSlot timeSlot, string idempotencyKey, CancellationToken cancellationToken)
+    public async Task<string> GetTimeOffCustomerIdAsync(CancellationToken cancellationToken)
     {
+        SearchCustomersRequest customerSearchRequest = new()
+        {
+            Query = new CustomerQuery
+            {
+                Filter = new CustomerFilter
+                {
+                    ReferenceId = new CustomerTextFilter
+                    {
+                        Exact = SquareCustomer.TimeOffReferenceId,
+                    },
+                },
+            },
+        };
+        SearchCustomersResponse customerSearchResponse = await CallSquareAsync(async () =>
+            await squareClient.Customers.SearchAsync(customerSearchRequest, cancellationToken: cancellationToken));
+        string? existingId = customerSearchResponse.Customers?.FirstOrDefault()?.Id;
+        if (existingId is not null)
+        {
+            return existingId;
+        }
+
+        CreateCustomerRequest createCustomerRequest = new()
+        {
+            IdempotencyKey = SquareCustomer.TimeOffReferenceId,
+            GivenName = Appointment.TimeOffMarker,
+            ReferenceId = SquareCustomer.TimeOffReferenceId,
+        };
+        CreateCustomerResponse createCustomerResponse = await CallSquareAsync(async () =>
+            await squareClient.Customers.CreateAsync(createCustomerRequest, cancellationToken: cancellationToken));
+
+        return createCustomerResponse.Customer?.Id ?? throw new InvalidOperationException("Square created a customer without an id.");
+    }
+
+    public async Task<Appointment> CreateBookingAsync(string customerId, TimeSlot timeSlot, string idempotencyKey, CancellationToken cancellationToken, bool isTimeOff = false)
+    {
+        string customerNote = Appointment.SiteMarker;
+        if (isTimeOff)
+        {
+            customerNote = Appointment.TimeOffMarker;
+        }
+
         CreateBookingRequest createBookingRequest = new()
         {
             IdempotencyKey = idempotencyKey,
             Booking = new Booking
             {
                 CustomerId = customerId,
-                CustomerNote = Appointment.SiteMarker,
+                CustomerNote = customerNote,
                 LocationId = timeSlot.LocationId,
                 StartAt = ToSquareTime(timeSlot.StartAt),
                 AppointmentSegments =

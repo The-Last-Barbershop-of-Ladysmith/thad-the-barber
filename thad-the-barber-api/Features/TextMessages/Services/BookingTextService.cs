@@ -60,7 +60,7 @@ public sealed partial class BookingTextService(
         try
         {
             Appointment? appointment = await square.GetBookingAsync(bookingId, cancellationToken);
-            bool isTextableSquareBooking = appointment is { IsMadeOnThisSite: false, IsActive: true, CustomerId: not null };
+            bool isTextableSquareBooking = appointment is { IsMadeOnThisSite: false, IsTimeOff: false, IsActive: true, CustomerId: not null };
             bool isMadeAfterTheCutoff = appointment?.CreatedAt >= textsFrom;
             if (appointment?.CustomerId is not { } customerId || !isTextableSquareBooking || !isMadeAfterTheCutoff)
             {
