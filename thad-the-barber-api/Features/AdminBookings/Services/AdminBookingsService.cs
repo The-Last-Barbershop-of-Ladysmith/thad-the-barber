@@ -1,11 +1,13 @@
 using System.Security.Cryptography;
 using System.Text;
 using ThadTheBarber.Api.Common.Extensions;
+using ThadTheBarber.Api.Features.AdminBookings.Exceptions;
 using ThadTheBarber.Api.Features.AdminBookings.Mappers;
 using ThadTheBarber.Api.Common.Models;
 using ThadTheBarber.Api.Features.AdminBookings.Models;
 using ThadTheBarber.Api.Features.Booking.Exceptions;
 using ThadTheBarber.Api.Features.Booking.Services;
+using ThadTheBarber.Api.Features.TextMessages.Services;
 using ThadTheBarber.Api.Square.Exceptions;
 using ThadTheBarber.Api.Square.Models;
 using ThadTheBarber.Api.Square.Services;
@@ -17,7 +19,7 @@ namespace ThadTheBarber.Api.Features.AdminBookings.Services;
 /// public site's (<see cref="AvailabilityService"/>: the same hours and the same Square calendar, no override) and a
 /// time taken meanwhile is 409 <c>slot_unavailable</c>, as for a customer (BR-10). Neither the bot check (BR-24) nor the
 /// per-phone and per-IP limits (BR-13) apply, because the caller is the owner. The customer is never texted about what
-/// happens here (BR-25 needs a per-booking consent an admin booking doesn't have). Names and phones are returned to the
+/// happens here unless the owner says the customer asked for it, by ticking the box when booking or pressing Send confirmation text (BR-25). Names and phones are returned to the
 /// owner (the BR-20 exception) but never logged (BR-23): logs carry booking ids only.
 /// </summary>
 public sealed partial class AdminBookingsService(
@@ -25,6 +27,7 @@ public sealed partial class AdminBookingsService(
     AvailabilityService availability,
     BookableServiceResolver resolver,
     CustomerDirectory customers,
+    BookingTextService bookingTexts,
     TimeProvider time,
     ILogger<AdminBookingsService> logger)
 {
@@ -81,6 +84,12 @@ public sealed partial class AdminBookingsService(
         Appointment appointment = await square.CreateBookingAsync(customerId, timeSlot, request.IdempotencyKey.ToString(), cancellationToken);
         LogCreated(appointment.Id);
 
+        string? phone = request.NewCustomer?.Phone ?? PhoneNumbers.ToE164(customer?.Phone);
+        if (request.HasTextConsent && phone is not null)
+        {
+            await bookingTexts.AfterBookedAsync(appointment, phone, cancellationToken);
+        }
+
         return await ToAdminBookingAsync(appointment with { CustomerId = customerId }, cancellationToken);
     }
 
@@ -111,6 +120,7 @@ public sealed partial class AdminBookingsService(
             ?? throw new SlotUnavailableException("The new time is taken or outside the booking window.");
         Appointment moved = await square.RescheduleBookingAsync(appointment.Id, appointment.Version, openTimeSlot.StartAt, cancellationToken);
         LogMoved(moved.Id);
+        await bookingTexts.AfterRescheduledAsync(appointment, moved, cancellationToken);
 
         return await ToAdminBookingAsync(moved with { CustomerId = appointment.CustomerId }, cancellationToken);
     }
@@ -135,6 +145,36 @@ public sealed partial class AdminBookingsService(
 
         await square.CancelBookingAsync(appointment.Id, appointment.Version, cancellationToken);
         LogCancelled(appointment.Id);
+        await bookingTexts.AfterCancelledAsync(appointment, cancellationToken);
+    }
+
+    /// <summary>
+    /// Texts the booking's customer its confirmation, again if one already went; 404 <c>booking_not_found</c>, 409
+    /// <c>booking_cancelled</c>, <c>booking_started</c>, <c>customer_has_no_phone</c> or <c>customer_opted_out</c>, 503
+    /// <c>texts_unavailable</c> when the text couldn't go, and 504 <c>text_uncertain</c> when it may have.
+    /// </summary>
+    public async Task TextConfirmationAsync(string bookingId, CancellationToken cancellationToken)
+    {
+        Appointment appointment = await FindAsync(bookingId, cancellationToken);
+        if (appointment.IsCancelled)
+        {
+            throw new BookingCancelledException($"Booking {bookingId} is {appointment.Status}.");
+        }
+
+        if (!appointment.IsUpcomingAt(time.GetUtcNow()))
+        {
+            throw new BookingStartedException($"Booking {bookingId} started at {appointment.StartAt:O} and is {appointment.Status}.");
+        }
+
+        SquareCustomer? customer = null;
+        if (appointment.CustomerId is not null)
+        {
+            customer = (await customers.GetByIdsAsync([appointment.CustomerId], cancellationToken)).GetValueOrDefault(appointment.CustomerId);
+        }
+
+        string phone = PhoneNumbers.ToE164(customer?.Phone)
+            ?? throw new CustomerHasNoPhoneException($"The customer of booking {bookingId} has no phone to text.");
+        await bookingTexts.SendConfirmationAsync(appointment, phone, cancellationToken);
     }
 
     private async Task<Appointment> FindAsync(string bookingId, CancellationToken cancellationToken) =>

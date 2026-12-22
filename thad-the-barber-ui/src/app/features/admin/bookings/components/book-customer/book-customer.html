@@ -10,7 +10,7 @@
     </div>
     <div class="cal-actions">
       <button pButton type="button" class="cal-pill" data-testid="book-another" (click)="bookAnother()">Book another</button>
-      <button pButton type="button" class="cal-pill" severity="secondary" [outlined]="true" (click)="close()">Close</button>
+      <button pButton type="button" class="cal-pill" severity="secondary" [outlined]="true" data-testid="book-done-close" (click)="close()">Close</button>
     </div>
   </div>
 } @else {
@@ -178,6 +178,18 @@
         }
       </div>
     }
+
+    <div class="cal-check">
+      <p-checkbox
+        inputId="text-customer"
+        data-testid="text-customer"
+        [binary]="true"
+        [disabled]="isSubmitting()"
+        [ngModel]="hasTextConsent()"
+        (ngModelChange)="hasTextConsent.set($event)"
+      />
+      <label for="text-customer">Text them a confirmation and a reminder</label>
+    </div>
 
     <button pButton type="button" class="cal-pill cal-wide" data-testid="book" [disabled]="!isReady()" (click)="book()">
       @if (isSubmitting()) {

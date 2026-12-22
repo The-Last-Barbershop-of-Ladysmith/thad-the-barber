@@ -25,4 +25,7 @@ export enum ProblemCode {
   SquareUnavailable = 'square_unavailable',
   OutsideBookingWindow = 'outside_booking_window',
   CustomerNotFound = 'customer_not_found',
+  CustomerHasNoPhone = 'customer_has_no_phone',
+  CustomerOptedOut = 'customer_opted_out',
+  TextUncertain = 'text_uncertain',
 }

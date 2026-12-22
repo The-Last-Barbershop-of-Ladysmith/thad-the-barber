@@ -27,6 +27,8 @@ public static class AdminBookingsEndpoints
             .WithName("MoveAdminBooking");
         group.MapPost("/bookings/{id}/cancel", CancelBookingAsync)
             .WithName("CancelAdminBooking");
+        group.MapPost("/bookings/{id}/text", TextConfirmationAsync)
+            .WithName("TextAdminBookingConfirmation");
         group.MapGet("/customers", SearchCustomersAsync)
             .WithName("SearchAdminCustomers");
         return api;
@@ -98,6 +100,15 @@ public static class AdminBookingsEndpoints
         AdminBookingsService bookings,
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await bookings.MoveAsync(id, request.StartAt, cancellationToken));
+
+    internal static async Task<NoContent> TextConfirmationAsync(
+        string id,
+        AdminBookingsService bookings,
+        CancellationToken cancellationToken)
+    {
+        await bookings.TextConfirmationAsync(id, cancellationToken);
+        return TypedResults.NoContent();
+    }
 
     /// <summary>204 whether or not it already was cancelled, so a retry after a lost response is safe; 409 <c>booking_started</c> once its start has passed.</summary>
     internal static async Task<NoContent> CancelBookingAsync(

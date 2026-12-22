@@ -31,6 +31,10 @@ export class AdminBookingsService {
     return this.http.post<null>(`${ADMIN_BOOKINGS_URL}/${encodeURIComponent(id)}/cancel`, null);
   }
 
+  textConfirmation(id: string): Observable<null> {
+    return this.http.post<null>(`${ADMIN_BOOKINGS_URL}/${encodeURIComponent(id)}/text`, null);
+  }
+
   /** Never kept: the query and the answer live only in the search box that asked. */
   searchCustomers(query: string): Observable<AdminCustomerDto[]> {
     return this.http.get<AdminCustomerDto[]>(ADMIN_CUSTOMERS_URL, { params: { query } });

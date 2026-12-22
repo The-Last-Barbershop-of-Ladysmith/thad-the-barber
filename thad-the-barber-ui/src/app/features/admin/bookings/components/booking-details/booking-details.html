@@ -35,6 +35,39 @@
         </div>
       </div>
     }
+    @if (textResult(); as result) {
+      <div
+        class="cal-notice"
+        role="status"
+        data-testid="text-result"
+        [class.is-info]="isTextSent()"
+        [class.is-error]="!isTextSent()"
+      >
+        <i class="pi" [class.pi-check]="isTextSent()" [class.pi-exclamation-triangle]="!isTextSent()" aria-hidden="true"></i>
+        <div class="n-body">
+          @switch (result) {
+            @case (textResults.Sent) {
+              <p>Text sent.</p>
+            }
+            @case (textResults.NoPhone) {
+              <p>This customer has no phone on file.</p>
+            }
+            @case (textResults.OptedOut) {
+              <p>This customer replied STOP, so they can’t be texted.</p>
+            }
+            @case (textResults.NotChangeable) {
+              <p>This booking has started or was cancelled.</p>
+            }
+            @case (textResults.MaybeSent) {
+              <p>The text may have gone. Check with the customer before sending it again.</p>
+            }
+            @default {
+              <p>The text didn’t go. Try again.</p>
+            }
+          }
+        </div>
+      </div>
+    }
     @if (error() !== null) {
       <div class="cal-notice is-error" role="alert" data-testid="details-error">
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
@@ -65,12 +98,32 @@
             Cancel booking
           }
         </button>
-        <button type="button" class="cal-link" [disabled]="isSubmitting()" (click)="keep()">Keep booking</button>
+        <button type="button" class="cal-link" data-testid="keep-booking" [disabled]="isSubmitting()" (click)="keep()">Keep booking</button>
       </div>
     } @else {
       @if (booking.canChange) {
         <div class="cal-actions">
           <button pButton type="button" class="cal-pill" data-testid="reschedule" (click)="state.startMove()">Reschedule</button>
+          @if (booking.customer?.phone) {
+            <button
+              pButton
+              type="button"
+              class="cal-pill"
+              severity="secondary"
+              data-testid="send-text"
+              [outlined]="true"
+              [disabled]="isTexting()"
+              (click)="sendText(booking)"
+            >
+              @if (isTexting()) {
+                <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>Sending
+              } @else if (isTextSent()) {
+                Send again
+              } @else {
+                Send confirmation text
+              }
+            </button>
+          }
           <button type="button" class="cal-link is-danger" data-testid="cancel-booking" (click)="isConfirmingCancel.set(true)">
             Cancel booking
           </button>

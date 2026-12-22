@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using ThadTheBarber.Api.Common.Extensions;
 using ThadTheBarber.Api.Features.AdminBookings.Services;
 using ThadTheBarber.Api.Features.TextMessages.Configuration;
+using ThadTheBarber.Api.Features.TextMessages.Exceptions;
 using ThadTheBarber.Api.Features.TextMessages.Models;
 using ThadTheBarber.Api.Square.Models;
 using ThadTheBarber.Api.Square.Services;
@@ -79,6 +80,29 @@ public sealed partial class BookingTextService(
         {
             LogNotHandled(logger, exception, "made on Square");
         }
+    }
+
+    /// <summary>
+    /// The confirmation again, on the owner's asking: it is sent every time, whether or not one went before, and a text
+    /// that can't go is an exception for him to see, unlike <see cref="AfterBookedAsync"/>, which the booking never waits on.
+    /// The booking's reminder is made if it has none.
+    /// </summary>
+    public async Task SendConfirmationAsync(Appointment appointment, string phone, CancellationToken cancellationToken)
+    {
+        ShopDetails shop = await square.GetShopDetailsAsync(cancellationToken);
+        string body = BookingTextMessages.Confirmation(shop.Name, shop.GetTimeZone(), appointment.StartAt, reminders.ManageLink(appointment.Id));
+        SendAttempt attempt = await sender.TrySendAsync(TextKind.Confirmation, appointment.Id, phone, body, cancellationToken);
+        switch (attempt.Outcome)
+        {
+            case SendOutcome.OptedOut:
+                throw new CustomerOptedOutException($"The customer of booking {appointment.Id} replied STOP.");
+            case SendOutcome.Uncertain:
+                throw new TextUncertainException($"Twilio didn't answer for the confirmation text of booking {appointment.Id}.");
+            case not SendOutcome.Sent:
+                throw new TextsUnavailableException($"The confirmation text for booking {appointment.Id} ended {attempt.Outcome}.");
+        }
+
+        await reminders.ScheduleAsync(appointment, phone, cancellationToken);
     }
 
     public async Task AfterCancelledAsync(Appointment appointment, CancellationToken cancellationToken)
