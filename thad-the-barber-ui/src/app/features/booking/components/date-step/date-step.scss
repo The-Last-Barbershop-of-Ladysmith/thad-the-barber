@@ -7,11 +7,17 @@
 
   .calendar-column {
     flex: 1;
+    width: 100%;
     min-width: 0;
     max-width: 32rem;
 
     .calendar-frame {
       position: relative;
+
+      // The picker is inline-flex, so its month and year views would only be as wide as their text.
+      p-datepicker {
+        display: flex;
+      }
 
       .calendar-loading {
         position: absolute;
