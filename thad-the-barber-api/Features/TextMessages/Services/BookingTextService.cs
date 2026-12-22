@@ -45,7 +45,8 @@ public sealed partial class BookingTextService(
     /// A booking Square's notification names that wasn't made on this site gets the texts too, so the customer isn't left
     /// with none now that Square's own are off. The confirmation and the reminder job are made once per booking, so Square
     /// repeating a notification, or sending an update for the same booking, texts nobody twice. A booking made before
-    /// <see cref="TextMessagesSettings.SquareSiteTextsFrom"/>, or one whose customer has no phone, gets none.
+    /// <see cref="TextMessagesSettings.SquareSiteTextsFrom"/>, or one whose customer has no phone, gets none. A text Twilio
+    /// refuses is not retried, since Square isn't told to resend.
     /// </summary>
     public async Task AfterSquareNotificationAsync(string bookingId, CancellationToken cancellationToken)
     {
@@ -58,16 +59,14 @@ public sealed partial class BookingTextService(
         try
         {
             Appointment? appointment = await square.GetBookingAsync(bookingId, cancellationToken);
-            bool isMadeOnSquare = appointment is { IsMadeOnThisSite: false, IsActive: true, CustomerId: not null };
+            bool isTextableSquareBooking = appointment is { IsMadeOnThisSite: false, IsActive: true, CustomerId: not null };
             bool isMadeAfterTheCutoff = appointment?.CreatedAt >= textsFrom;
-            if (!isMadeOnSquare || !isMadeAfterTheCutoff)
+            if (appointment?.CustomerId is not { } customerId || !isTextableSquareBooking || !isMadeAfterTheCutoff)
             {
                 return;
             }
 
-            Dictionary<string, SquareCustomer> found = await customers.GetByIdsAsync([appointment!.CustomerId!], cancellationToken);
-            string? phone = found.GetValueOrDefault(appointment.CustomerId!)?.Phone;
-            string? e164Phone = PhoneNumbers.ToE164(phone);
+            string? e164Phone = PhoneNumbers.ToE164((await customers.GetByIdsAsync([customerId], cancellationToken)).GetValueOrDefault(customerId)?.Phone);
             if (e164Phone is null)
             {
                 LogNoPhone(logger, bookingId);

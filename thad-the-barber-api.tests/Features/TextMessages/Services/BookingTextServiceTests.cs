@@ -13,7 +13,7 @@ public sealed class BookingTextServiceTests
 
     private static readonly DateTimeOffset now = new(2026, 11, 18, 15, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset squareTextsFrom = new(2026, 11, 17, 9, 0, 0, TimeSpan.Zero);
-    private static readonly DateTimeOffset bookingStart =new(2026, 11, 20, 20, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset bookingStart = new(2026, 11, 20, 20, 0, 0, TimeSpan.Zero);
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -158,15 +158,63 @@ public sealed class BookingTextServiceTests
     }
 
     [Theory]
-    [InlineData(-1)]
-    [InlineData(0)]
-    public async Task OnlyABookingMadeAtOrAfterTheCutoffIsTexted(int minutesFromCutoff)
+    [InlineData(-1, 0)]
+    [InlineData(0, 1)]
+    [InlineData(1, 1)]
+    public async Task OnlyABookingMadeAtOrAfterTheCutoffIsTexted(int minutesFromCutoff, int expectedTexts)
     {
         TextHarness texts = SquareSiteHarness(SquareBooking() with { CreatedAt = squareTextsFrom.AddMinutes(minutesFromCutoff) });
 
         await texts.Bookings.AfterSquareNotificationAsync("BOOKING1", Cancellation);
 
-        Assert.Equal(minutesFromCutoff == 0 ? 1 : 0, texts.Twilio.Sent.Count);
+        Assert.Equal(expectedTexts, texts.Twilio.Sent.Count);
+    }
+
+    [Theory]
+    [InlineData(AppointmentStatus.Declined)]
+    [InlineData(AppointmentStatus.NoShow)]
+    [InlineData(AppointmentStatus.CancelledBySeller)]
+    public async Task ASquareBookingThatNoLongerHoldsItsTimeIsNotTexted(AppointmentStatus status)
+    {
+        TextHarness texts = SquareSiteHarness(SquareBooking() with { Status = status });
+
+        await texts.Bookings.AfterSquareNotificationAsync("BOOKING1", Cancellation);
+
+        Assert.Empty(texts.Twilio.Sent);
+    }
+
+    [Fact]
+    public async Task APendingSquareBookingIsTexted()
+    {
+        TextHarness texts = SquareSiteHarness(SquareBooking() with { Status = AppointmentStatus.Pending });
+
+        await texts.Bookings.AfterSquareNotificationAsync("BOOKING1", Cancellation);
+
+        Assert.Single(texts.Twilio.Sent);
+    }
+
+    [Fact]
+    public async Task APhoneThatIsNotAUsNumberIsNotTexted()
+    {
+        TextHarness texts = SquareSiteHarness(SquareBooking(), customerPhone: "12345");
+
+        await texts.Bookings.AfterSquareNotificationAsync("BOOKING1", Cancellation);
+
+        Assert.Empty(texts.Twilio.Sent);
+    }
+
+    [Fact]
+    public async Task WhileTextsAreOffASquareBookingIsNotTexted()
+    {
+        TextHarness texts = TextHarness.Disabled(time: new FakeTimeProvider(now));
+        texts.Settings.SquareSiteTextsFrom = squareTextsFrom;
+        texts.Square.Customers.Add(new SquareCustomer("CUSTOMER1", "Kit Hollander", Phone));
+        texts.HasSquareBooking(SquareBooking());
+
+        await texts.Bookings.AfterSquareNotificationAsync("BOOKING1", Cancellation);
+
+        Assert.Empty(texts.Twilio.Sent);
+        Assert.Empty(texts.Storage.ContentFiles);
     }
 
     [Fact]
@@ -238,6 +286,20 @@ public sealed class BookingTextServiceTests
     }
 
     [Fact]
+    public async Task ASquareBookingMovedLaterTheSameDayGetsItsReminderForTheNewTime()
+    {
+        TextHarness texts = SquareSiteHarness(SquareBooking());
+        await texts.Bookings.AfterSquareNotificationAsync("BOOKING1", Cancellation);
+        texts.Square.Bookings.Clear();
+        texts.HasSquareBooking(SquareBooking() with { StartAt = bookingStart.AddHours(1) });
+
+        await texts.Bookings.AfterSquareNotificationAsync("BOOKING1", Cancellation);
+
+        JsonElement job = JsonDocument.Parse(texts.Storage.ContentFiles["reminders/2026-11-20/BOOKING1.json"]).RootElement;
+        Assert.Equal(bookingStart.AddHours(1), job.GetProperty("startAt").GetDateTimeOffset());
+    }
+
+    [Fact]
     public async Task AFailureReadingTheCustomerNeverEscapes()
     {
         TextHarness texts = SquareSiteHarness(SquareBooking());
@@ -254,7 +316,7 @@ public sealed class BookingTextServiceTests
     {
         TextHarness texts = Harness();
         texts.Settings.SquareSiteTextsFrom = squareTextsFrom;
-        texts.Square.Customers.Add(new SquareCustomer("CUSTOMER1", "Ola Nordmann", customerPhone));
+        texts.Square.Customers.Add(new SquareCustomer("CUSTOMER1", "Kit Hollander", customerPhone));
         texts.HasSquareBooking(appointment);
         return texts;
     }

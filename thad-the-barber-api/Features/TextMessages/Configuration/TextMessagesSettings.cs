@@ -20,7 +20,9 @@ public sealed class TextMessagesSettings
     /// When set, a booking made on Square's own booking site or in Square (it lacks the note this site gives its own) after
     /// this time gets the same confirmation and reminder texts, sent to the phone on its Square customer. Unset, those
     /// bookings get none, which is how it starts: set it to the moment Square's own confirmations and reminders are turned
-    /// off, so a booking made earlier isn't texted by us as well as by Square.
+    /// off, and only once every instance of this API has the change that stamps its own bookings (an older one would leave
+    /// them unstamped and they would be texted without the customer's say). Write it with an offset, such as <c>2026-12-23T14:00:00Z</c>,
+    /// since one without is read as the server's own time. A booking made earlier isn't texted by us as well as by Square.
     /// </summary>
     public DateTimeOffset? SquareSiteTextsFrom { get; set; }
 
