@@ -46,6 +46,9 @@ export class BookingDetails {
   protected readonly textOutcome: WritableSignal<BookingTextOutcome | null> = signal<BookingTextOutcome | null>(null);
   protected readonly textResult: Signal<TextResult | null> = computed((): TextResult | null => {
     const outcome: BookingTextOutcome | null = this.textOutcome();
+    if (this.isConfirmingCancel()) {
+      return null;
+    }
     return outcome?.bookingId === this.state.detail()?.id ? (outcome?.result ?? null) : null;
   });
 

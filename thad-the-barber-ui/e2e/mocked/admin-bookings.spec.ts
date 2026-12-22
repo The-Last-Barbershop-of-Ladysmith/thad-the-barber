@@ -117,7 +117,7 @@ test.describe(
         await page.getByTestId('customer-results').getByRole('button').first().click();
         await page.getByTestId('book').click();
         await expect(page.getByTestId('book-done')).toBeVisible();
-        await page.getByTestId('book-another').click();
+        await page.getByTestId('book-done').locator('xpath=..').getByRole('button', { name: 'Close', exact: true }).click();
         await page.getByTestId('open-slot').nth(1).click();
         await page.getByLabel('Find a customer').fill('marcus');
         await page.getByTestId('customer-results').getByRole('button').first().click();
@@ -146,6 +146,24 @@ test.describe(
 
         await expect.poll((): number => mocked.texts.length).toBe(2);
         expect(mocked.texts).toEqual(['bk_seed-1', 'bk_seed-1']);
+      },
+    );
+
+    test(
+      'hides the text result while a cancel is being confirmed, and shows it again when the booking is kept',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('booking-block').first().click();
+        await page.getByTestId('send-text').click();
+        await expect(page.getByTestId('text-result')).toBeVisible();
+        await page.getByTestId('cancel-booking').click();
+        await expect(page.getByTestId('text-result')).toHaveCount(0);
+        await page.getByTestId('confirm-cancel').locator('xpath=following-sibling::button').click();
+
+        await expect(page.getByTestId('text-result')).toBeVisible();
       },
     );
 
