@@ -37,7 +37,7 @@ describe(
         it(
           'has no hours and no status',
           (): void => {
-            expect(service.businessHours()).toEqual([]);
+            expect(service.weekHours()).toEqual([]);
             expect(service.currentOpenStatus()).toBeNull();
           },
         );
@@ -114,12 +114,16 @@ describe(
         );
 
         it(
-          'lists open days then one closed row',
+          'lists every weekday Monday first, closed days in place',
           (): void => {
-            expect(service.businessHours().map((row: HoursRow): string => toLine(row))).toEqual([
+            expect(service.weekHours().map((row: HoursRow): string => toLine(row))).toEqual([
+              'Monday: closed',
+              'Tuesday: closed',
+              'Wednesday: closed',
+              'Thursday: closed',
+              'Friday: closed',
               'Saturday: 10:00 AM – 7:30 PM',
               'Sunday: 10:00 AM – 4:00 PM',
-              'Monday – Friday: closed',
             ]);
           },
         );
@@ -127,7 +131,7 @@ describe(
         it(
           'keeps the minutes in short ranges only when they are not on the hour',
           (): void => {
-            expect(service.businessHours()[0]?.shortRange).toBe('10 AM – 7:30 PM');
+            expect(service.weekHours()[5]?.shortRange).toBe('10 AM – 7:30 PM');
           },
         );
       },
@@ -185,12 +189,11 @@ describe(
         );
 
         it(
-          'shows one row per day, Saturday before Sunday, with both periods on it',
+          'shows one row per day, with both periods on it',
           (): void => {
-            expect(service.businessHours().map((row: HoursRow): string => toLine(row))).toEqual([
+            expect(service.weekHours().slice(5).map((row: HoursRow): string => toLine(row))).toEqual([
               'Saturday: 9:30 AM – 12:00 PM, 1:00 PM – 7:45 PM',
               'Sunday: 10:00 AM – 4:00 PM',
-              'Monday – Friday: closed',
             ]);
           },
         );
@@ -252,43 +255,6 @@ describe(
           'never counts as open, because the shop is expected to close the same day',
           (): void => {
             expect(service.getShopCurrentStatus({ day: Weekday.Friday, minutes: 20 * 60 }).isOpen).toBe(false);
-          },
-        );
-      },
-    );
-
-    describe(
-      'with closed days that are not neighbours',
-      (): void => {
-        const midweekShop: ShopInfo = {
-          ...TEST_SHOP,
-          hours: [
-            {
-              day: Weekday.Wednesday,
-              opens: '09:00:00',
-              closes: '17:00:00',
-            },
-            {
-              day: Weekday.Saturday,
-              opens: '10:00:00',
-              closes: '14:00:00',
-            },
-          ],
-        };
-
-        beforeEach((): void => {
-          TestBed.inject(Store).dispatch(ShopActions.ShopInfoRequestSuccess({ shopInfo: midweekShop }));
-        });
-
-        it(
-          'gives each run of closed days its own row, joining Sunday to Monday',
-          (): void => {
-            expect(service.businessHours().map(toLine)).toEqual([
-              'Wednesday: 9:00 AM – 5:00 PM',
-              'Saturday: 10:00 AM – 2:00 PM',
-              'Thursday – Friday: closed',
-              'Sunday – Tuesday: closed',
-            ]);
           },
         );
       },

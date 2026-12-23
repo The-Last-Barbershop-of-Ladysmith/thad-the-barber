@@ -54,6 +54,20 @@
     pButton
     type="button"
     size="small"
+    class="cal-pill block-btn"
+    severity="secondary"
+    [outlined]="true"
+    aria-label="Block time off"
+    data-testid="block-time-button"
+    (click)="state.showBlockTime()"
+  >
+    <i class="pi pi-ban" aria-hidden="true"></i>
+    <span class="btn-label">Block time</span>
+  </button>
+  <button
+    pButton
+    type="button"
+    size="small"
     class="cal-pill sync-btn"
     severity="secondary"
     [outlined]="true"
@@ -68,6 +82,7 @@
     <span><i class="sw booked"></i>Booked</span>
     <span><i class="sw mine"></i>Booked just now</span>
     <span><i class="sw open"></i>Open</span>
+    <span><i class="sw timeoff"></i>Time off</span>
   </div>
 </div>
 

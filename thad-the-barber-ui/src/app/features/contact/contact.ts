@@ -15,6 +15,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { ButtonModule } from 'primeng/button';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TextareaModule } from 'primeng/textarea';
 import { map } from 'rxjs';
 import { NoticeMessage } from '../../shared/components/notice-message/notice-message';
@@ -25,11 +26,13 @@ import { ContactPrefill } from '../../shared/models/contact-prefill.model';
 import { Notice } from '../../shared/models/notice.model';
 import { PhoneLinks } from '../../shared/models/phone-links.model';
 import { toProblemNotice } from '../../shared/utils/problem.utils';
+import { askBeforeUnloadWhile } from '../../shared/utils/before-unload.utils';
 import { PHONE_VALIDATORS } from '../../shared/validators/form.validators';
 import { AppState } from '../../store/app.state';
 import { shopFeature } from '../shop/state/shop.feature';
 import { MAX_PHOTOS, MESSAGE_MAX_LENGTH, PHOTO_ACCEPT } from './config/contact-limits';
 import { CONTACT_FAILED_NOTICE, CONTACT_PROBLEM_NOTICES, CONTACT_SENT_NOTICE } from './config/contact-notices';
+import { ContactLeaveConfirmable } from './models/contact-leave-confirmable.model';
 import { ContactFormValue } from './models/contact-form-value.model';
 import { ContactService } from './services/contact.service';
 import { toContactPrefill, toPrefilledMessage } from './utils/contact-prefill.utils';
@@ -46,6 +49,7 @@ type ContactForm = FormGroup<{
     ReactiveFormsModule,
     RouterLink,
     ButtonModule,
+    ConfirmDialogModule,
     TextareaModule,
     TitledPage,
     NoticeMessage,
@@ -56,7 +60,7 @@ type ContactForm = FormGroup<{
   templateUrl: './contact.html',
   styleUrl: './contact.scss',
 })
-export class Contact {
+export class Contact implements ContactLeaveConfirmable {
   private readonly store: Store<AppState> = inject<Store<AppState>>(Store);
   private readonly contactService: ContactService = inject(ContactService);
   private readonly router: Router = inject(Router);
@@ -65,7 +69,7 @@ export class Contact {
 
   protected readonly phoneLinks: Signal<PhoneLinks> = this.store.selectSignal(shopFeature.selectPhoneLinks);
   protected readonly bookingUrl: Signal<string> = this.store.selectSignal(shopFeature.selectBookingUrl);
-  protected readonly isSending: WritableSignal<boolean> = signal(false);
+  readonly isSending: WritableSignal<boolean> = signal(false);
   protected readonly isSent: WritableSignal<boolean> = signal(false);
   protected readonly notice: WritableSignal<Notice | null> = signal(null);
   protected readonly photos: WritableSignal<File[]> = signal([]);
@@ -100,8 +104,24 @@ export class Contact {
     return !this.contactForm.invalid && !this.isSending();
   });
 
+  // A prefilled message that hasn't been touched isn't a draft; the form turns dirty only when the visitor types.
+  readonly hasUnsentDraft: Signal<boolean> = computed((): boolean => {
+    const { message, phone }: ContactFormValue = this.contactFormValue();
+    const hasTypedText: boolean = this.contactForm.dirty && (message.trim() !== '' || phone !== '');
+    return !this.isSent() && (hasTypedText || this.photos().length > 0);
+  });
+
   constructor() {
     this.fillFromNavigationState();
+    askBeforeUnloadWhile(this.hasUnsentDraft);
+  }
+
+  protected writeAnother(): void {
+    this.contactForm.reset();
+    this.contactForm.enable({ emitEvent: false });
+    this.photos.set([]);
+    this.notice.set(null);
+    this.isSent.set(false);
   }
 
   protected send(): void {

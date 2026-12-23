@@ -3,6 +3,8 @@ import { AdminBookingRequestDto } from '../../src/app/features/admin/bookings/dt
 import { AdminBookingDto } from '../../src/app/features/admin/bookings/dtos/admin-booking.dto';
 import { AdminCalendarDto } from '../../src/app/features/admin/bookings/dtos/admin-calendar.dto';
 import { AdminCustomerDto } from '../../src/app/features/admin/bookings/dtos/admin-customer.dto';
+import { TimeOffCancelRequestDto } from '../../src/app/features/admin/bookings/dtos/time-off-cancel-request.dto';
+import { TimeOffRequestDto } from '../../src/app/features/admin/bookings/dtos/time-off-request.dto';
 import { AvailableDay } from '../../src/app/features/booking/dtos/available-day.dto';
 import { TEST_SHOP } from '../../src/testing/test-shop';
 import { servedEnvironment } from './served-environment';
@@ -11,6 +13,7 @@ const BASE: string = servedEnvironment.apiBaseUrl;
 export const ADMIN_BOOKINGS_URL: string = `${BASE}/admin/bookings`;
 export const ADMIN_CUSTOMERS_URL: string = `${BASE}/admin/customers`;
 export const ADMIN_CALENDAR_URL: string = `${BASE}/admin/calendar`;
+export const ADMIN_TIME_OFF_URL: string = `${BASE}/admin/time-off`;
 export const AVAILABILITY_URL: string = `${BASE}/bookings/availability`;
 
 const DAY_MS: number = 86_400_000;
@@ -38,6 +41,8 @@ export interface MockedAdminBookings {
   texts: string[];
   searches: string[];
   shares: string[];
+  blocks: TimeOffRequestDto[];
+  unblocks: string[][];
   scenario: Scenario;
 }
 
@@ -64,6 +69,11 @@ export const MADE_UP_CUSTOMERS: AdminCustomerDto[] = [
     phone: '+15550100199',
   },
 ];
+
+function toMinutes(time: string | null): number {
+  const [hours, minutes]: string[] = (time ?? '00:00:00').split(':');
+  return Number(hours) * 60 + Number(minutes);
+}
 
 /** The shop's calendar day for an instant: en-CA writes YYYY-MM-DD, and date.utils can't be imported here. */
 function dayIn(instant: string): string {
@@ -125,6 +135,7 @@ function toBooking(
     endAt: new Date(Date.parse(startAt) + SLOT_MS).toISOString(),
     canChange: true,
     customer,
+    isTimeOff: false,
   };
 }
 
@@ -166,6 +177,8 @@ export async function mockAdminBookings(page: Page, seed: AdminBookingDto[]): Pr
     texts: [],
     searches: [],
     shares: [],
+    blocks: [],
+    unblocks: [],
     scenario: 'ok',
   };
   const problem: (route: Route,
@@ -296,6 +309,69 @@ export async function mockAdminBookings(page: Page, seed: AdminBookingDto[]): Pr
         mocked.bookings[index] = moved;
         await route.fulfill({ json: moved });
       }
+    },
+  );
+  await page.route(
+    (url: URL): boolean => url.href.startsWith(ADMIN_TIME_OFF_URL),
+    async (route: Route): Promise<void> => {
+      if (await failure(route)) {
+        return;
+      }
+      if (route.request().url().endsWith('/cancel')) {
+        const request: TimeOffCancelRequestDto = route.request().postDataJSON() as TimeOffCancelRequestDto;
+        mocked.unblocks.push(request.bookingIds);
+        mocked.bookings = mocked.bookings.filter((booking: AdminBookingDto): boolean => !request.bookingIds.includes(booking.id));
+        await route.fulfill({ status: 204 });
+        return;
+      }
+      const request: TimeOffRequestDto = route.request().postDataJSON() as TimeOffRequestDto;
+      mocked.blocks.push(request);
+      const inTheSpan: AdminBookingDto[] = [];
+      const toBlock: string[] = [];
+      for (let day: Date = new Date(`${request.from}T00:00:00Z`); day.toISOString().slice(0, 10) <= request.to; day = new Date(day.getTime() + DAY_MS)) {
+        const date: string = day.toISOString().slice(0, 10);
+        for (let slot: number = 0; slot < 12; slot++) {
+          const startAt: number = Date.parse(`${date}T20:00:00Z`) + slot * SLOT_MS;
+          const minutes: number = 10 * 60 + slot * 30;
+          const isTouching: boolean = request.startTime === null
+            || (minutes < toMinutes(request.endTime) && toMinutes(request.startTime) < minutes + 30);
+          const held: AdminBookingDto | undefined = mocked.bookings.find(
+            (booking: AdminBookingDto): boolean => Date.parse(booking.startAt) === startAt,
+          );
+          if (isTouching && held !== undefined && !held.isTimeOff) {
+            inTheSpan.push(held);
+          } else if (isTouching && held === undefined && startAt > now() + 2 * 3_600_000) {
+            toBlock.push(new Date(startAt).toISOString());
+          }
+        }
+      }
+      if (inTheSpan.length > 0) {
+        await route.fulfill({
+          status: 409,
+          contentType: 'application/problem+json',
+          json: {
+            type: 'about:blank',
+            title: 'Bookings are in the way.',
+            status: 409,
+            code: 'time_off_conflict',
+            bookings: inTheSpan,
+          },
+        });
+        return;
+      }
+      const blocked: AdminBookingDto[] = toBlock.map((startAt: string, index: number): AdminBookingDto => ({
+        ...toBooking(
+          `bk_off-${mocked.blocks.length}-${index}`,
+          startAt,
+          null,
+        ),
+        isTimeOff: true,
+      }));
+      mocked.bookings.push(...blocked);
+      await route.fulfill({
+        status: 201,
+        json: blocked,
+      });
     },
   );
   await page.route(

@@ -45,7 +45,7 @@ public sealed partial class CalendarSyncService(
     {
         string eventId = CalendarEventIds.ForBooking(squareBookingId);
         Appointment? appointment = await square.GetBookingAsync(squareBookingId, cancellationToken);
-        if (appointment is null || !appointment.IsActive)
+        if (appointment is null || !appointment.IsActive || appointment.IsTimeOff)
         {
             await google.DeleteEventAsync(eventId, cancellationToken);
             return;

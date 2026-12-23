@@ -18,6 +18,8 @@ async function openContactPage(page: Page): Promise<void> {
 test.describe(
   'contact',
   (): void => {
+    test.use({ reducedMotion: 'reduce' });
+
     test(
       'the footer link opens the page, with the shop phone and Square link above the form',
       async ({ page }: { page: Page; }): Promise<void> => {

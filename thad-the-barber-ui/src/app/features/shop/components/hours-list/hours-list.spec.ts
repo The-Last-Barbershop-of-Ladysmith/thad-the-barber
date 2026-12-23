@@ -112,36 +112,21 @@ describe(
     );
 
     describe(
-      'stacked',
-      (): void => {
-        it(
-          'writes each day and its short times on one line, closed spans last',
-          (): void => {
-            const element: HTMLElement = render(TEST_SHOP, HoursListVariant.Stacked);
-
-            expect(toTexts(element.querySelectorAll('.stack > span'))).toEqual([
-              'Saturday · 10 AM – 7:30 PM',
-              'Sunday · 10 AM – 4 PM',
-              'Closed Monday – Friday',
-            ]);
-          },
-        );
-      },
-    );
-
-    describe(
       'compact',
       (): void => {
         it(
-          'uses short day names and short times',
+          'lists every weekday Monday first with short names and times, closed days in place like the Hours page',
           (): void => {
             const element: HTMLElement = render(splitShiftShop, HoursListVariant.Compact);
 
             expect(toTexts(element.querySelectorAll('.compact > span'))).toEqual([
+              'Mon · Closed',
+              'Tue · Closed',
               'Wed · 9 AM – 12 PM, 1 PM – 5:30 PM',
+              'Thu · Closed',
+              'Fri · Closed',
               'Sat · 10 AM – 2 PM',
-              'Closed Thu – Fri',
-              'Closed Sun – Tue',
+              'Sun · Closed',
             ]);
           },
         );

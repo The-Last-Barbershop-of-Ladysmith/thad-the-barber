@@ -1,0 +1,13 @@
+@if (isShown()) {
+  <p-selectbutton
+    class="seg"
+    optionLabel="label"
+    optionValue="value"
+    ariaLabel="What to do with this time"
+    data-testid="slot-mode"
+    [options]="modes"
+    [allowEmpty]="false"
+    [ngModel]="state.panel()"
+    (onChange)="onMode($event.value)"
+  />
+}

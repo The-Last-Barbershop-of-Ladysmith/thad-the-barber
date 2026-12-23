@@ -452,3 +452,42 @@
     background: var(--p-brand-success);
   }
 }
+
+.cal-plan {
+  padding: 0.75rem 1rem;
+  border-radius: 0.875rem;
+  background: cream(6);
+  color: var(--p-surface-100);
+
+  b {
+    color: var(--p-surface-50);
+  }
+}
+
+.cal-conflicts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--p-surface-100);
+  }
+
+  b {
+    display: block;
+    color: var(--p-surface-50);
+  }
+
+  .more {
+    color: var(--p-surface-300);
+  }
+}

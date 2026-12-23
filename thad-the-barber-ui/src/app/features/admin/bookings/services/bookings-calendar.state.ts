@@ -7,12 +7,15 @@ import { DayRange } from '../../../booking/models/day-range.model';
 import { ShopOpeningHours } from '../../../shop/models/shop-opening-hours.model';
 import { shopFeature } from '../../../shop/state/shop.feature';
 import { AdminBookingDto } from '../dtos/admin-booking.dto';
+import { BlockSeed } from '../models/block-seed.model';
 import { CalendarPanel } from '../models/calendar-panel.model';
 import { CalendarView } from '../models/calendar-view.model';
 import { DaySummary } from '../models/day-summary.model';
 import { OpenSlot } from '../models/open-slot.model';
 import { OpenSlotPick } from '../models/open-slot-pick.model';
 import { PickedCustomer } from '../models/picked-customer.model';
+import { TimeOffRun } from '../models/time-off-run.model';
+import { TimeOffSelection } from '../models/time-off-selection.model';
 import { adminBookingsFeature } from '../state/admin-bookings.feature';
 import {
   clampDay,
@@ -52,6 +55,8 @@ export class BookingsCalendarState {
   readonly detail: WritableSignal<AdminBookingDto | null> = signal<AdminBookingDto | null>(null);
   readonly moving: WritableSignal<AdminBookingDto | null> = signal<AdminBookingDto | null>(null);
   readonly moveTarget: WritableSignal<OpenSlotPick | null> = signal<OpenSlotPick | null>(null);
+  readonly blockSeed: WritableSignal<BlockSeed | null> = signal<BlockSeed | null>(null);
+  readonly timeOffSelection: WritableSignal<TimeOffSelection | null> = signal<TimeOffSelection | null>(null);
   /** Kept when a booking is refused or the time changes, so the owner never searches again (BR-10). */
   readonly customer: WritableSignal<PickedCustomer | null> = signal<PickedCustomer | null>(null);
   readonly isPhone: WritableSignal<boolean> = signal<boolean>(false);
@@ -247,6 +252,50 @@ export class BookingsCalendarState {
     this.panel.set(CalendarPanel.None);
   }
 
+  /** Opens the Block time sheet from the toolbar, for whole days starting at the picked day. */
+  showBlockTime(): void {
+    this.closePanel();
+    this.blockSeed.set({
+      day: this.selectedDay() ?? this.anchor(),
+      minutes: null,
+    });
+    this.panel.set(CalendarPanel.BlockTime);
+  }
+
+  /** Switches the sheet from booking the picked open time to blocking it. */
+  blockPickedTime(): void {
+    const pick: OpenSlotPick | null = this.openSlot();
+    if (pick === null) {
+      return;
+    }
+    this.blockSeed.set({
+      day: pick.day,
+      minutes: pick.minutes,
+    });
+    this.panel.set(CalendarPanel.BlockTime);
+  }
+
+  bookPickedTime(): void {
+    this.blockSeed.set(null);
+    this.panel.set(CalendarPanel.Book);
+  }
+
+  seeTimeOff(day: string, run: TimeOffRun): void {
+    if (this.moving() !== null) {
+      return;
+    }
+    this.openSlot.set(null);
+    this.detail.set(null);
+    this.timeOffSelection.set({ day, run });
+    this.panel.set(CalendarPanel.TimeOff);
+  }
+
+  showTimeOffResult(): void {
+    this.timeOffSelection.set(null);
+    this.blockSeed.set(null);
+    this.panel.set(CalendarPanel.TimeOffResult);
+  }
+
   showLinkCalendar(): void {
     const isOpen: boolean = this.panel() === CalendarPanel.LinkCalendar;
     this.closePanel();
@@ -269,6 +318,8 @@ export class BookingsCalendarState {
     this.panel.set(CalendarPanel.None);
     this.openSlot.set(null);
     this.detail.set(null);
+    this.blockSeed.set(null);
+    this.timeOffSelection.set(null);
   }
 
   private firstReachable(): string {

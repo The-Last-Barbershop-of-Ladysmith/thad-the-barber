@@ -44,6 +44,7 @@ function booking(
     endAt,
     canChange: true,
     customer: null,
+    isTimeOff: false,
   };
 }
 
@@ -183,6 +184,57 @@ describe('calendar utils', (): void => {
     expect(summary.bookings.map((slot: { durationMinutes: number; }): number => slot.durationMinutes)).toEqual([30, 45]);
     expect(summary.openSlots.map((slot: { minutes: number; }): number => slot.minutes)).toEqual([600, 690]);
     expect(summary.hasHours).toBe(true);
+  });
+
+  it('keeps a time off out of the bookings and joins the ones that touch into one block', (): void => {
+    const timeOff: AdminBookingDto[] = [
+      {
+        ...booking(
+          't2',
+          '2026-12-01T20:30:00Z',
+          '2026-12-01T21:00:00Z',
+        ),
+        isTimeOff: true,
+      },
+      {
+        ...booking(
+          't1',
+          '2026-12-01T20:00:00Z',
+          '2026-12-01T20:30:00Z',
+        ),
+        isTimeOff: true,
+      },
+      {
+        ...booking(
+          't3',
+          '2026-12-01T22:00:00Z',
+          '2026-12-01T22:30:00Z',
+        ),
+        isTimeOff: true,
+      },
+    ];
+
+    const summary: ReturnType<typeof toDaySummary> = toDaySummary(
+      '2026-12-01',
+      timeOff,
+      [],
+      HOURS,
+      ZONE,
+    );
+
+    expect(summary.bookings).toEqual([]);
+    expect(summary.timeOff).toEqual([
+      {
+        bookingIds: ['t1', 't2'],
+        minutes: 600,
+        durationMinutes: 60,
+      },
+      {
+        bookingIds: ['t3'],
+        minutes: 720,
+        durationMinutes: 30,
+      },
+    ]);
   });
 
   it('puts a late evening booking on the shop day it falls on, not the UTC day', (): void => {

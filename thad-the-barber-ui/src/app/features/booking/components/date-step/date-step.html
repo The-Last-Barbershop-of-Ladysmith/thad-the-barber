@@ -26,6 +26,7 @@
           [disabledDates]="closedDates()"
           [showOtherMonths]="false"
           (onMonthChange)="showMonth($event)"
+          (onYearChange)="showYear($event)"
         >
           <ng-template #date let-dateMeta>
             <span class="calendar-day">
@@ -52,7 +53,12 @@
       <span class="legend-swatch"><span class="filling-up-dot"></span></span>
       Filling up, fewer than {{ fillingUpBelow }} times left
     </p>
-    <p class="legend-entry is-muted"><span class="legend-swatch is-unavailable"></span>Closed or full</p>
+    <p class="legend-entry is-muted">
+      <span class="legend-swatch is-unavailable" aria-hidden="true"
+        ><span class="legend-day">8</span></span
+      >
+      Closed or full
+    </p>
     <p class="legend-note">
       Times show on the shop's clock. Questions? Call or text
       <a class="inline-link" [href]="phone().tel">{{ phone().display }}</a>.

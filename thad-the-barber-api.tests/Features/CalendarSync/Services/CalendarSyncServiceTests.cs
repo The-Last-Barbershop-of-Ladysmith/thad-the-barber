@@ -86,6 +86,21 @@ public sealed class CalendarSyncServiceTests
     }
 
     [Fact]
+    public async Task ATimeOffNeverBecomesAnEvent()
+    {
+        Appointment timeOff = await _square.CreateBookingAsync(
+            "C-TIME-OFF",
+            _square.TimeSlots.Single(timeSlot => timeSlot.StartAt == openTime),
+            Guid.NewGuid().ToString(),
+            Cancellation,
+            isTimeOff: true);
+
+        await Service().SyncBookingAsync(timeOff.Id, Cancellation);
+
+        Assert.Empty(_google.Events);
+    }
+
+    [Fact]
     public async Task ABookingSquareHasNoLongerDeletesItsEvent()
     {
         await Service().SyncBookingAsync("bk_gone", Cancellation);

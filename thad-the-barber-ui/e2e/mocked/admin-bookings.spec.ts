@@ -87,6 +87,50 @@ test.describe(
     );
 
     test(
+      'blocks an open time from the same sheet, shows it as time off, and opens it again',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('open-slot').first().click();
+        await page.getByTestId('slot-mode').getByRole('button').nth(1).click();
+        await expect(page.getByTestId('block-time')).toBeVisible();
+        await page.getByTestId('block-submit').click();
+
+        await expect(page.getByTestId('time-off-result')).toBeVisible();
+        expect(mocked.blocks).toHaveLength(1);
+        await page.getByTestId('sheet-close').click();
+        await expect(page.getByTestId('time-off-block')).toHaveCount(1);
+
+        await page.getByTestId('time-off-block').click();
+        await page.getByTestId('unblock').click();
+
+        await expect(page.getByTestId('time-off-result')).toBeVisible();
+        expect(mocked.unblocks).toHaveLength(1);
+        await page.getByTestId('sheet-close').click();
+        await expect(page.getByTestId('time-off-block')).toHaveCount(0);
+      },
+    );
+
+    test(
+      'refuses a whole day that has a booking in it, and lists the booking',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('booking-block').first().locator('xpath=..').getByTestId('open-slot').first().click();
+        await page.getByTestId('slot-mode').getByRole('button').nth(1).click();
+        await page.locator('#block-all-day').check();
+
+        await expect(page.getByTestId('block-conflicts')).toBeVisible();
+        await expect(page.getByTestId('block-submit')).toBeDisabled();
+        expect(mocked.blocks).toHaveLength(0);
+      },
+    );
+
+    test(
       'adds a new customer with a name and a 10-digit phone, created when it is booked',
       async ({ page }: { page: Page; }): Promise<void> => {
         const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());

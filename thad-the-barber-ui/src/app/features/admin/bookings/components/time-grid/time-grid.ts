@@ -94,7 +94,12 @@ export class TimeGrid {
 
   protected isOff(day: string): boolean {
     const summary: DaySummary = this.state.summaryOf(day);
-    return summary.openSlots.length === 0 && summary.bookings.length === 0;
+    return summary.openSlots.length === 0 && summary.bookings.length === 0 && summary.timeOff.length === 0;
+  }
+
+  protected isBlocked(day: string): boolean {
+    const summary: DaySummary = this.state.summaryOf(day);
+    return summary.openSlots.length === 0 && summary.bookings.length === 0 && summary.timeOff.length > 0;
   }
 
   protected isFilling(day: string): boolean {
@@ -152,7 +157,7 @@ export class TimeGrid {
         top: closes,
         height: end - closes,
       });
-      if (this.isOff(day) && summary.hasHours) {
+      if ((this.isOff(day) || this.isBlocked(day)) && summary.hasHours) {
         offLabel = 'Time off';
       }
     }

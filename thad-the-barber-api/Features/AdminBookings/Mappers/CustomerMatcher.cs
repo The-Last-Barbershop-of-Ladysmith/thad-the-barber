@@ -29,6 +29,7 @@ public static class CustomerMatcher
         }
 
         return [.. customers
+            .Where(customer => !customer.IsTimeOff)
             .Where(isMatch)
             .OrderBy(customer => CustomerNames.Fold(customer.Name), StringComparer.Ordinal)
             .ThenBy(customer => PhoneNumbers.ToTenDigits(customer.Phone), StringComparer.Ordinal)

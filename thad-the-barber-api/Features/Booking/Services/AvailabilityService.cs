@@ -26,15 +26,8 @@ public sealed class AvailabilityService(ISquareService square, BookableServiceRe
     public async Task<List<AvailableDay>> GetAvailableDaysAsync(DateOnly firstDay, DateOnly lastDay, CancellationToken cancellationToken)
     {
         ShopDetails shopDetails = await square.GetShopDetailsAsync(cancellationToken);
-        BookingProfile bookingProfile = await square.GetBookingProfileAsync(shopDetails.LocationId, cancellationToken);
         TimeZoneInfo shopTimeZone = TimeZoneInfo.FindSystemTimeZoneById(shopDetails.TimeZone);
-        DateTimeRange range = shopTimeZone.GetDateRange(firstDay, lastDay);
-        DateTimeRange bookingWindow = GetBookingWindow(bookingProfile);
-
-        DateTimeRange searchRange = range.Intersect(bookingWindow)
-            ?? throw new OutsideBookingWindowException($"{range} doesn't overlap the booking window {bookingWindow}.");
-        BookableService bookableService = await resolver.ResolveAsync(cancellationToken);
-        List<TimeSlot> timeSlots = await square.SearchAvailableTimeSlotsAsync(shopDetails.LocationId, bookableService, searchRange, cancellationToken);
+        List<TimeSlot> timeSlots = await GetTimeSlotsAsync(firstDay, lastDay, cancellationToken);
 
         return timeSlots
             .OrderBy(timeSlot => timeSlot.StartAt)
@@ -44,6 +37,26 @@ public sealed class AvailabilityService(ISquareService square, BookableServiceRe
                 [.. day.Select(timeSlot => timeSlot.StartAt)]
             ))
             .ToList();
+    }
+
+    /// <summary>
+    /// The open times themselves, whole (an owner booking one needs the team member and service), for the days from
+    /// <paramref name="firstDay"/> through <paramref name="lastDay"/> in the same window and limit as
+    /// <see cref="GetAvailableDaysAsync"/>.
+    /// </summary>
+    public async Task<List<TimeSlot>> GetTimeSlotsAsync(DateOnly firstDay, DateOnly lastDay, CancellationToken cancellationToken)
+    {
+        ShopDetails shopDetails = await square.GetShopDetailsAsync(cancellationToken);
+        BookingProfile bookingProfile = await square.GetBookingProfileAsync(shopDetails.LocationId, cancellationToken);
+        TimeZoneInfo shopTimeZone = TimeZoneInfo.FindSystemTimeZoneById(shopDetails.TimeZone);
+        DateTimeRange range = shopTimeZone.GetDateRange(firstDay, lastDay);
+        DateTimeRange bookingWindow = GetBookingWindow(bookingProfile);
+
+        DateTimeRange searchRange = range.Intersect(bookingWindow)
+            ?? throw new OutsideBookingWindowException($"{range} doesn't overlap the booking window {bookingWindow}.");
+        BookableService bookableService = await resolver.ResolveAsync(cancellationToken);
+
+        return await square.SearchAvailableTimeSlotsAsync(shopDetails.LocationId, bookableService, searchRange, cancellationToken);
     }
 
     /// <summary>
