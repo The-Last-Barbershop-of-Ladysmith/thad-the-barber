@@ -168,6 +168,13 @@ export class BlockTime {
     this.openField.set(this.openField() === field ? null : field);
   }
 
+  protected closeCalendar(event: Event): void {
+    if (this.openField() !== null) {
+      event.stopPropagation();
+      this.openField.set(null);
+    }
+  }
+
   protected onFrom(date: Date): void {
     const wasOneDay: boolean = this.isOneDay();
     this.fromDate.set(date);

@@ -12,6 +12,7 @@ import {
   retry,
   switchMap,
   throwError,
+  timer,
   withLatestFrom,
 } from 'rxjs';
 import { ProblemCode } from '../../../../shared/models/problem-code.model';
@@ -29,8 +30,15 @@ import { toAdminBookingsError, toTimeOffConflicts } from '../utils/bookings-erro
 import * as AdminBookingsActions from './admin-bookings.actions';
 import { adminBookingsFeature } from './admin-bookings.feature';
 
-/** Square can answer late right after hundreds of changes, as when a month of time off is opened again; reading twice shows the calendar. */
+/** Square can answer late right after hundreds of changes, as when a month of time off is opened again; a read it didn't answer is tried once more. */
 const READ_RETRY_DELAY_MS: number = 1500;
+
+function retryWhenSquareIsDown(error: unknown): Observable<number> {
+  if (toAdminBookingsError(error) === AdminBookingsError.Down) {
+    return timer(READ_RETRY_DELAY_MS);
+  }
+  return throwError((): unknown => error);
+}
 
 /** A range wholly outside the booking window has no open times; the bookings in it still show. */
 function loadOpenDays(availability: AvailabilityService, dayRange: DayRange): Observable<AvailableDay[]> {
@@ -61,7 +69,7 @@ export const loadAdminBookings: FunctionalEffect = createEffect(
           bookings: service.list(dayRange),
           openDays: loadOpenDays(availability, dayRange),
         }).pipe(
-          retry({ count: 1, delay: READ_RETRY_DELAY_MS }),
+          retry({ count: 1, delay: retryWhenSquareIsDown }),
           map(({ bookings, openDays }: { bookings: AdminBookingDto[]; openDays: AvailableDay[]; }): Action =>
             AdminBookingsActions.AdminBookingsRequestSuccess({ bookings, openDays })),
           catchError((error: unknown): Observable<Action> =>

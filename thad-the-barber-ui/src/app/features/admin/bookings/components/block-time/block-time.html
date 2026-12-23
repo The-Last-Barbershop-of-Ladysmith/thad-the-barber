@@ -3,20 +3,29 @@
 
   <div class="cal-two">
     <div class="form-field" [class.col-span-full]="openField() === fields.From">
-      <label for="block-from">From <span class="cal-required" aria-hidden="true">*</span></label>
+      <label id="block-from-label" for="block-from">From <span class="cal-required" aria-hidden="true">*</span></label>
       <input
         pInputText
         readonly
         id="block-from"
         aria-required="true"
+        aria-haspopup="dialog"
+        aria-controls="block-from-calendar"
         [attr.aria-expanded]="openField() === fields.From"
         [value]="fromLabel()"
         [disabled]="isSubmitting()"
         (click)="toggleCalendar(fields.From)"
+        (keydown.enter)="toggleCalendar(fields.From)"
+        (keydown.space)="$event.preventDefault(); toggleCalendar(fields.From)"
+        (keydown.escape)="closeCalendar($event)"
       />
       @if (openField() === fields.From) {
         <p-datepicker
+          id="block-from-calendar"
+          role="group"
+          ariaLabelledBy="block-from-label"
           [inline]="true"
+          [disabled]="isSubmitting()"
           [ngModel]="fromDate()"
           [minDate]="minDate()"
           [maxDate]="maxDate()"
@@ -25,20 +34,29 @@
       }
     </div>
     <div class="form-field" [class.col-span-full]="openField() === fields.To">
-      <label for="block-to">Through <span class="cal-required" aria-hidden="true">*</span></label>
+      <label id="block-to-label" for="block-to">Through <span class="cal-required" aria-hidden="true">*</span></label>
       <input
         pInputText
         readonly
         id="block-to"
         aria-required="true"
+        aria-haspopup="dialog"
+        aria-controls="block-to-calendar"
         [attr.aria-expanded]="openField() === fields.To"
         [value]="toLabel()"
         [disabled]="isSubmitting()"
         (click)="toggleCalendar(fields.To)"
+        (keydown.enter)="toggleCalendar(fields.To)"
+        (keydown.space)="$event.preventDefault(); toggleCalendar(fields.To)"
+        (keydown.escape)="closeCalendar($event)"
       />
       @if (openField() === fields.To) {
         <p-datepicker
+          id="block-to-calendar"
+          role="group"
+          ariaLabelledBy="block-to-label"
           [inline]="true"
+          [disabled]="isSubmitting()"
           [ngModel]="toDate()"
           [minDate]="fromDate()"
           [maxDate]="maxDate()"
