@@ -124,10 +124,10 @@ describe('calendar utils', (): void => {
   });
 
   it('labels a month, a week across two months and a day', (): void => {
-    expect(rangeLabel(CalendarView.Month, '2026-12-15')).toBe('December 2026');
-    expect(rangeLabel(CalendarView.Week, '2026-12-02')).toBe('Nov 29 – Dec 5');
-    expect(rangeLabel(CalendarView.Week, '2026-12-09')).toBe('Dec 6 – 12');
-    expect(rangeLabel(CalendarView.Day, '2026-12-02')).toBe('Wed, Dec 2');
+    expect(rangeLabel(CalendarView.Month, '2026-12-15')).toBe('Dec 2026');
+    expect(rangeLabel(CalendarView.Week, '2026-12-02')).toBe('11/29 – 12/5');
+    expect(rangeLabel(CalendarView.Week, '2026-12-09')).toBe('12/6 – 12/12');
+    expect(rangeLabel(CalendarView.Day, '2026-12-02')).toBe('Wed 12/2');
   });
 
   it('draws the grid from the earliest opening hour to the latest closing hour', (): void => {

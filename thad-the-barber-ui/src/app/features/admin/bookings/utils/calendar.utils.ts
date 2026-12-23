@@ -3,8 +3,8 @@ import { DayRange } from '../../../booking/models/day-range.model';
 import { ShopOpeningHours } from '../../../shop/models/shop-opening-hours.model';
 import {
   addDays,
-  formatMonthDay,
-  formatShortDate,
+  formatNumericDate,
+  formatNumericDateWithWeekday,
   fromIsoDate,
   fromTimeOfDay,
   toIsoDate,
@@ -129,20 +129,19 @@ export function clampDay(
   return day > lastDay ? lastDay : day;
 }
 
-/** "December 2026", "Nov 29 – Dec 5" or "Tue, Dec 1": what the title button shows. */
+/** "Dec 2026", "11/29 – 12/5" or "Tue 12/1": what the title button shows. */
 export function rangeLabel(view: CalendarView, anchor: string): string {
   if (view === CalendarView.Day) {
-    return formatShortDate(fromIsoDate(anchor));
+    return formatNumericDateWithWeekday(fromIsoDate(anchor));
   }
   if (view === CalendarView.Month) {
     const date: Date = fromIsoDate(anchor);
-    return `${date.toLocaleString('en-US', { month: 'long' })} ${date.getFullYear()}`;
+    return `${date.toLocaleString('en-US', { month: 'short' })} ${date.getFullYear()}`;
   }
   const days: string[] = weekDays(anchor);
   const first: Date = fromIsoDate(days[0] ?? anchor);
   const last: Date = fromIsoDate(days[DAYS_PER_WEEK - 1] ?? anchor);
-  const lastLabel: string = first.getMonth() === last.getMonth() ? String(last.getDate()) : formatMonthDay(last);
-  return `${formatMonthDay(first)} – ${lastLabel}`;
+  return `${formatNumericDate(first)} – ${formatNumericDate(last)}`;
 }
 
 /** The hours the grid covers: the earliest opening to the latest closing in the week, in whole hours. */
