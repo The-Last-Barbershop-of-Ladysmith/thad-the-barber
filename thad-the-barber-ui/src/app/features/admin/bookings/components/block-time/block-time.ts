@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
-import { DatePickerModule } from 'primeng/datepicker';
+import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { formatLongDate, formatMinutes, fromIsoDate, toIsoDate } from '../../../../../shared/utils/date.utils';
 import { AppState } from '../../../../../store/app.state';
@@ -37,7 +37,7 @@ interface TimeChoice {
     FormsModule,
     ButtonModule,
     CheckboxModule,
-    DatePickerModule,
+    InputTextModule,
     SelectModule,
     SlotMode,
   ],
@@ -69,8 +69,8 @@ export class BlockTime {
   protected readonly error: Signal<AdminBookingsError | null> = this.store.selectSignal(adminBookingsFeature.selectSubmitError);
   protected readonly serverConflicts: Signal<AdminBookingDto[]> = this.store.selectSignal(adminBookingsFeature.selectTimeOffConflicts);
   protected readonly errors: typeof AdminBookingsError = AdminBookingsError;
-  protected readonly minDate: Signal<Date> = computed((): Date => fromIsoDate(this.state.today()));
-  protected readonly maxDate: Signal<Date> = computed((): Date => fromIsoDate(this.state.lastDay()));
+  protected readonly fromDay: Signal<string> = computed((): string => toIsoDate(this.fromDate()));
+  protected readonly toDay: Signal<string> = computed((): string => toIsoDate(this.toDate()));
   protected readonly maxListed: number = MAX_LISTED_BOOKINGS;
 
   protected readonly startChoices: Signal<TimeChoice[]> = computed((): TimeChoice[] =>
@@ -85,16 +85,19 @@ export class BlockTime {
       this.bounds().end,
       TIME_OFF_STEP_MINUTES,
     )));
+  protected readonly isOneDay: Signal<boolean> = computed(
+    (): boolean => this.fromDay() === this.toDay(),
+  );
   protected readonly isTooLong: Signal<boolean> = computed(
-    (): boolean => daysBetween(toIsoDate(this.fromDate()), toIsoDate(this.toDate())) >= MAX_TIME_OFF_DAYS,
+    (): boolean => daysBetween(this.fromDay(), this.toDay()) >= MAX_TIME_OFF_DAYS,
   );
   protected readonly request: Signal<TimeOffRequestDto | null> = computed((): TimeOffRequestDto | null => {
     if (this.isTooLong()) {
       return null;
     }
     return {
-      from: toIsoDate(this.fromDate()),
-      to: toIsoDate(this.toDate()),
+      from: this.fromDay(),
+      to: this.toDay(),
       startTime: this.isAllDay() ? null : toTimeOfDay(this.startMinutes()),
       endTime: this.isAllDay() ? null : toTimeOfDay(this.endMinutes()),
     };
@@ -118,12 +121,11 @@ export class BlockTime {
   );
   protected readonly summary: Signal<string> = computed((): string => {
     const first: string = formatLongDate(this.fromDate());
-    const isOneDay: boolean = toIsoDate(this.fromDate()) === toIsoDate(this.toDate());
     const hours: string = `${formatMinutes(this.startMinutes())} to ${formatMinutes(this.endMinutes())}`;
-    if (isOneDay) {
+    if (this.isOneDay()) {
       return `${first}, ${this.isAllDay() ? 'all day' : hours}`;
     }
-    const days: number = daysBetween(toIsoDate(this.fromDate()), toIsoDate(this.toDate())) + 1;
+    const days: number = daysBetween(this.fromDay(), this.toDay()) + 1;
     return `${days} days, ${first} to ${formatLongDate(this.toDate())}, ${this.isAllDay() ? 'all open hours' : `${hours} each day`}`;
   });
 
@@ -147,22 +149,36 @@ export class BlockTime {
     });
   }
 
-  protected onFrom(date: Date | null): void {
-    if (date === null) {
+  protected onFromInput(event: Event): void {
+    this.onFrom((event.target as HTMLInputElement).value);
+  }
+
+  protected onToInput(event: Event): void {
+    this.onTo((event.target as HTMLInputElement).value);
+  }
+
+  private onFrom(day: string): void {
+    if (!this.isInRange(day)) {
       return;
     }
+    const date: Date = fromIsoDate(day);
+    const wasOneDay: boolean = this.isOneDay();
     this.fromDate.set(date);
     if (this.toDate() < date) {
       this.toDate.set(date);
     }
+    this.checkAllDayForSeveralDays(wasOneDay);
     this.clearRefusal();
   }
 
-  protected onTo(date: Date | null): void {
-    if (date === null) {
+  private onTo(day: string): void {
+    if (!this.isInRange(day)) {
       return;
     }
+    const date: Date = fromIsoDate(day);
+    const wasOneDay: boolean = this.isOneDay();
     this.toDate.set(date < this.fromDate() ? this.fromDate() : date);
+    this.checkAllDayForSeveralDays(wasOneDay);
     this.clearRefusal();
   }
 
@@ -188,6 +204,16 @@ export class BlockTime {
     const request: TimeOffRequestDto | null = this.request();
     if (request !== null && this.canBlock()) {
       this.store.dispatch(AdminBookingsActions.AdminTimeOffBlock({ request }));
+    }
+  }
+
+  private isInRange(day: string): boolean {
+    return day >= this.state.today() && day <= this.state.lastDay();
+  }
+
+  private checkAllDayForSeveralDays(wasOneDay: boolean): void {
+    if (wasOneDay && !this.isOneDay()) {
+      this.isAllDay.set(true);
     }
   }
 

@@ -35,6 +35,12 @@ async function openWeek(page: Page, daysAhead: number = 1): Promise<void> {
   await expect(page.getByTestId('time-grid')).toBeVisible();
 }
 
+function nextDay(day: string, days: number): string {
+  const date: Date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 function seed(): ReturnType<typeof bookingAt>[] {
   return [
     bookingAt(
@@ -110,6 +116,27 @@ test.describe(
         expect(mocked.unblocks).toHaveLength(1);
         await page.getByTestId('sheet-close').click();
         await expect(page.getByTestId('time-off-block')).toHaveCount(0);
+      },
+    );
+
+    test(
+      'ticks All day when the dates change to several days, and leaves the choice to the owner after that',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('open-slot').first().click();
+        await page.getByTestId('slot-mode').getByRole('button').nth(1).click();
+        await expect(page.locator('#block-all-day')).not.toBeChecked();
+
+        const from: string = await page.locator('#block-from').inputValue();
+        await page.locator('#block-to').fill(nextDay(from, 1));
+        await expect(page.locator('#block-all-day')).toBeChecked();
+
+        await page.locator('#block-all-day').uncheck();
+        await page.locator('#block-to').fill(nextDay(from, 2));
+        await expect(page.locator('#block-all-day')).not.toBeChecked();
       },
     );
 

@@ -3,31 +3,33 @@
 
   <div class="cal-two">
     <div class="form-field">
-      <label id="block-from-label" for="block-from">From <span class="cal-required" aria-hidden="true">*</span></label>
-      <p-datepicker
-        inputId="block-from"
-        ariaLabelledBy="block-from-label"
-        appendTo="body"
-        [required]="true"
-        [ngModel]="fromDate()"
-        [minDate]="minDate()"
-        [maxDate]="maxDate()"
+      <label for="block-from">From <span class="cal-required" aria-hidden="true">*</span></label>
+      <input
+        pInputText
+        type="date"
+        id="block-from"
+        required
+        aria-required="true"
+        [value]="fromDay()"
+        [min]="state.today()"
+        [max]="state.lastDay()"
         [disabled]="isSubmitting()"
-        (ngModelChange)="onFrom($event)"
+        (input)="onFromInput($event)"
       />
     </div>
     <div class="form-field">
-      <label id="block-to-label" for="block-to">Through <span class="cal-required" aria-hidden="true">*</span></label>
-      <p-datepicker
-        inputId="block-to"
-        ariaLabelledBy="block-to-label"
-        appendTo="body"
-        [required]="true"
-        [ngModel]="toDate()"
-        [minDate]="fromDate()"
-        [maxDate]="maxDate()"
+      <label for="block-to">Through <span class="cal-required" aria-hidden="true">*</span></label>
+      <input
+        pInputText
+        type="date"
+        id="block-to"
+        required
+        aria-required="true"
+        [value]="toDay()"
+        [min]="fromDay()"
+        [max]="state.lastDay()"
         [disabled]="isSubmitting()"
-        (ngModelChange)="onTo($event)"
+        (input)="onToInput($event)"
       />
     </div>
   </div>
