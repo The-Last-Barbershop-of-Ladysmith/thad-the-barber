@@ -9,7 +9,7 @@ import { CalendarView } from '../../models/calendar-view.model';
 import { BookingsCalendarState } from '../../services/bookings-calendar.state';
 import { rangeLabel } from '../../utils/calendar.utils';
 
-/** Day, Week and Month, the date picker on the title, Today and the Link calendar button. */
+/** Day, Week and Month, the date picker on the title, and Today. */
 @Component({
   selector: 'app-calendar-toolbar',
   imports: [
