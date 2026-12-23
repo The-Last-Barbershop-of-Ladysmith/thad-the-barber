@@ -122,7 +122,7 @@ test.describe(
 
         await page.getByTestId('booking-block').first().locator('xpath=..').getByTestId('open-slot').first().click();
         await page.getByTestId('slot-mode').getByRole('button').nth(1).click();
-        await page.getByLabel('All day').check();
+        await page.locator('#block-all-day').check();
 
         await expect(page.getByTestId('block-conflicts')).toBeVisible();
         await expect(page.getByTestId('block-submit')).toBeDisabled();

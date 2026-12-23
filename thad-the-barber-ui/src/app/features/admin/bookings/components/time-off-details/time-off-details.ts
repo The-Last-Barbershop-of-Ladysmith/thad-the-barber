@@ -36,6 +36,10 @@ export class TimeOffDetails {
   );
   protected readonly hasSeveralDaysInARow: Signal<boolean> = computed((): boolean => this.daysInARow().length > 1);
 
+  constructor() {
+    this.store.dispatch(AdminBookingsActions.AdminBookingsSubmitReset());
+  }
+
   protected day(selection: TimeOffSelection): string {
     return formatLongDate(fromIsoDate(selection.day));
   }

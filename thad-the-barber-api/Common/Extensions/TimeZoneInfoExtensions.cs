@@ -23,9 +23,9 @@ public static class TimeZoneInfoExtensions
     );
 
     /// <summary>
-    /// The wall-clock time on <paramref name="date"/>; where clocks spring forward over it, the moment they jump (a
-    /// skipped time gets the standard offset, the one before the jump); where they fall back over it, its first
-    /// occurrence.
+    /// The wall-clock time on <paramref name="date"/>. A time the clocks skip over spring-forward gets the standard
+    /// offset, the one before the jump, so it lands an hour later (midnight skipped lands on the jump itself); a time
+    /// that happens twice when they fall back gets its first occurrence.
     /// </summary>
     public static DateTimeOffset ToInstant(this TimeZoneInfo timeZone, DateOnly date, TimeOnly timeOfDay)
     {

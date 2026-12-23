@@ -127,6 +127,10 @@ export class BlockTime {
     return `${days} days, ${first} to ${formatLongDate(this.toDate())}, ${this.isAllDay() ? 'all open hours' : `${hours} each day`}`;
   });
 
+  constructor() {
+    this.store.dispatch(AdminBookingsActions.AdminBookingsSubmitReset());
+  }
+
   protected name(booking: AdminBookingDto): string {
     return cleanName(booking.customer?.name ?? 'No customer');
   }
