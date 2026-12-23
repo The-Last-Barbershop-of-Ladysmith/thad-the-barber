@@ -24,6 +24,16 @@ public sealed class TimeZoneInfoExtensionsTests
     }
 
     [Theory]
+    [InlineData("2026-10-10", "09:00", "2026-10-10T13:00:00Z")]
+    [InlineData("2026-03-08", "02:30", "2026-03-08T07:30:00Z")]
+    [InlineData("2026-03-08", "03:00", "2026-03-08T07:00:00Z")]
+    [InlineData("2026-11-01", "01:30", "2026-11-01T05:30:00Z")]
+    public void AWallClockTimeIsItsUtcInstantAcrossDst(string localDate, string time, string utc)
+    {
+        Assert.Equal(ParseInstant(utc), _newYork.ToInstant(ParseDate(localDate), TimeOnly.Parse(time, CultureInfo.InvariantCulture)));
+    }
+
+    [Theory]
     [InlineData("2026-10-10", "2026-10-10T04:00:00Z", "2026-10-11T04:00:00Z", 24)]
     [InlineData("2026-03-08", "2026-03-08T05:00:00Z", "2026-03-09T04:00:00Z", 23)]
     [InlineData("2026-11-01", "2026-11-01T04:00:00Z", "2026-11-02T05:00:00Z", 25)]

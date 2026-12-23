@@ -186,17 +186,6 @@ public sealed class AdminTimeOffServiceTests
     }
 
     [Fact]
-    public async Task TheTimeOffCustomerIsLookedUpOnceAcrossRequests()
-    {
-        AdminTimeOffService service = Service();
-
-        await service.BlockAsync(new TimeOffRequest(day, day), Cancellation);
-        await service.BlockAsync(new TimeOffRequest(day.AddDays(1), day.AddDays(1)), Cancellation);
-
-        Assert.Equal(1, _square.TimeOffCustomerLookups);
-    }
-
-    [Fact]
     public async Task UnblockingOpensTheTimesAgain()
     {
         AdminTimeOffService service = Service();

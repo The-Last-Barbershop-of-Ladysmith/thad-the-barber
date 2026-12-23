@@ -29,8 +29,6 @@ public sealed partial class AdminTimeOffService(
 {
     private const int ParallelBookings = 5;
 
-    private string? _timeOffCustomerId;
-
     /// <summary>
     /// Blocks the open times the span touches, earliest first and never two that overlap. Times already blocked or
     /// booked aren't open, so they are skipped; a time taken meanwhile is 409 <c>slot_unavailable</c>, and sending the
@@ -62,7 +60,7 @@ public sealed partial class AdminTimeOffService(
             );
         }
 
-        string timeOffCustomerId = await GetTimeOffCustomerIdAsync(cancellationToken);
+        string timeOffCustomerId = await square.GetTimeOffCustomerIdAsync(cancellationToken);
         List<Appointment> blocked = [];
         foreach (TimeSlot[] batch in toBlock.Chunk(ParallelBookings))
         {
@@ -167,8 +165,8 @@ public sealed partial class AdminTimeOffService(
             if (request.StartTime is { } startTime && request.EndTime is { } endTime)
             {
                 windows.Add(new DateTimeRange(
-                    ToInstant(day, startTime, shopTimeZone),
-                    ToInstant(day, endTime, shopTimeZone)
+                    shopTimeZone.ToInstant(day, startTime),
+                    shopTimeZone.ToInstant(day, endTime)
                 ));
             }
             else
@@ -178,17 +176,6 @@ public sealed partial class AdminTimeOffService(
         }
 
         return windows;
-    }
-
-    private static DateTimeOffset ToInstant(DateOnly day, TimeOnly timeOfDay, TimeZoneInfo shopTimeZone)
-    {
-        DateTime local = day.ToDateTime(timeOfDay);
-        if (shopTimeZone.IsInvalidTime(local))
-        {
-            local = local.AddHours(1);
-        }
-
-        return new DateTimeOffset(local, shopTimeZone.GetUtcOffset(local));
     }
 
     private static bool Overlaps(DateTimeRange window, DateTimeOffset startAt, TimeSpan duration) =>
@@ -215,16 +202,6 @@ public sealed partial class AdminTimeOffService(
             byId.GetValueOrDefault(appointment.CustomerId ?? string.Empty),
             serviceDuration,
             now))];
-    }
-
-    private async Task<string> GetTimeOffCustomerIdAsync(CancellationToken cancellationToken)
-    {
-        if (_timeOffCustomerId is null)
-        {
-            _timeOffCustomerId = await square.GetTimeOffCustomerIdAsync(cancellationToken);
-        }
-
-        return _timeOffCustomerId;
     }
 
     [LoggerMessage(EventName = "AdminTimeOffBlocked", Level = LogLevel.Information, Message = "AdminTimeOffBlocked {Count}")]

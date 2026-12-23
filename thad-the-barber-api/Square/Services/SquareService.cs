@@ -227,9 +227,11 @@ public sealed class SquareService : ISquareService
     public async Task<Appointment> CreateBookingAsync(string customerId, TimeSlot timeSlot, string idempotencyKey, CancellationToken cancellationToken, bool isTimeOff = false)
     {
         string customerNote = Appointment.SiteMarker;
+        string? timeOffBookingCustomerId = null;
         if (isTimeOff)
         {
             customerNote = Appointment.TimeOffMarker;
+            timeOffBookingCustomerId = customerId;
         }
 
         CreateBookingRequest createBookingRequest = new()
@@ -266,7 +268,7 @@ public sealed class SquareService : ISquareService
 
         Booking createdBooking = createBookingResponse.Booking ?? throw new InvalidOperationException("Square returned no booking.");
 
-        return createdBooking.ToAppointment(isTimeOff ? customerId : null);
+        return createdBooking.ToAppointment(timeOffBookingCustomerId);
     }
 
     public async Task<TimeSlot?> FindBookedTimeSlotAsync(string locationId, string customerId, DateTimeOffset startAt, CancellationToken cancellationToken)
@@ -314,8 +316,7 @@ public sealed class SquareService : ISquareService
     /// <summary>Like <see cref="ListCustomerAppointmentsAsync"/>, for every customer: the range is read in 31-day pieces.</summary>
     public async Task<List<Appointment>> ListAppointmentsAsync(string locationId, DateTimeRange dateTimeRange, CancellationToken cancellationToken)
     {
-        string? timeOffId = await FindTimeOffCustomerIdAsync(cancellationToken);
-        List<Appointment>[] pieces = await Task.WhenAll(dateTimeRange.Split(maximumBookingListLength).Select(piece =>
+        List<Booking>[] pieces = await Task.WhenAll(dateTimeRange.Split(maximumBookingListLength).Select(piece =>
             CallSquareAsync(async () =>
             {
                 ListBookingsRequest listBookingsRequest = new()
@@ -325,10 +326,17 @@ public sealed class SquareService : ISquareService
                     StartAtMax = ToSquareTime(piece.End),
                 };
                 Pager<Booking> bookings = await squareClient.Bookings.ListAsync(listBookingsRequest, cancellationToken: cancellationToken);
-                return await bookings.Select(booking => booking.ToAppointment(timeOffId)).ToListAsync(cancellationToken);
+                return await bookings.ToListAsync(cancellationToken);
             })));
 
-        return [.. pieces.SelectMany(appointments => appointments).DistinctBy(appointment => appointment.Id)];
+        List<Booking> listed = [.. pieces.SelectMany(booking => booking)];
+        string? timeOffId = null;
+        if (listed.Exists(booking => booking.CustomerNote == Appointment.TimeOffMarker))
+        {
+            timeOffId = await FindTimeOffCustomerIdAsync(cancellationToken);
+        }
+
+        return [.. listed.Select(booking => booking.ToAppointment(timeOffId)).DistinctBy(appointment => appointment.Id)];
     }
 
     public async Task<List<SquareCustomer>> ListCustomersAsync(CancellationToken cancellationToken)
@@ -351,7 +359,19 @@ public sealed class SquareService : ISquareService
         {
             GetBookingResponse getBookingResponse = await CallSquareAsync(async () =>
                 await squareClient.Bookings.GetAsync(getBookingRequest, cancellationToken: cancellationToken));
-            return getBookingResponse.Booking?.ToAppointment(await FindTimeOffCustomerIdAsync(cancellationToken));
+            Booking? found = getBookingResponse.Booking;
+            if (found is null)
+            {
+                return null;
+            }
+
+            string? timeOffId = null;
+            if (found.CustomerNote == Appointment.TimeOffMarker)
+            {
+                timeOffId = await FindTimeOffCustomerIdAsync(cancellationToken);
+            }
+
+            return found.ToAppointment(timeOffId);
         }
         catch (SquareRequestFailedException exception) when (exception.StatusCode == StatusCodes.Status404NotFound)
         {
