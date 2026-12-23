@@ -118,6 +118,17 @@ public sealed class AdminTimeOffServiceTests
     }
 
     [Fact]
+    public async Task ACustomerBookingThatHasAlreadyStartedIsNotInTheWay()
+    {
+        await BookForAsync("C-RAMAN", Instant("2026-10-07T14:30:00Z"));
+        _time.SetUtcNow(Instant("2026-10-07T15:00:00Z"));
+
+        TimeOffOutcome outcome = await Service().BlockAsync(new TimeOffRequest(day, day), Cancellation);
+
+        Assert.Empty(outcome.Conflicts);
+    }
+
+    [Fact]
     public async Task ACancelledCustomerBookingIsNotInTheWay()
     {
         await BookForAsync("C-RAMAN", Instant("2026-10-07T14:30:00Z"));

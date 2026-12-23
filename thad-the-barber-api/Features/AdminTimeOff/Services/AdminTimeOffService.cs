@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using ThadTheBarber.Api.Common.Extensions;
 using ThadTheBarber.Api.Common.Models;
 using ThadTheBarber.Api.Features.AdminBookings.Mappers;
@@ -48,14 +46,20 @@ public sealed partial class AdminTimeOffService(
         List<Appointment> inTheWay = await FindBookingsInTheWayAsync(shopDetails.LocationId, request, shopTimeZone, windows, serviceDuration, cancellationToken);
         if (inTheWay.Count > 0)
         {
-            return new TimeOffOutcome([], await ToAdminBookingsAsync(inTheWay, serviceDuration, cancellationToken));
+            return new TimeOffOutcome(
+                [],
+                await ToAdminBookingsAsync(inTheWay, serviceDuration, cancellationToken)
+            );
         }
 
         List<TimeSlot> openTimeSlots = await FindOpenTimeSlotsAsync(request, cancellationToken);
         List<TimeSlot> toBlock = PickTimesToBlock(openTimeSlots, windows, serviceDuration);
         if (toBlock.Count == 0)
         {
-            return new TimeOffOutcome([], []);
+            return new TimeOffOutcome(
+                [],
+                []
+            );
         }
 
         string timeOffCustomerId = await GetTimeOffCustomerIdAsync(cancellationToken);
@@ -63,7 +67,7 @@ public sealed partial class AdminTimeOffService(
         foreach (TimeSlot[] batch in toBlock.Chunk(ParallelBookings))
         {
             blocked.AddRange(await Task.WhenAll(batch.Select(timeSlot =>
-                square.CreateBookingAsync(timeOffCustomerId, timeSlot, ToIdempotencyKey(timeSlot), cancellationToken, isTimeOff: true))));
+                square.CreateBookingAsync(timeOffCustomerId, timeSlot, Guid.NewGuid().ToString("N"), cancellationToken, isTimeOff: true))));
         }
 
         LogBlocked(blocked.Count);
@@ -115,9 +119,10 @@ public sealed partial class AdminTimeOffService(
     {
         DateTimeRange days = shopTimeZone.GetDateRange(request.From, request.To);
         List<Appointment> appointments = await square.ListAppointmentsAsync(locationId, days, cancellationToken);
+        DateTimeOffset now = time.GetUtcNow();
 
         return [.. appointments
-            .Where(appointment => appointment.IsActive && !appointment.IsTimeOff)
+            .Where(appointment => appointment.IsUpcomingAt(now) && !appointment.IsTimeOff)
             .Where(appointment => windows.Any(window => Overlaps(window, appointment.StartAt, ToDuration(appointment, serviceDuration))))
             .OrderBy(appointment => appointment.StartAt)];
     }
@@ -161,7 +166,10 @@ public sealed partial class AdminTimeOffService(
         {
             if (request.StartTime is { } startTime && request.EndTime is { } endTime)
             {
-                windows.Add(new DateTimeRange(ToInstant(day, startTime, shopTimeZone), ToInstant(day, endTime, shopTimeZone)));
+                windows.Add(new DateTimeRange(
+                    ToInstant(day, startTime, shopTimeZone),
+                    ToInstant(day, endTime, shopTimeZone)
+                ));
             }
             else
             {
@@ -218,9 +226,6 @@ public sealed partial class AdminTimeOffService(
 
         return _timeOffCustomerId;
     }
-
-    private static string ToIdempotencyKey(TimeSlot timeSlot) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"time-off|{timeSlot.StartAt:O}")))[..40];
 
     [LoggerMessage(EventName = "AdminTimeOffBlocked", Level = LogLevel.Information, Message = "AdminTimeOffBlocked {Count}")]
     private partial void LogBlocked(int count);
