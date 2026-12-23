@@ -1,7 +1,14 @@
 import { AdminBookingDto } from '../dtos/admin-booking.dto';
 import { TimeOffRequestDto } from '../dtos/time-off-request.dto';
 import { SlotBooking } from '../models/slot-booking.model';
-import { daysBetween, findBookingsInTheWay, timeChoices, toTimeOfDay, toTimeOffRuns } from './time-off.utils';
+import {
+  daysBetween,
+  findBookingsInTheWay,
+  timeChoices,
+  toDaysOffInARow,
+  toTimeOfDay,
+  toTimeOffRuns,
+} from './time-off.utils';
 
 const ZONE: string = 'Pacific/Honolulu';
 
@@ -170,3 +177,46 @@ describe('time off utils', (): void => {
     });
   });
 });
+
+describe(
+  'toDaysOffInARow',
+  (): void => {
+    const off: Set<string> = new Set<string>([
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+      '2027-01-05',
+    ]);
+    const hasTimeOff: (day: string) => boolean = (day: string): boolean => off.has(day);
+
+    it(
+      'runs across a month and year end, both ways from any day in the run',
+      (): void => {
+        const expected: string[] = [
+          '2026-12-30',
+          '2026-12-31',
+          '2027-01-01',
+          '2027-01-02',
+        ];
+        expect(toDaysOffInARow('2026-12-31', hasTimeOff)).toEqual(expected);
+        expect(toDaysOffInARow('2026-12-30', hasTimeOff)).toEqual(expected);
+        expect(toDaysOffInARow('2027-01-02', hasTimeOff)).toEqual(expected);
+      },
+    );
+
+    it(
+      'stops at a day with no time off and is only the day when its neighbours have none',
+      (): void => {
+        expect(toDaysOffInARow('2027-01-05', hasTimeOff)).toEqual(['2027-01-05']);
+      },
+    );
+
+    it(
+      'stops at the longest block the API takes',
+      (): void => {
+        expect(toDaysOffInARow('2026-12-01', (): boolean => true)).toHaveLength(31);
+      },
+    );
+  },
+);

@@ -1,4 +1,12 @@
-import { fromIsoDate, fromTimeOfDay, toIsoDateIn, weekTimeIn } from '../../../../shared/utils/date.utils';
+import {
+  addDays,
+  fromIsoDate,
+  fromTimeOfDay,
+  toIsoDate,
+  toIsoDateIn,
+  weekTimeIn,
+} from '../../../../shared/utils/date.utils';
+import { MAX_TIME_OFF_DAYS } from '../config/bookings-paths';
 import { AdminBookingDto } from '../dtos/admin-booking.dto';
 import { TimeOffRequestDto } from '../dtos/time-off-request.dto';
 import { SlotBooking } from '../models/slot-booking.model';
@@ -50,6 +58,22 @@ export function timeChoices(
 /** Whole days from `from` to `to`: 0 for the same day. */
 export function daysBetween(from: string, to: string): number {
   return Math.round((fromIsoDate(to).getTime() - fromIsoDate(from).getTime()) / MS_PER_DAY);
+}
+
+/** `day` with the days right before and after it that also have time off, earliest first, at most one block's worth. */
+export function toDaysOffInARow(
+  day: string,
+  hasTimeOff: (day: string) => boolean,
+): string[] {
+  const daysInARow: string[] = [day];
+  for (const direction of [-1, 1]) {
+    let neighbour: string = toIsoDate(addDays(fromIsoDate(day), direction));
+    while (daysInARow.length < MAX_TIME_OFF_DAYS && hasTimeOff(neighbour)) {
+      daysInARow.push(neighbour);
+      neighbour = toIsoDate(addDays(fromIsoDate(neighbour), direction));
+    }
+  }
+  return daysInARow.sort();
 }
 
 /**

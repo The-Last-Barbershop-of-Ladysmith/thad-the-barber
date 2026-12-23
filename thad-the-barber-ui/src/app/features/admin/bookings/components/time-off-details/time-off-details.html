@@ -38,6 +38,11 @@
           Unblock all of {{ day(selection) }}
         </button>
       }
+      @if (hasSeveralDaysInARow()) {
+        <button type="button" class="cal-link" data-testid="unblock-days" [disabled]="isSubmitting()" (click)="unblockDaysInARow()">
+          Unblock every day, {{ daysInARowLabel() }}
+        </button>
+      }
     </div>
   </div>
 }
