@@ -8,6 +8,35 @@
 </app-admin-page-header>
 
 <div class="admin-body">
+  <div class="cal-actions">
+    <button
+      pButton
+      type="button"
+      size="small"
+      class="cal-pill"
+      severity="secondary"
+      [outlined]="true"
+      data-testid="block-time-button"
+      (click)="state.showBlockTime()"
+    >
+      <i class="pi pi-ban" aria-hidden="true"></i>
+      Block time
+    </button>
+    <button
+      pButton
+      type="button"
+      size="small"
+      class="cal-pill"
+      severity="secondary"
+      [outlined]="true"
+      data-testid="link-calendar-button"
+      (click)="state.showLinkCalendar()"
+    >
+      <i class="pi pi-calendar" aria-hidden="true"></i>
+      Link calendar
+    </button>
+  </div>
+
   <section
     #app
     class="cal-app"

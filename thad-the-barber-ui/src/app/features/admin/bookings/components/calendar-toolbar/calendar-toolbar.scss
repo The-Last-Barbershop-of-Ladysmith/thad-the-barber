@@ -71,15 +71,6 @@
     }
   }
 
-  .sync-btn .btn-label,
-  .block-btn .btn-label {
-    display: none;
-
-    @container cal (min-width: 40rem) {
-      display: inline;
-    }
-  }
-
   .legend {
     display: none;
     gap: 0.375rem 1rem;
