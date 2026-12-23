@@ -7,6 +7,7 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { SelectModule } from 'primeng/select';
 import { formatLongDate, formatMinutes, fromIsoDate, toIsoDate } from '../../../../../shared/utils/date.utils';
 import { AppState } from '../../../../../store/app.state';
+import { BookingSettings } from '../../../../shop/models/booking-settings.model';
 import { shopFeature } from '../../../../shop/state/shop.feature';
 import { MAX_TIME_OFF_DAYS, TIME_OFF_STEP_MINUTES } from '../../config/bookings-paths';
 import { AdminBookingDto } from '../../dtos/admin-booking.dto';
@@ -21,7 +22,6 @@ import { cleanName } from '../../utils/customer.utils';
 import { daysBetween, findBookingsInTheWay, timeChoices, toTimeOfDay } from '../../utils/time-off.utils';
 import { SlotMode } from '../slot-mode/slot-mode';
 
-const DEFAULT_START_MINUTES: number = 9 * 60;
 const DEFAULT_SLOT_MINUTES: number = 30;
 const MAX_LISTED_BOOKINGS: number = 8;
 
@@ -50,17 +50,19 @@ export class BlockTime {
   protected readonly state: BookingsCalendarState = inject(BookingsCalendarState);
   private readonly seed: BlockSeed | null = this.state.blockSeed();
   private readonly seedMinutes: number | null = this.seed?.minutes ?? null;
+  private readonly bookingSettings: Signal<BookingSettings | null> = this.store.selectSignal(shopFeature.selectBookingSettings);
   private readonly slotMinutes: Signal<number> = computed(
-    (): number => this.store.selectSignal(shopFeature.selectBookingSettings)()?.slotMinutes ?? DEFAULT_SLOT_MINUTES,
+    (): number => this.bookingSettings()?.slotMinutes ?? DEFAULT_SLOT_MINUTES,
   );
   private readonly bounds: Signal<GridBounds> = computed((): GridBounds => gridBounds(this.state.hours()));
+  private readonly defaultStartMinutes: number = this.seedMinutes ?? this.bounds().start;
 
   protected readonly fromDate: WritableSignal<Date> = signal<Date>(fromIsoDate(this.seed?.day ?? this.state.today()));
   protected readonly toDate: WritableSignal<Date> = signal<Date>(fromIsoDate(this.seed?.day ?? this.state.today()));
   protected readonly isAllDay: WritableSignal<boolean> = signal<boolean>(this.seedMinutes === null);
-  protected readonly startMinutes: WritableSignal<number> = signal<number>(this.seedMinutes ?? DEFAULT_START_MINUTES);
+  protected readonly startMinutes: WritableSignal<number> = signal<number>(this.defaultStartMinutes);
   protected readonly endMinutes: WritableSignal<number> = signal<number>(
-    (this.seedMinutes ?? DEFAULT_START_MINUTES) + DEFAULT_SLOT_MINUTES,
+    this.defaultStartMinutes + DEFAULT_SLOT_MINUTES,
   );
   protected readonly isSubmitting: Signal<boolean> = this.store.selectSignal(adminBookingsFeature.selectIsSubmitting);
   protected readonly error: Signal<AdminBookingsError | null> = this.store.selectSignal(adminBookingsFeature.selectSubmitError);

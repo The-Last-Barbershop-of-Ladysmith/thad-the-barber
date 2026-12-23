@@ -77,8 +77,8 @@ export function toDaysOffInARow(
 }
 
 /**
- * The customers' bookings among `bookings` that overlap the time off, for the days the calendar has loaded: what the
- * form warns about before it is sent. The API checks every day itself and stays the judge.
+ * The customers' bookings among `bookings` that overlap the time off and have not started, for the days the calendar
+ * has loaded: what the form warns about before it is sent. The API checks every day itself and stays the judge.
  */
 export function findBookingsInTheWay(
   bookings: readonly AdminBookingDto[],
@@ -92,6 +92,6 @@ export function findBookingsInTheWay(
     const start: number = weekTimeIn(timeZone, new Date(booking.startAt)).minutes;
     const end: number = start + Math.round((Date.parse(booking.endAt) - Date.parse(booking.startAt)) / 60_000);
     const isInTheSpan: boolean = day >= request.from && day <= request.to;
-    return !booking.isTimeOff && isInTheSpan && start < windowEnd && windowStart < end;
+    return !booking.isTimeOff && booking.canChange && isInTheSpan && start < windowEnd && windowStart < end;
   });
 }

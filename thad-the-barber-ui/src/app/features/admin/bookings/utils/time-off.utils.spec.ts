@@ -139,6 +139,19 @@ describe('time off utils', (): void => {
       )).toEqual([morning]);
     });
 
+    it('ignores a booking that has already started', (): void => {
+      const started: AdminBookingDto = {
+        ...morning,
+        canChange: false,
+      };
+
+      expect(findBookingsInTheWay(
+        [started],
+        request(null, null),
+        ZONE,
+      )).toEqual([]);
+    });
+
     it('ignores a time off, a day outside the span and a booking after the part of the day', (): void => {
       const timeOff: AdminBookingDto = booking(
         'off',
