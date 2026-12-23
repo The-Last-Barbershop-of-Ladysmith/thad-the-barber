@@ -1,4 +1,4 @@
-import { Page, Route } from '@playwright/test';
+import { Locator, Page, Route } from '@playwright/test';
 import { ADMIN_SESSION_URL, adminSession, goToAdminSection, mockGoogleSignIn } from '../support/admin';
 import {
   MADE_UP_CUSTOMERS,
@@ -33,6 +33,12 @@ async function openWeek(page: Page, daysAhead: number = 1): Promise<void> {
     await page.getByTestId('nav-next').click();
   }
   await expect(page.getByTestId('time-grid')).toBeVisible();
+}
+
+/** Opens the Through calendar and picks the day `daysAfterFirst` days after the first open day. */
+async function pickThroughDay(page: Page, daysAfterFirst: number): Promise<void> {
+  await page.locator('#block-to').click();
+  await page.getByTestId('block-time').locator('.p-datepicker-day:not(.p-disabled)').nth(daysAfterFirst).click();
 }
 
 function seed(): ReturnType<typeof bookingAt>[] {
@@ -110,6 +116,49 @@ test.describe(
         expect(mocked.unblocks).toHaveLength(1);
         await page.getByTestId('sheet-close').click();
         await expect(page.getByTestId('time-off-block')).toHaveCount(0);
+      },
+    );
+
+    test(
+      'ticks All day when the dates change to several days, and leaves the choice to the owner after that',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('open-slot').first().click();
+        await page.getByTestId('slot-mode').getByRole('button').nth(1).click();
+        await expect(page.locator('#block-all-day')).not.toBeChecked();
+
+        await pickThroughDay(page, 1);
+        await expect(page.locator('#block-all-day')).toBeChecked();
+
+        await page.locator('#block-all-day').uncheck();
+        await pickThroughDay(page, 2);
+        await expect(page.locator('#block-all-day')).not.toBeChecked();
+      },
+    );
+
+    test(
+      'opens the time-off calendars from the keyboard and closes them with Escape',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('open-slot').first().click();
+        await page.getByTestId('slot-mode').getByRole('button').nth(1).click();
+        const calendar: Locator = page.getByTestId('block-time').locator('p-datepicker');
+
+        await page.locator('#block-from').focus();
+        await page.keyboard.press('Enter');
+        await expect(calendar).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(calendar).toBeHidden();
+
+        await page.locator('#block-to').focus();
+        await page.keyboard.press('Space');
+        await expect(calendar).toBeVisible();
       },
     );
 
