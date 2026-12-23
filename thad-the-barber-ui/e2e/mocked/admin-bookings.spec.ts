@@ -74,6 +74,20 @@ test.describe(
     );
 
     test(
+      'keeps the hours inside the card and scrolls them',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        const isScrollable: boolean = await page
+          .getByTestId('time-grid')
+          .evaluate((grid: HTMLElement): boolean => grid.scrollHeight > grid.clientHeight);
+        expect(isScrollable).toBe(true);
+      },
+    );
+
+    test(
       'books a customer found by name into an open time, and a number that is no customer is added',
       async ({ page }: { page: Page; }): Promise<void> => {
         const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());
