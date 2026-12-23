@@ -2,35 +2,49 @@
   <app-slot-mode />
 
   <div class="cal-two">
-    <div class="form-field">
+    <div class="form-field" [class.col-span-full]="openField() === fields.From">
       <label for="block-from">From <span class="cal-required" aria-hidden="true">*</span></label>
       <input
         pInputText
-        type="date"
+        readonly
         id="block-from"
-        required
         aria-required="true"
-        [value]="fromDay()"
-        [min]="state.today()"
-        [max]="state.lastDay()"
+        [attr.aria-expanded]="openField() === fields.From"
+        [value]="fromLabel()"
         [disabled]="isSubmitting()"
-        (input)="onFromInput($event)"
+        (click)="toggleCalendar(fields.From)"
       />
+      @if (openField() === fields.From) {
+        <p-datepicker
+          [inline]="true"
+          [ngModel]="fromDate()"
+          [minDate]="minDate()"
+          [maxDate]="maxDate()"
+          (onSelect)="onFrom($event)"
+        />
+      }
     </div>
-    <div class="form-field">
+    <div class="form-field" [class.col-span-full]="openField() === fields.To">
       <label for="block-to">Through <span class="cal-required" aria-hidden="true">*</span></label>
       <input
         pInputText
-        type="date"
+        readonly
         id="block-to"
-        required
         aria-required="true"
-        [value]="toDay()"
-        [min]="fromDay()"
-        [max]="state.lastDay()"
+        [attr.aria-expanded]="openField() === fields.To"
+        [value]="toLabel()"
         [disabled]="isSubmitting()"
-        (input)="onToInput($event)"
+        (click)="toggleCalendar(fields.To)"
       />
+      @if (openField() === fields.To) {
+        <p-datepicker
+          [inline]="true"
+          [ngModel]="toDate()"
+          [minDate]="fromDate()"
+          [maxDate]="maxDate()"
+          (onSelect)="onTo($event)"
+        />
+      }
     </div>
   </div>
 

@@ -3,9 +3,16 @@ import { FormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
+import { DatePickerModule } from 'primeng/datepicker';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { formatLongDate, formatMinutes, fromIsoDate, toIsoDate } from '../../../../../shared/utils/date.utils';
+import {
+  formatLongDate,
+  formatMinutes,
+  formatShortDate,
+  fromIsoDate,
+  toIsoDate,
+} from '../../../../../shared/utils/date.utils';
 import { AppState } from '../../../../../store/app.state';
 import { BookingSettings } from '../../../../shop/models/booking-settings.model';
 import { shopFeature } from '../../../../shop/state/shop.feature';
@@ -13,6 +20,7 @@ import { MAX_TIME_OFF_DAYS, TIME_OFF_STEP_MINUTES } from '../../config/bookings-
 import { AdminBookingDto } from '../../dtos/admin-booking.dto';
 import { TimeOffRequestDto } from '../../dtos/time-off-request.dto';
 import { AdminBookingsError } from '../../models/admin-bookings-error.model';
+import { BlockDateField } from '../../models/block-date-field.model';
 import { BlockSeed } from '../../models/block-seed.model';
 import { BookingsCalendarState } from '../../services/bookings-calendar.state';
 import * as AdminBookingsActions from '../../state/admin-bookings.actions';
@@ -37,6 +45,7 @@ interface TimeChoice {
     FormsModule,
     ButtonModule,
     CheckboxModule,
+    DatePickerModule,
     InputTextModule,
     SelectModule,
     SlotMode,
@@ -69,8 +78,14 @@ export class BlockTime {
   protected readonly error: Signal<AdminBookingsError | null> = this.store.selectSignal(adminBookingsFeature.selectSubmitError);
   protected readonly serverConflicts: Signal<AdminBookingDto[]> = this.store.selectSignal(adminBookingsFeature.selectTimeOffConflicts);
   protected readonly errors: typeof AdminBookingsError = AdminBookingsError;
+  protected readonly minDate: Signal<Date> = computed((): Date => fromIsoDate(this.state.today()));
+  protected readonly maxDate: Signal<Date> = computed((): Date => fromIsoDate(this.state.lastDay()));
   protected readonly fromDay: Signal<string> = computed((): string => toIsoDate(this.fromDate()));
   protected readonly toDay: Signal<string> = computed((): string => toIsoDate(this.toDate()));
+  protected readonly fromLabel: Signal<string> = computed((): string => formatShortDate(this.fromDate()));
+  protected readonly toLabel: Signal<string> = computed((): string => formatShortDate(this.toDate()));
+  protected readonly openField: WritableSignal<BlockDateField | null> = signal<BlockDateField | null>(null);
+  protected readonly fields: typeof BlockDateField = BlockDateField;
   protected readonly maxListed: number = MAX_LISTED_BOOKINGS;
 
   protected readonly startChoices: Signal<TimeChoice[]> = computed((): TimeChoice[] =>
@@ -149,36 +164,26 @@ export class BlockTime {
     });
   }
 
-  protected onFromInput(event: Event): void {
-    this.onFrom((event.target as HTMLInputElement).value);
+  protected toggleCalendar(field: BlockDateField): void {
+    this.openField.set(this.openField() === field ? null : field);
   }
 
-  protected onToInput(event: Event): void {
-    this.onTo((event.target as HTMLInputElement).value);
-  }
-
-  private onFrom(day: string): void {
-    if (!this.isInRange(day)) {
-      return;
-    }
-    const date: Date = fromIsoDate(day);
+  protected onFrom(date: Date): void {
     const wasOneDay: boolean = this.isOneDay();
     this.fromDate.set(date);
     if (this.toDate() < date) {
       this.toDate.set(date);
     }
     this.checkAllDayForSeveralDays(wasOneDay);
+    this.openField.set(null);
     this.clearRefusal();
   }
 
-  private onTo(day: string): void {
-    if (!this.isInRange(day)) {
-      return;
-    }
-    const date: Date = fromIsoDate(day);
+  protected onTo(date: Date): void {
     const wasOneDay: boolean = this.isOneDay();
     this.toDate.set(date < this.fromDate() ? this.fromDate() : date);
     this.checkAllDayForSeveralDays(wasOneDay);
+    this.openField.set(null);
     this.clearRefusal();
   }
 
@@ -205,10 +210,6 @@ export class BlockTime {
     if (request !== null && this.canBlock()) {
       this.store.dispatch(AdminBookingsActions.AdminTimeOffBlock({ request }));
     }
-  }
-
-  private isInRange(day: string): boolean {
-    return day >= this.state.today() && day <= this.state.lastDay();
   }
 
   private checkAllDayForSeveralDays(wasOneDay: boolean): void {

@@ -35,10 +35,10 @@ async function openWeek(page: Page, daysAhead: number = 1): Promise<void> {
   await expect(page.getByTestId('time-grid')).toBeVisible();
 }
 
-function nextDay(day: string, days: number): string {
-  const date: Date = new Date(`${day}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
+/** Opens the Through calendar and picks the day `daysAfterFirst` days after the first open day. */
+async function pickThroughDay(page: Page, daysAfterFirst: number): Promise<void> {
+  await page.locator('#block-to').click();
+  await page.getByTestId('block-time').locator('.p-datepicker-day:not(.p-disabled)').nth(daysAfterFirst).click();
 }
 
 function seed(): ReturnType<typeof bookingAt>[] {
@@ -130,12 +130,11 @@ test.describe(
         await page.getByTestId('slot-mode').getByRole('button').nth(1).click();
         await expect(page.locator('#block-all-day')).not.toBeChecked();
 
-        const from: string = await page.locator('#block-from').inputValue();
-        await page.locator('#block-to').fill(nextDay(from, 1));
+        await pickThroughDay(page, 1);
         await expect(page.locator('#block-all-day')).toBeChecked();
 
         await page.locator('#block-all-day').uncheck();
-        await page.locator('#block-to').fill(nextDay(from, 2));
+        await pickThroughDay(page, 2);
         await expect(page.locator('#block-all-day')).not.toBeChecked();
       },
     );
