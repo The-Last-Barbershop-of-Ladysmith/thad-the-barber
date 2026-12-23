@@ -7,7 +7,7 @@ public sealed record TimeOffCancelRequest(
     [property: Required] List<string> BookingIds
 ) : IValidatableObject
 {
-    public const int MaxBookingIds = 200;
+    public const int MaxBookingIds = 1000;
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

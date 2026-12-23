@@ -82,8 +82,13 @@ public sealed partial class AdminTimeOffService(
     /// </summary>
     public async Task UnblockAsync(IReadOnlyCollection<string> bookingIds, CancellationToken cancellationToken)
     {
-        Appointment?[] found = await Task.WhenAll(bookingIds.Distinct().Select(id => square.GetBookingAsync(id, cancellationToken)));
-        List<Appointment> appointments = [.. found.OfType<Appointment>()];
+        List<Appointment> appointments = [];
+        foreach (string[] batch in bookingIds.Distinct().Chunk(ParallelBookings))
+        {
+            Appointment?[] found = await Task.WhenAll(batch.Select(id => square.GetBookingAsync(id, cancellationToken)));
+            appointments.AddRange(found.OfType<Appointment>());
+        }
+
         Appointment? notTimeOff = appointments.Find(appointment => !appointment.IsTimeOff);
         if (notTimeOff is not null)
         {
