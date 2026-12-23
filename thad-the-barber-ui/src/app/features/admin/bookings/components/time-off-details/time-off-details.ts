@@ -55,16 +55,18 @@ export class TimeOffDetails {
   }
 
   protected unblockDaysInARow(): void {
-    this.store.dispatch(AdminBookingsActions.AdminTimeOffUnblock({
-      bookingIds: this.daysInARow().flatMap(
-        (day: string): string[] => this.state.summaryOf(day).timeOff.flatMap((run: TimeOffRun): string[] => run.bookingIds),
-      ),
-    }));
+    this.unblock(this.daysInARow());
   }
 
   protected unblockDay(): void {
+    this.unblock([this.state.timeOffSelection()?.day ?? '']);
+  }
+
+  private unblock(days: string[]): void {
     this.store.dispatch(AdminBookingsActions.AdminTimeOffUnblock({
-      bookingIds: this.dayRuns().flatMap((run: TimeOffRun): string[] => run.bookingIds),
+      bookingIds: days.flatMap(
+        (day: string): string[] => this.state.summaryOf(day).timeOff.flatMap((run: TimeOffRun): string[] => run.bookingIds),
+      ),
     }));
   }
 }

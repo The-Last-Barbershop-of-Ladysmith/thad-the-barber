@@ -58,14 +58,13 @@ const TITLES: Record<CalendarPanel, string> = {
 export class CalendarSheet {
   private readonly store: Store<AppState> = inject<Store<AppState>>(Store);
   private readonly outcome: Signal<BookingOutcome | null> = this.store.selectSignal(adminBookingsFeature.selectOutcome);
-  private readonly timeOffOutcome: Signal<TimeOffOutcome | null> = this.store.selectSignal(adminBookingsFeature.selectTimeOffOutcome);
   private readonly booked: Signal<AdminBookingDto | null> = this.store.selectSignal(adminBookingsFeature.selectBooked);
   private readonly error: Signal<AdminBookingsError | null> = this.store.selectSignal(adminBookingsFeature.selectSubmitError);
 
   protected readonly state: BookingsCalendarState = inject(BookingsCalendarState);
   protected readonly panels: typeof CalendarPanel = CalendarPanel;
   protected readonly result: Signal<BookingOutcome | null> = this.outcome;
-  protected readonly timeOffResult: Signal<TimeOffOutcome | null> = this.timeOffOutcome;
+  protected readonly timeOffResult: Signal<TimeOffOutcome | null> = this.store.selectSignal(adminBookingsFeature.selectTimeOffOutcome);
   protected readonly timeOffKinds: typeof TimeOffOutcomeKind = TimeOffOutcomeKind;
   protected readonly position: Signal<'bottom' | 'right'> = computed(
     (): 'bottom' | 'right' => (this.state.isPhone() ? 'bottom' : 'right'),
@@ -81,7 +80,7 @@ export class CalendarSheet {
       }
     });
     effect((): void => {
-      if (this.timeOffOutcome() !== null) {
+      if (this.timeOffResult() !== null) {
         untracked((): void => {
           this.state.showTimeOffResult();
         });

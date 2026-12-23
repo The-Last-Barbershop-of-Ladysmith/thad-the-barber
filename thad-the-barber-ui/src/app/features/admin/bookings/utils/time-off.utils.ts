@@ -88,10 +88,14 @@ export function findBookingsInTheWay(
   const windowStart: number = request.startTime === null ? 0 : fromTimeOfDay(request.startTime);
   const windowEnd: number = request.endTime === null ? MINUTES_PER_DAY : fromTimeOfDay(request.endTime);
   return bookings.filter((booking: AdminBookingDto): boolean => {
+    if (booking.isTimeOff || !booking.canChange) {
+      return false;
+    }
+
     const day: string = toIsoDateIn(timeZone, new Date(booking.startAt));
     const start: number = weekTimeIn(timeZone, new Date(booking.startAt)).minutes;
     const end: number = start + Math.round((Date.parse(booking.endAt) - Date.parse(booking.startAt)) / 60_000);
     const isInTheSpan: boolean = day >= request.from && day <= request.to;
-    return !booking.isTimeOff && booking.canChange && isInTheSpan && start < windowEnd && windowStart < end;
+    return isInTheSpan && start < windowEnd && windowStart < end;
   });
 }

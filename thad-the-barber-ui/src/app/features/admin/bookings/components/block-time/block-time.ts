@@ -50,6 +50,7 @@ export class BlockTime {
   protected readonly state: BookingsCalendarState = inject(BookingsCalendarState);
   private readonly seed: BlockSeed | null = this.state.blockSeed();
   private readonly seedMinutes: number | null = this.seed?.minutes ?? null;
+  private readonly startDay: string = this.seed?.day ?? this.state.today();
   private readonly bookingSettings: Signal<BookingSettings | null> = this.store.selectSignal(shopFeature.selectBookingSettings);
   private readonly slotMinutes: Signal<number> = computed(
     (): number => this.bookingSettings()?.slotMinutes ?? DEFAULT_SLOT_MINUTES,
@@ -57,8 +58,8 @@ export class BlockTime {
   private readonly bounds: Signal<GridBounds> = computed((): GridBounds => gridBounds(this.state.hours()));
   private readonly defaultStartMinutes: number = this.seedMinutes ?? this.bounds().start;
 
-  protected readonly fromDate: WritableSignal<Date> = signal<Date>(fromIsoDate(this.seed?.day ?? this.state.today()));
-  protected readonly toDate: WritableSignal<Date> = signal<Date>(fromIsoDate(this.seed?.day ?? this.state.today()));
+  protected readonly fromDate: WritableSignal<Date> = signal<Date>(fromIsoDate(this.startDay));
+  protected readonly toDate: WritableSignal<Date> = signal<Date>(fromIsoDate(this.startDay));
   protected readonly isAllDay: WritableSignal<boolean> = signal<boolean>(this.seedMinutes === null);
   protected readonly startMinutes: WritableSignal<number> = signal<number>(this.defaultStartMinutes);
   protected readonly endMinutes: WritableSignal<number> = signal<number>(
@@ -184,10 +185,6 @@ export class BlockTime {
     if (request !== null && this.canBlock()) {
       this.store.dispatch(AdminBookingsActions.AdminTimeOffBlock({ request }));
     }
-  }
-
-  protected see(booking: AdminBookingDto): void {
-    this.state.see(booking);
   }
 
   private clearRefusal(): void {

@@ -94,7 +94,7 @@
           @for (booking of conflicts().slice(0, maxListed); track booking.id) {
             <li>
               <span><b>{{ when(booking) }}</b> {{ name(booking) }}</span>
-              <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" (click)="see(booking)">Open</button>
+              <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" (click)="state.see(booking)">Open</button>
             </li>
           }
           @if (conflicts().length > maxListed) {
