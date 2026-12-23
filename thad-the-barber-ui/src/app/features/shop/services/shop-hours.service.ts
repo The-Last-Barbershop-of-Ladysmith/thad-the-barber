@@ -58,10 +58,6 @@ export class ShopHoursService {
     });
   }
 
-  isOpenDay(day: Weekday): boolean {
-    return this.fetchShopHoursForDay(day).length > 0;
-  }
-
   getShopCurrentStatus({ day, minutes }: WeekTime): OpenStatus {
     const today: ShopOpeningHours[] = this.fetchShopHoursForDay(day);
     const openPeriod: ShopOpeningHours | undefined = today.find((period: ShopOpeningHours): boolean =>
