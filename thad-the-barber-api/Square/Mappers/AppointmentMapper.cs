@@ -6,7 +6,11 @@ namespace ThadTheBarber.Api.Square.Mappers;
 
 public static class AppointmentMapper
 {
-    public static Appointment ToAppointment(this Booking booking)
+    /// <summary>
+    /// A booking is a time off only with the marker <b>and</b> the time-off customer, since a customer can type the marker
+    /// into their own note. Pass <paramref name="timeOffCustomerId"/> wherever bookings of every customer can come back.
+    /// </summary>
+    public static Appointment ToAppointment(this Booking booking, string? timeOffCustomerId = null)
     {
         string status = booking.Status?.Value ?? throw MissingField(booking, "status");
 
@@ -19,7 +23,7 @@ public static class AppointmentMapper
             ToDurationMinutes(booking),
             ToCreatedAt(booking),
             booking.CustomerNote == Appointment.SiteMarker,
-            booking.CustomerNote == Appointment.TimeOffMarker
+            booking.CustomerNote == Appointment.TimeOffMarker && timeOffCustomerId is not null && booking.CustomerId == timeOffCustomerId
         );
     }
 

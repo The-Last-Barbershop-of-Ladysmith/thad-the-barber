@@ -41,6 +41,17 @@ public sealed class AppointmentMapperTests
     }
 
     [Fact]
+    public void OnlyTheTimeOffCustomerWithTheMarkerIsATimeOff()
+    {
+        SquareBooking booking = ReadBooking() with { CustomerNote = Appointment.TimeOffMarker, CustomerId = "C-TIME-OFF" };
+
+        Assert.True(booking.ToAppointment("C-TIME-OFF").IsTimeOff);
+        Assert.False(booking.ToAppointment("C-SOMEONE-ELSE").IsTimeOff);
+        Assert.False(booking.ToAppointment().IsTimeOff);
+        Assert.False((booking with { CustomerNote = "Walk-in, paid cash" }).ToAppointment("C-TIME-OFF").IsTimeOff);
+    }
+
+    [Fact]
     public void ABookingWithoutACreationTimeHasNone()
     {
         SquareBooking booking = ReadBooking() with { CreatedAt = null };
@@ -95,7 +106,7 @@ public sealed class AppointmentMapperTests
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "No such Square booking field."),
         };
 
-        Assert.Throws<InvalidOperationException>(incomplete.ToAppointment);
+        Assert.Throws<InvalidOperationException>(() => incomplete.ToAppointment());
     }
 
     private static SquareBooking ReadBooking() => SquareFixture.ReadAs<CreateBookingResponse>("create-booking.json").Booking!;
