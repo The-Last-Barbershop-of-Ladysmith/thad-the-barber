@@ -11,7 +11,50 @@
     gap: 4rem;
   }
 
-  .reach-options,
+  .reach-options {
+    padding: 1.125rem;
+    border: 1px solid var(--p-brand-hairline);
+    border-radius: 1.25rem;
+    background: color-mix(in srgb, var(--p-text-color) 3%, transparent);
+
+    .reach-number {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: var(--p-text-color);
+
+      .reach-icon {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 2.75rem;
+        height: 2.75rem;
+        border-radius: 0.875rem;
+        background: var(--p-primary-950);
+        color: var(--p-primary-300);
+      }
+
+      .reach-phone {
+        font-size: 1.1875rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .reach-hint {
+        font-size: 0.8125rem;
+        color: var(--p-text-muted-color);
+      }
+    }
+
+    .reach-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.625rem;
+    }
+  }
+
   .contact-sent {
     // A link's underline spans the element, so each takes its own width, not the column's.
     a {
