@@ -45,6 +45,8 @@ function booking(
     canChange: true,
     customer: null,
     isTimeOff: false,
+    note: null,
+    isMadeOnThisSite: false,
   };
 }
 
@@ -195,6 +197,8 @@ describe('calendar utils', (): void => {
           '2026-12-01T21:00:00Z',
         ),
         isTimeOff: true,
+        note: null,
+        isMadeOnThisSite: false,
       },
       {
         ...booking(
@@ -203,6 +207,8 @@ describe('calendar utils', (): void => {
           '2026-12-01T20:30:00Z',
         ),
         isTimeOff: true,
+        note: null,
+        isMadeOnThisSite: false,
       },
       {
         ...booking(
@@ -211,6 +217,8 @@ describe('calendar utils', (): void => {
           '2026-12-01T22:30:00Z',
         ),
         isTimeOff: true,
+        note: null,
+        isMadeOnThisSite: false,
       },
     ];
 

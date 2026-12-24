@@ -28,6 +28,18 @@
       [phoneControl]="phoneControl()"
     />
   </div>
+  <div class="stack gap-1.5">
+    <label class="field-label" for="booking-note">Note for the barber (optional)</label>
+    <textarea
+      id="booking-note"
+      pTextarea
+      rows="3"
+      data-testid="booking-note"
+      [maxlength]="noteMaxLength"
+      [fluid]="true"
+      [formControl]="noteControl()"
+    ></textarea>
+  </div>
   <div class="stack gap-1.5 my-4">
     <div class="consent-row">
       <p-checkbox

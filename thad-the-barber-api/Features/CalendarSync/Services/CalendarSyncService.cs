@@ -11,7 +11,7 @@ namespace ThadTheBarber.Api.Features.CalendarSync.Services;
 
 /// <summary>
 /// Keeps the shop's Google calendar in step with Square, one way (#362): a booking that holds a time becomes one event
-/// (first name, phone, service and time), a moved one moves it, a cancelled or missing one deletes it. The booking is
+/// (first name, phone, the customer's note if any, service and time), a moved one moves it, a cancelled or missing one deletes it. The booking is
 /// read from Square each time rather than trusted from the webhook, so a replayed or reordered notification still ends
 /// with the right event. A failure never reaches the caller: it is a telemetry error with the booking id and the HTTP
 /// status, never a customer's details (BR-23), and the webhook still answers 200.
@@ -62,6 +62,11 @@ public sealed partial class CalendarSyncService(
                 firstName = customer.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? firstName;
                 description = $"Phone: {PhoneNumbers.ToE164(customer.Phone) ?? customer.Phone ?? "none"}";
             }
+        }
+
+        if (appointment.CustomerNote is { } customerNote)
+        {
+            description = $"{description}\nNote: {customerNote}";
         }
 
         TimeSpan duration = service.Duration;

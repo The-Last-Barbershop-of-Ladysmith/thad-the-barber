@@ -14,6 +14,17 @@
           }
         </dd>
       </div>
+      @if (booking.note; as customerNote) {
+        <div>
+          <dt>
+            Note
+            @if (booking.isMadeOnThisSite) {
+              <small class="note-source" data-testid="booked-online">Booked online</small>
+            }
+          </dt>
+          <dd class="note-text" data-testid="booking-note">{{ customerNote }}</dd>
+        </div>
+      }
       <div>
         <dt>When</dt>
         <dd>

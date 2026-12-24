@@ -28,6 +28,7 @@ public sealed class BookingDtoMapperTests
         Appointment appointment = new FakeSquareService().CreatedAppointment with
         {
             Status = status,
+            CustomerNote = "Left side shorter.",
         };
 
         Assert.Equal(
@@ -35,8 +36,12 @@ public sealed class BookingDtoMapperTests
                 "bk_test-0001ab",
                 new DateTimeOffset(2026, 10, 5, 13, 0, 0, TimeSpan.Zero),
                 isCancelled,
+                false,
+                "Åsa O'Neil-Søn",
+                "+15550100164",
+                "Left side shorter.",
                 false
             ),
-            appointment.ToManagedBookingDto(canChange: false));
+            appointment.ToManagedBookingDto(canChange: false, new SquareCustomer("CUSTOMER0TEST0000000000001", "Åsa O'Neil-Søn", "(555) 010-0164")));
     }
 }

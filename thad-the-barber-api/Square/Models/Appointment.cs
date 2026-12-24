@@ -5,7 +5,8 @@ namespace ThadTheBarber.Api.Square.Models;
 /// its service segments. <see cref="IsMadeOnThisSite"/> is true when it carries <see cref="SiteMarker"/>, which every
 /// booking made on this site gets and one made on Square's own booking site or in Square never does.
 /// <see cref="IsTimeOff"/> is true for the placeholder booking that blocks a time the owner took off (it carries
-/// <see cref="TimeOffMarker"/> instead), which is never a customer's booking.
+/// <see cref="TimeOffMarker"/> instead), which is never a customer's booking. <see cref="CustomerNote"/> is the customer's own
+/// text (see <see cref="SiteNote"/>), never the marker, and null when there is none.
 /// </summary>
 public sealed record Appointment(
     string Id,
@@ -16,7 +17,8 @@ public sealed record Appointment(
     int? DurationMinutes = null,
     DateTimeOffset? CreatedAt = null,
     bool IsMadeOnThisSite = false,
-    bool IsTimeOff = false
+    bool IsTimeOff = false,
+    string? CustomerNote = null
 )
 {
     public const string SiteMarker = "Booked online";

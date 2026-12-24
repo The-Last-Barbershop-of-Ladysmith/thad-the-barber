@@ -11,7 +11,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
         { kind: LegalPartKind.ShopName },
         {
           kind: LegalPartKind.Text,
-          text: ' on this site, we ask for your name, your phone number and the time you pick. '
+          text: ' on this site, we ask for your name, your phone number and the time you pick, and you can add a note for the barber. '
             + "That's all for a booking: there's no account and no payment.",
         },
       ],
@@ -25,7 +25,8 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
         {
           kind: LegalPartKind.Text,
           text: "Your name and phone book the appointment, so the shop knows who's coming and can reach you about it. "
-            + "We don't sell them. We use your phone for the shop's news texts only if you choose to get them.",
+            + 'Your note, if you write one, tells the barber what to expect, and you can change it from your booking link until the appointment starts. '
+            + "We don't sell any of it. We use your phone for the shop's news texts only if you choose to get them.",
         },
       ],
     ],

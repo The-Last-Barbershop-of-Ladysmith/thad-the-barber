@@ -33,6 +33,8 @@ import { AppState } from '../../../../store/app.state';
 import { BookingSettings } from '../../../shop/models/booking-settings.model';
 import { shopFeature } from '../../../shop/state/shop.feature';
 import { ManagedBooking } from '../../dtos/managed-booking.dto';
+import { ManageNote } from '../../components/manage-note/manage-note';
+import { ShopMap } from '../../components/shop-map/shop-map';
 import { ManagePageState } from '../../models/manage-page-state.model';
 import { ReschedulePageState } from '../../models/reschedule-page-state.model';
 import { BookingService } from '../../services/booking.service';
@@ -46,6 +48,7 @@ import {
   CHANGE_PROBLEM_NOTICES,
   JUST_BOOKED_NOTICE,
 } from '../../config/booking-notices';
+import { toPhoneLinks } from '../../../../shared/utils/phone.utils';
 import { toLongDate, toTimeLabel } from '../../utils/booking-time.utils';
 import { toIcsFile } from '../../utils/ics.utils';
 import { toManageFragment, toManagePath } from '../../utils/manage-link.utils';
@@ -67,6 +70,8 @@ interface AppointmentStart {
     SkeletonModule,
     TitledPage,
     NoticeMessage,
+    ManageNote,
+    ShopMap,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './manage-booking.html',
@@ -114,6 +119,16 @@ export class ManageBooking implements OnInit {
       day: toLongDate(timeZone, managedBooking.startAt),
       time: toTimeLabel(timeZone, managedBooking.startAt),
     };
+  });
+
+  protected readonly bookerPhone: Signal<string | null> = computed((): string | null => {
+    const phone: string | null | undefined = this.managedBooking()?.phone;
+    return phone ? toPhoneLinks(phone).display : null;
+  });
+
+  protected readonly phoneHref: Signal<string | null> = computed((): string | null => {
+    const phone: string | null | undefined = this.managedBooking()?.phone;
+    return phone ? toPhoneLinks(phone).tel : null;
   });
 
   protected readonly statusNotice: Signal<Notice | null> = computed((): Notice | null => {

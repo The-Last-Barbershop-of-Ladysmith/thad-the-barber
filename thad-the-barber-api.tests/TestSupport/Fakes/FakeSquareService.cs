@@ -156,7 +156,7 @@ public sealed class FakeSquareService : ISquareService
         return Task.FromResult(TimeOffCustomerId);
     }
 
-    public Task<Appointment> CreateBookingAsync(string customerId, TimeSlot timeSlot, string idempotencyKey, CancellationToken cancellationToken, bool isTimeOff = false)
+    public Task<Appointment> CreateBookingAsync(string customerId, TimeSlot timeSlot, string idempotencyKey, CancellationToken cancellationToken, bool isTimeOff = false, string? customerNote = null)
     {
         FakeBooking? replayed = Bookings.Find(booking => booking.IdempotencyKey == idempotencyKey);
         if (replayed is not null)
@@ -180,6 +180,8 @@ public sealed class FakeSquareService : ISquareService
             StartAt = timeSlot.StartAt,
             CustomerId = customerId,
             IsTimeOff = isTimeOff,
+            IsMadeOnThisSite = !isTimeOff,
+            CustomerNote = SiteNote.Clean(customerNote),
         };
         Bookings.Add(new FakeBooking(
             customerId,
@@ -262,6 +264,21 @@ public sealed class FakeSquareService : ISquareService
         TimeSlots.Remove(newTimeSlot);
         TimeSlots.Add(booking.TimeSlot);
         return Task.FromResult(SaveBooking(booking, newTimeSlot, booking.Appointment.Status));
+    }
+
+    public Task<Appointment> UpdateBookingNoteAsync(string bookingId, int bookingVersion, string? customerNote, CancellationToken cancellationToken)
+    {
+        FakeBooking booking = Bookings[FindBookingIndex(bookingId, bookingVersion)];
+        Appointment appointment = booking.Appointment with
+        {
+            CustomerNote = SiteNote.Clean(customerNote),
+            Version = booking.Appointment.Version + 1,
+        };
+        Bookings[Bookings.IndexOf(booking)] = booking with
+        {
+            Appointment = appointment,
+        };
+        return Task.FromResult(appointment);
     }
 
     private int FindBookingIndex(string bookingId, int bookingVersion)

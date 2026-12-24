@@ -39,6 +39,10 @@ function moveTo(bookingId: string, startAt: string): Action {
       startAt,
       isCancelled: false,
       canChange: true,
+      name: null,
+      phone: null,
+      note: null,
+      canEditNote: false,
     },
     manageToken: 'made-up-token',
   });

@@ -1,0 +1,61 @@
+<section class="stack gap-1.5" aria-labelledby="manage-note-label" data-testid="manage-note">
+  <span class="field-label" id="manage-note-label">Your note</span>
+  @if (isEditing()) {
+    <textarea
+      id="manage-note-input"
+      pTextarea
+      rows="4"
+      aria-labelledby="manage-note-label"
+      aria-describedby="manage-note-hint"
+      data-testid="note-input"
+      [maxlength]="noteMaxLength"
+      [fluid]="true"
+      [formControl]="noteControl"
+    ></textarea>
+    <p class="small-print" id="manage-note-hint">
+      The barber sees it with your booking. {{ noteControl.value.length }} / {{ noteMaxLength }}
+    </p>
+    @if (saveNotice(); as failedNotice) {
+      <app-notice-message data-testid="note-notice" [notice]="failedNotice" (retry)="save()" />
+    }
+    <div class="note-actions">
+      <button
+        pButton
+        type="button"
+        data-testid="save-note"
+        [disabled]="isSaving() || noteControl.invalid"
+        (click)="save()"
+      >
+        Save note
+      </button>
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        data-testid="cancel-note"
+        [disabled]="isSaving()"
+        (click)="cancelEdit()"
+      >
+        Cancel
+      </button>
+    </div>
+  } @else {
+    @if (booking().note; as note) {
+      <p class="note-text" data-testid="note-text">{{ note }}</p>
+    }
+    @if (booking().canEditNote) {
+      <button
+        pButton
+        type="button"
+        class="self-start -ml-3"
+        severity="secondary"
+        [text]="true"
+        data-testid="edit-note"
+        (click)="edit()"
+      >
+        {{ booking().note ? 'Edit note' : 'Add a note' }}
+      </button>
+    }
+  }
+</section>

@@ -20,7 +20,9 @@ public static class AdminBookingMapper
             appointment.StartAt + duration,
             appointment.IsUpcomingAt(now),
             customer?.ToAdminCustomer(),
-            appointment.IsTimeOff
+            appointment.IsTimeOff,
+            appointment.CustomerNote,
+            appointment.IsMadeOnThisSite
         );
     }
 }

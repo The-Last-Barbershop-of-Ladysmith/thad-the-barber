@@ -1,0 +1,26 @@
+<div class="stack gap-3" data-testid="shop-map">
+  @if (mapImageUrl(); as imageUrl) {
+    <img
+      class="map-image"
+      loading="lazy"
+      alt="Map of {{ shopName() }}'s location"
+      [src]="imageUrl"
+      (error)="hideMap()"
+    />
+  }
+  @if (directionsUrl(); as url) {
+    <a
+      pButton
+      class="w-full"
+      severity="secondary"
+      target="_blank"
+      rel="noopener"
+      data-testid="get-directions"
+      [outlined]="true"
+      [href]="url"
+    >
+      <i class="pi pi-map-marker" aria-hidden="true"></i>
+      Get directions<span class="sr-only"> (opens in a new tab)</span>
+    </a>
+  }
+</div>
