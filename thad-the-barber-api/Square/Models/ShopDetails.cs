@@ -4,6 +4,7 @@ namespace ThadTheBarber.Api.Square.Models;
 public sealed record ShopDetails(
     string LocationId,
     string Name,
+    string? LocationName,
     string Phone,
     string TimeZone,
     ShopAddress Address,

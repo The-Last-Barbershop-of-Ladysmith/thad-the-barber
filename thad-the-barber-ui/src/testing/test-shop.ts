@@ -8,6 +8,7 @@ import { Weekday } from '../app/shared/models/weekday.model';
  */
 export const TEST_SHOP: ShopInfo = {
   name: 'Made-Up Fades',
+  locationName: 'Pretend Parlor',
   phone: '+15550100142',
   timeZone: 'Pacific/Honolulu',
   squareBookingSiteUrl: 'https://square.example/book/MADE-UP/made-up-fades',

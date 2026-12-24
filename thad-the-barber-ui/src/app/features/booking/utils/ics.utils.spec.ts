@@ -9,6 +9,7 @@ const DIRECTIONS_URL: string = 'https://www.google.com/maps/dir/?api=1&destinati
 
 interface TestShop {
   name: string;
+  venueName: string | null;
   addressLine: string | null;
   slotMinutes: number;
   serviceName: string;
@@ -17,6 +18,7 @@ interface TestShop {
 
 const shop: TestShop = {
   name: 'Made-Up Fades, Inc; "Café"',
+  venueName: null,
   addressLine: '12 Pretend Pl, Faketown, HI 96999-0001',
   slotMinutes: 45,
   serviceName: 'Haircut with Thad, "Classic"',
@@ -94,6 +96,20 @@ describe(
         ));
 
         expect(lines).toContain(`DESCRIPTION:Change or cancel: ${MANAGE_LINK}`);
+      },
+    );
+
+    it(
+      'puts the venue name before the address',
+      (): void => {
+        const lines: string[] = unfold(toIcsFile(
+          booking,
+          { ...shop, venueName: 'Pretend Parlor' },
+          MANAGE_LINK,
+          NOW,
+        ));
+
+        expect(lines).toContain('LOCATION:Pretend Parlor\\, 12 Pretend Pl\\, Faketown\\, HI 96999-0001');
       },
     );
 

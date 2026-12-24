@@ -18,6 +18,7 @@ public static class LocationMapper
         return new ShopDetails(
             location.Id ?? throw MissingField(nameof(Location.Id)),
             location.BusinessName ?? location.Name ?? throw MissingField(nameof(Location.BusinessName)),
+            string.IsNullOrWhiteSpace(location.Name) ? null : location.Name.Trim(),
             ToE164Phone(location.PhoneNumber ?? throw MissingField(nameof(Location.PhoneNumber))),
             location.Timezone ?? throw MissingField(nameof(Location.Timezone)),
             ToShopAddress(location.Address ?? throw MissingField(nameof(Location.Address))),

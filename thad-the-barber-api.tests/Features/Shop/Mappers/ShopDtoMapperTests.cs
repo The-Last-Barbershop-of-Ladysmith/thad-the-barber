@@ -22,6 +22,7 @@ public sealed class ShopDtoMapperTests
         ShopInfo shop = _square.ShopDetails.ToShopInfoDto(_square.BookingProfile, _square.BookableServices.Single(), ShopNoticeSettings.Default);
 
         Assert.Equal("O'Neil & Søn Barbershop", shop.Name);
+        Assert.Equal("Test Location", shop.LocationName);
         Assert.Equal("+15550100199", shop.Phone);
         Assert.Equal("America/New_York", shop.TimeZone);
         Assert.Equal("https://square.site/book/LOCATION0TEST/test-shop", shop.SquareBookingSiteUrl);
