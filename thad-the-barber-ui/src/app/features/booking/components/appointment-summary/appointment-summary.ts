@@ -14,6 +14,6 @@ export class AppointmentSummary {
   readonly timeLabel: InputSignal<string> = input.required<string>();
 
   private readonly store: Store<AppState> = inject<Store<AppState>>(Store);
-  protected readonly shopName: Signal<string> = this.store.selectSignal(shopFeature.selectShopName);
+  protected readonly bookingPlace: Signal<string> = this.store.selectSignal(shopFeature.selectBookingPlace);
   protected readonly addressLine: Signal<string | null> = this.store.selectSignal(shopFeature.selectAddressLine);
 }

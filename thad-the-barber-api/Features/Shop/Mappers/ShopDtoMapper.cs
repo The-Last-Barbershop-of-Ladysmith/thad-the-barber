@@ -13,6 +13,7 @@ public static class ShopDtoMapper
     {
         return new ShopInfo(
             shopDetails.Name,
+            shopDetails.LocationName,
             shopDetails.Phone,
             shopDetails.TimeZone,
             bookingProfile.SquareBookingSiteUrl,

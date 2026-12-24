@@ -27,7 +27,7 @@ describe(
 
         expect(text).toContain('Wednesday, November 4');
         expect(text).toContain('10:00 AM');
-        expect(text).toContain(TEST_SHOP.name);
+        expect(text).toContain(`${TEST_SHOP.name} at ${TEST_SHOP.locationName}`);
         expect(text).toContain(TEST_SHOP.address.street);
       },
     );

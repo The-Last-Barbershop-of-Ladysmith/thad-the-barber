@@ -17,6 +17,7 @@ public sealed class LocationMapperTests
 
         Assert.Equal("LOCATION0TEST", details.LocationId);
         Assert.Equal("O'Neil & Søn Barbershop", details.Name);
+        Assert.Equal("Test Location", details.LocationName);
         Assert.Equal("+15550100199", details.Phone);
         Assert.Equal("America/New_York", details.TimeZone);
         Assert.Equal(
@@ -87,6 +88,16 @@ public sealed class LocationMapperTests
         Location location = ReadLocation() with { BusinessName = null };
 
         Assert.Equal("Test Location", location.ToShopDetails().Name);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public void ALocationWithoutANameHasNoLocationName(string? name)
+    {
+        Location location = ReadLocation() with { Name = name };
+
+        Assert.Null(location.ToShopDetails().LocationName);
     }
 
     [Fact]

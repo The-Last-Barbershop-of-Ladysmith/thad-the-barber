@@ -2,6 +2,7 @@ import { ManagedBooking } from '../dtos/managed-booking.dto';
 
 interface CalendarShop {
   name: string;
+  venueName: string | null;
   addressLine: string | null;
   slotMinutes: number;
   serviceName: string;
@@ -33,7 +34,8 @@ export function toIcsFile(
     `Change or cancel: ${manageLink}`,
     ...(shop.directionsUrl ? [`Directions: ${shop.directionsUrl}`] : []),
   ];
-  const locationLines: string[] = shop.addressLine ? [`LOCATION:${escapeText(shop.addressLine)}`] : [];
+  const location: string = [shop.venueName, shop.addressLine].filter(Boolean).join(', ');
+  const locationLines: string[] = shop.addressLine ? [`LOCATION:${escapeText(location)}`] : [];
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
