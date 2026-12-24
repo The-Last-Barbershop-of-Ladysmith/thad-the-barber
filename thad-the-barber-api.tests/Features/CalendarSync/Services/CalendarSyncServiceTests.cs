@@ -48,6 +48,21 @@ public sealed class CalendarSyncServiceTests
     }
 
     [Fact]
+    public async Task TheCustomersNoteIsInTheEventsDescriptionAndFollowsAChangeToIt()
+    {
+        Appointment booking = await BookAsync(openTime, "Left side shorter.\nBridge may be backed up.");
+        CalendarSyncService service = Service();
+
+        await service.SyncBookingAsync(booking.Id, Cancellation);
+        Assert.Equal("Phone: +15550100147\nNote: Left side shorter.\nBridge may be backed up.", Assert.Single(_google.Events.Values).Description);
+
+        await _square.UpdateBookingNoteAsync(booking.Id, booking.Version, "Quiet please", Cancellation);
+        await service.SyncBookingAsync(booking.Id, Cancellation);
+
+        Assert.Equal("Phone: +15550100147\nNote: Quiet please", Assert.Single(_google.Events.Values).Description);
+    }
+
+    [Fact]
     public async Task AReplayedNotificationLeavesOneEvent()
     {
         Appointment booking = await BookAsync(openTime);
@@ -144,12 +159,13 @@ public sealed class CalendarSyncServiceTests
         Assert.Equal(0, _google.Upserts + _google.Deletes);
     }
 
-    private async Task<Appointment> BookAsync(DateTimeOffset startAt) =>
+    private async Task<Appointment> BookAsync(DateTimeOffset startAt, string? customerNote = null) =>
         await _square.CreateBookingAsync(
             "C-CHRIS",
             _square.TimeSlots.Single(timeSlot => timeSlot.StartAt == startAt),
             Guid.NewGuid().ToString(),
-            Cancellation);
+            Cancellation,
+            customerNote: customerNote);
 
     private CalendarSyncService Service(bool isConfigured = true)
     {
