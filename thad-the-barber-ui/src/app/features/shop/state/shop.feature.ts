@@ -16,6 +16,8 @@ import { ShopState } from './shop.state';
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- extraSelectors needs a type alias.
 export type ShopExtraSelectors = {
   selectShopName: MemoizedSelector<object, string>;
+  selectVenueName: MemoizedSelector<object, string | null>;
+  selectBookingPlace: MemoizedSelector<object, string>;
   selectPhoneLinks: MemoizedSelector<object, PhoneLinks>;
   selectBookingUrl: MemoizedSelector<object, string>;
   selectAddress: MemoizedSelector<object, ShopAddress | null>;
@@ -44,6 +46,14 @@ export const shopFeature = createFeature({
     selectShopName: createSelector(
       selectShopInfo,
       (shopInfo: ShopInfo | null): string => (shopInfo ?? SHOP_FALLBACK).name,
+    ),
+    selectVenueName: createSelector(
+      selectShopInfo,
+      toVenueName,
+    ),
+    selectBookingPlace: createSelector(
+      selectShopInfo,
+      toBookingPlace,
     ),
     selectPhoneLinks: createSelector(
       selectShopInfo,
@@ -91,6 +101,20 @@ export const shopFeature = createFeature({
     ),
   }),
 });
+
+/** The Square location's name, when it says more than the business name already does. */
+function toVenueName(shopInfo: ShopInfo | null): string | null {
+  const venueName: string = shopInfo?.locationName?.trim() ?? '';
+  const isInShopName: boolean = shopInfo?.name.toLowerCase().includes(venueName.toLowerCase()) ?? true;
+  return venueName === '' || isInShopName ? null : venueName;
+}
+
+/** "Made-Up Fades at Pretend Parlor", or the business name alone. */
+function toBookingPlace(shopInfo: ShopInfo | null): string {
+  const venueName: string | null = toVenueName(shopInfo);
+  const shopName: string = (shopInfo ?? SHOP_FALLBACK).name;
+  return venueName === null ? shopName : `${shopName} at ${venueName}`;
+}
 
 function toDirectionsUrl(shopInfo: ShopInfo | null): string | null {
   if (!shopInfo) {

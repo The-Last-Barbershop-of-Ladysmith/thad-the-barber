@@ -66,6 +66,29 @@ describe(
         );
 
         it(
+          'names the booking place with the Square location after the business name',
+          (): void => {
+            expect(shopFeature.selectBookingPlace(state)).toBe('Made-Up Fades at Pretend Parlor');
+          },
+        );
+
+        it(
+          'leaves out a location name that is blank, missing or already in the business name',
+          (): void => {
+            for (const locationName of [
+              '  ',
+              null,
+              'made-up',
+            ]) {
+              const shop: Record<string, ShopState> = root({ ...TEST_SHOP, locationName });
+
+              expect(shopFeature.selectVenueName(shop)).toBeNull();
+              expect(shopFeature.selectBookingPlace(shop)).toBe('Made-Up Fades');
+            }
+          },
+        );
+
+        it(
           'formats the E.164 phone and builds its links',
           (): void => {
             expect(shopFeature.selectPhoneLinks(state)).toEqual({

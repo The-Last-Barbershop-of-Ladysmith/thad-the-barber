@@ -91,6 +91,8 @@ export class ManageBooking implements OnInit {
 
   private readonly timeZone: Signal<string | null> = this.store.selectSignal(shopFeature.selectTimeZone);
   protected readonly shopName: Signal<string> = this.store.selectSignal(shopFeature.selectShopName);
+  protected readonly bookingPlace: Signal<string> = this.store.selectSignal(shopFeature.selectBookingPlace);
+  private readonly venueName: Signal<string | null> = this.store.selectSignal(shopFeature.selectVenueName);
   protected readonly addressLine: Signal<string | null> = this.store.selectSignal(shopFeature.selectAddressLine);
   protected readonly directionsUrl: Signal<string | null> = this.store.selectSignal(shopFeature.selectDirectionsUrl);
   protected readonly bookingSettings: Signal<BookingSettings | null> =
@@ -159,6 +161,7 @@ export class ManageBooking implements OnInit {
       managedBooking,
       {
         name: this.shopName(),
+        venueName: this.venueName(),
         addressLine: this.addressLine(),
         slotMinutes: bookingSettings.slotMinutes,
         serviceName: bookingSettings.serviceName,

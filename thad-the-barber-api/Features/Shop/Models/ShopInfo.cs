@@ -7,6 +7,7 @@ namespace ThadTheBarber.Api.Features.Shop.Models;
 /// </summary>
 public sealed record ShopInfo(
     string Name,
+    string? LocationName,
     string Phone,
     string TimeZone,
     string? SquareBookingSiteUrl,
