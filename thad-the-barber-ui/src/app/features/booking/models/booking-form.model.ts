@@ -5,6 +5,7 @@ export type BookingForm = FormGroup<{
   phone: FormControl<string>;
   hasTextConsent: FormControl<boolean>;
   hasMarketingConsent: FormControl<boolean>;
+  note: FormControl<string>;
   date: FormControl<string | null>;
   startAt: FormControl<string | null>;
 }>;

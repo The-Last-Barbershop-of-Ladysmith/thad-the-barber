@@ -90,6 +90,12 @@ export const RESCHEDULE_FAILED_NOTICE: Notice = {
   canRetry: true,
 };
 
+export const NOTE_FAILED_NOTICE: Notice = {
+  severity: NoticeSeverity.Error,
+  text: 'We couldn’t save your note. It’s unchanged.',
+  canRetry: true,
+};
+
 // The API's error codes the customer can act on; any other failure shows the request's failed notice, with a retry.
 
 /** BR-13 for the limits. */
@@ -123,6 +129,12 @@ export const CHANGE_PROBLEM_NOTICES: Record<string, Notice> = {
     text: 'Too many changes from this device for now.',
     canRetry: false,
   },
+};
+
+/** Saving a note: the booking can't change, or its note isn't ours to change. */
+export const NOTE_PROBLEM_NOTICES: Record<string, Notice> = {
+  ...CHANGE_PROBLEM_NOTICES,
+  [ProblemCode.NoteNotEditable]: BOOKING_CHANGED_NOTICE,
 };
 
 // Find my bookings page

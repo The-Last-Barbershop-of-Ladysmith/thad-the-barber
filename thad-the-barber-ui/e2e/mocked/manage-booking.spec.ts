@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { Download, Locator, Page, Request, Route } from '@playwright/test';
+import { ManagedBooking } from '../../src/app/features/booking/dtos/managed-booking.dto';
 import { TEST_SHOP } from '../../src/testing/test-shop';
 import { expectNoA11yViolations } from '../support/axe';
 import { isBookingActionRequest, isManagedBookingRequest, toManagedBooking } from '../support/booking';
@@ -173,6 +174,55 @@ test.describe(
         await expect(page.getByTestId('booking-status')).toHaveCount(0);
         await expect(page.getByTestId('cancel-booking')).toBeVisible();
         await expectNoA11yViolations(page);
+      },
+    );
+
+    test(
+      "shows the booker's name, phone and note, and saves a changed note with the link's token",
+      async ({ page }: { page: Page; }): Promise<void> => {
+        const booker: Partial<ManagedBooking> = {
+          name: 'Jordan Customer',
+          phone: '+15405550123',
+          note: 'Left side shorter.',
+          canEditNote: true,
+        };
+        const saves: Request[] = [];
+        await page.route(isManagedBookingRequest, (route: Route): Promise<void> =>
+          route.fulfill({ json: toManagedBooking(route, booker) }));
+        await page.route(isBookingActionRequest('note'), async (route: Route): Promise<void> => {
+          saves.push(route.request());
+          const { note }: { note: string; } = route.request().postDataJSON() as { note: string; };
+          await route.fulfill({ json: toManagedBooking(route, { ...booker, note }) });
+        });
+        await page.goto('/book/manage/made-up-booking#t=made-up-link-token');
+
+        await expect(page.getByTestId('managed-name')).toHaveText('Jordan Customer');
+        await expect(page.getByTestId('managed-phone')).toHaveText('(540) 555-0123');
+        await expect(page.getByTestId('note-text')).toHaveText('Left side shorter.');
+        await expectNoA11yViolations(page);
+        await page.getByTestId('edit-note').click();
+        await page.getByTestId('note-input').fill('Quiet please');
+        await expectNoA11yViolations(page);
+        await page.getByTestId('save-note').click();
+
+        await expect(page.getByTestId('note-text')).toHaveText('Quiet please');
+        await expect(page.getByTestId('note-input')).toHaveCount(0);
+        expect(saves[0]?.method()).toBe('PUT');
+        expect(saves[0]?.postDataJSON()).toEqual({ note: 'Quiet please' });
+        expect(await saves[0]?.headerValue('x-manage-token')).toBe('made-up-link-token');
+      },
+    );
+
+    test(
+      "keeps a past booking's note read only",
+      async ({ page }: { page: Page; }): Promise<void> => {
+        await page.route(isManagedBookingRequest, (route: Route): Promise<void> => route.fulfill({
+          json: toManagedBooking(route, { canChange: false, note: 'Left side shorter.' }),
+        }));
+        await page.goto('/book/manage/made-up-booking#t=made-up-link-token');
+
+        await expect(page.getByTestId('note-text')).toHaveText('Left side shorter.');
+        await expect(page.getByTestId('edit-note')).toHaveCount(0);
       },
     );
 

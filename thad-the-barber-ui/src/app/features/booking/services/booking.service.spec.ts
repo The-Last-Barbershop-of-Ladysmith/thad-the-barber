@@ -28,6 +28,7 @@ describe(
           phone: '+15550100199',
           hasTextConsent: false,
           hasMarketingConsent: true,
+          note: '',
           idempotencyKey: '00000000-0000-4000-8000-000000000001',
         };
         const confirmation: BookingConfirmation = {
@@ -57,6 +58,10 @@ describe(
           startAt: '2026-10-03T20:30:00Z',
           isCancelled: true,
           canChange: false,
+          name: null,
+          phone: null,
+          note: null,
+          canEditNote: false,
         };
         const results: ManagedBooking[] = [];
         const service: BookingService = TestBed.inject(BookingService);
@@ -96,6 +101,10 @@ describe(
           startAt: '2026-10-03T20:30:00Z',
           isCancelled: false,
           canChange: true,
+          name: null,
+          phone: null,
+          note: null,
+          canEditNote: false,
         };
         let result: ManagedBooking | undefined;
         TestBed.inject(BookingService)

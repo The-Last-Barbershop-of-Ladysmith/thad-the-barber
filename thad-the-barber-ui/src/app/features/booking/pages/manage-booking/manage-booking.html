@@ -139,13 +139,25 @@
     }
 
     <section class="manage-details stack gap-6" aria-label="Appointment details">
-      @if (managedBooking()) {
+      @if (managedBooking(); as booking) {
         <span class="field-label">Details</span>
         <dl class="details-list" data-testid="managed-booking" aria-live="polite">
           @if (bookingSettings(); as settings) {
             <div class="stack gap-1">
               <dt class="field-label">Duration</dt>
               <dd>{{ settings.slotMinutes }} minutes</dd>
+            </div>
+          }
+          @if (booking.name; as bookerName) {
+            <div class="stack gap-1">
+              <dt class="field-label">Name</dt>
+              <dd data-testid="managed-name">{{ bookerName }}</dd>
+            </div>
+          }
+          @if (bookerPhone(); as phone) {
+            <div class="stack gap-1">
+              <dt class="field-label">Phone</dt>
+              <dd data-testid="managed-phone">{{ phone }}</dd>
             </div>
           }
           <div class="stack gap-1">
@@ -169,6 +181,17 @@
             }
           </div>
         </dl>
+        @if (manageToken(); as token) {
+          @if (booking.note || booking.canEditNote) {
+            <app-manage-note
+              [bookingId]="id()"
+              [manageToken]="token"
+              [booking]="booking"
+              (saved)="managedBooking.set($event)"
+              (changed)="load()"
+            />
+          }
+        }
       }
       <nav aria-label="More bookings">
         @if (managedBooking() && !managedBooking()?.canChange) {

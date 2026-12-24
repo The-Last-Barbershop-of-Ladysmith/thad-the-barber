@@ -14,6 +14,7 @@ describe(
       fixture.componentRef.setInput('phoneControl', new FormControl<string>(phone, { nonNullable: true }));
       fixture.componentRef.setInput('consentControl', new FormControl<boolean>(false, { nonNullable: true }));
       fixture.componentRef.setInput('marketingConsentControl', new FormControl<boolean>(false, { nonNullable: true }));
+      fixture.componentRef.setInput('noteControl', new FormControl<string>('', { nonNullable: true }));
       fixture.detectChanges();
       const phoneInput: HTMLInputElement | null = (fixture.nativeElement as HTMLElement)
         .querySelector<HTMLInputElement>('#booking-phone');
@@ -74,6 +75,7 @@ describe(
           }));
           fixture.componentRef.setInput('consentControl', new FormControl<boolean>(false, { nonNullable: true }));
           fixture.componentRef.setInput('marketingConsentControl', marketingConsentControl);
+          fixture.componentRef.setInput('noteControl', new FormControl<string>('', { nonNullable: true }));
           fixture.detectChanges();
         });
 

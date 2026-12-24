@@ -37,6 +37,7 @@ import { AppointmentSummary } from './components/appointment-summary/appointment
 import { DetailsStep } from './components/details-step/details-step';
 import { TimeStep } from './components/time-step/time-step';
 import { AvailableDay } from './dtos/available-day.dto';
+import { NOTE_MAX_LENGTH } from './config/note-limits';
 import { BookingForm } from './models/booking-form.model';
 import { BookingPickState } from './models/booking-pick-state.model';
 import { BookingStep } from './models/booking-step.model';
@@ -63,6 +64,8 @@ interface BookingFormValue {
   hasTextConsent: boolean;
   /** Ticked to also get the shop's news texts, which is optional and never needed to book. */
   hasMarketingConsent: boolean;
+  /** The optional line for the barber. */
+  note: string;
   /** The picked day on the shop's calendar ("2026-10-27"). */
   date: string | null;
   /** One of the picked day's UTC start times. */
@@ -134,6 +137,10 @@ export class Booking implements LeaveConfirmable {
     }),
     hasTextConsent: new FormControl(false, { nonNullable: true }),
     hasMarketingConsent: new FormControl(false, { nonNullable: true }),
+    note: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(NOTE_MAX_LENGTH)],
+    }),
     date: new FormControl<string | null>(null, [Validators.required]),
     startAt: new FormControl<string | null>(null, [Validators.required]),
   });
@@ -232,6 +239,7 @@ export class Booking implements LeaveConfirmable {
       phone,
       hasTextConsent,
       hasMarketingConsent,
+      note,
       startAt,
     }: BookingFormValue = this.bookingForm.getRawValue();
     const bookingId: string | null = this.bookingId();
@@ -254,6 +262,7 @@ export class Booking implements LeaveConfirmable {
           phone: toE164(phone),
           hasTextConsent,
           hasMarketingConsent,
+          note: note.trim(),
           idempotencyKey: this.idempotencyKey,
         },
       }));
