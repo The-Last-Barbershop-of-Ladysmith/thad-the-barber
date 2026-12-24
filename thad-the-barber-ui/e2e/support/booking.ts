@@ -60,6 +60,10 @@ export function toManagedBooking(route: Route, changes: Partial<ManagedBooking> 
     startAt: new Date(Date.now() + DAY_MS).toISOString(),
     isCancelled: false,
     canChange: true,
+    name: null,
+    phone: null,
+    note: null,
+    canEditNote: false,
     ...changes,
   };
 }

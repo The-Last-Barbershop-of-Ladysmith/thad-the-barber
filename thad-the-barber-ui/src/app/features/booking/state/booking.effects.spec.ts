@@ -176,6 +176,7 @@ describe(
       phone: '+15550100199',
       hasTextConsent: false,
       hasMarketingConsent: false,
+      note: '',
       idempotencyKey: 'made-up-key',
     };
     const confirmation: BookingConfirmation = {
@@ -188,6 +189,10 @@ describe(
       startAt: '2026-02-03T20:30:00Z',
       isCancelled: false,
       canChange: true,
+      name: null,
+      phone: null,
+      note: null,
+      canEditNote: false,
     };
     let actions$: Subject<Action>;
     let emitted: Action[];

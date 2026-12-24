@@ -26,8 +26,8 @@ public interface ISquareService
     /// <summary>The placeholder customer whose bookings block time off, made on first use. It has no phone or email, so Square never contacts it.</summary>
     Task<string> GetTimeOffCustomerIdAsync(CancellationToken cancellationToken);
 
-    /// <summary>A time-off booking carries <see cref="Appointment.TimeOffMarker"/> in place of the site marker.</summary>
-    Task<Appointment> CreateBookingAsync(string customerId, TimeSlot timeSlot, string idempotencyKey, CancellationToken cancellationToken, bool isTimeOff = false);
+    /// <summary>A time-off booking carries <see cref="Appointment.TimeOffMarker"/> in place of the site marker; any other carries the marker and the customer's <paramref name="customerNote"/> (see <see cref="SiteNote"/>).</summary>
+    Task<Appointment> CreateBookingAsync(string customerId, TimeSlot timeSlot, string idempotencyKey, CancellationToken cancellationToken, bool isTimeOff = false, string? customerNote = null);
 
     /// <summary>The time slot held by the customer's pending or accepted booking starting at <paramref name="startAt"/>, if any.</summary>
     Task<TimeSlot?> FindBookedTimeSlotAsync(string locationId, string customerId, DateTimeOffset startAt, CancellationToken cancellationToken);
@@ -47,4 +47,7 @@ public interface ISquareService
     Task<Appointment> CancelBookingAsync(string bookingId, int bookingVersion, CancellationToken cancellationToken);
 
     Task<Appointment> RescheduleBookingAsync(string bookingId, int bookingVersion, DateTimeOffset newStartAt, CancellationToken cancellationToken);
+
+    /// <summary>Replaces the customer's text on a booking made on this site, keeping the marker as its first line. Null or blank clears the text.</summary>
+    Task<Appointment> UpdateBookingNoteAsync(string bookingId, int bookingVersion, string? customerNote, CancellationToken cancellationToken);
 }

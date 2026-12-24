@@ -8,6 +8,7 @@ export enum ProblemCode {
   BookingNotFound = 'booking_not_found',
   BookingStarted = 'booking_started',
   BookingCancelled = 'booking_cancelled',
+  NoteNotEditable = 'note_not_editable',
   CodeInvalid = 'code_invalid',
   LookupExpired = 'lookup_expired',
   ValidationFailed = 'validation_failed',

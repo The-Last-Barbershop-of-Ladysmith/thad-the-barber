@@ -163,6 +163,26 @@ test.describe(
     );
 
     test(
+      'sends the optional note for the barber with the booking',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        const bookings: Request[] = [];
+        await page.route(isBookingRequest, async (route: Route): Promise<void> => {
+          bookings.push(route.request());
+          await route.fulfill({ status: 201, json: confirm(route.request()) });
+        });
+        await page.goto('/book');
+        await fillInBooking(page);
+
+        await page.getByTestId('booking-note').fill('  Left side shorter.  ');
+        await page.getByTestId('confirm-booking').click();
+
+        await expect(page).toHaveURL(/\/book\/manage\/made-up-booking$/);
+        const body: BookingRequest = bookings[0]?.postDataJSON() as BookingRequest;
+        expect(body.note).toBe('Left side shorter.');
+      },
+    );
+
+    test(
       'announces that the booking is in progress while the request is held, and clears it once answered',
       async ({ page }: { page: Page; }): Promise<void> => {
         let release: () => void = (): void => undefined;

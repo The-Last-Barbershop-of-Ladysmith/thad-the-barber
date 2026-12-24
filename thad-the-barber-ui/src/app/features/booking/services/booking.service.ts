@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { BookingConfirmation } from '../dtos/booking-confirmation.dto';
 import { BookingRequest } from '../dtos/booking-request.dto';
 import { FoundBooking } from '../dtos/found-booking.dto';
+import { NoteRequest } from '../dtos/note-request.dto';
 import { LookupCodeRequest } from '../dtos/lookup-code-request.dto';
 import { VerifiedList } from '../dtos/verified-list.dto';
 import { VerifiedListRequest } from '../dtos/verified-list-request.dto';
@@ -50,6 +51,19 @@ export class BookingService {
   ): Observable<ManagedBooking> {
     return this.http.post<ManagedBooking>(
       `${this.toBookingUrl(id)}/reschedule`,
+      request,
+      { headers: { [MANAGE_TOKEN_HEADER]: manageToken } },
+    );
+  }
+
+  /** Saving the note it already has returns the booking as it is, so a retry is safe. */
+  updateNote(
+    id: string,
+    manageToken: string,
+    request: NoteRequest,
+  ): Observable<ManagedBooking> {
+    return this.http.put<ManagedBooking>(
+      `${this.toBookingUrl(id)}/note`,
       request,
       { headers: { [MANAGE_TOKEN_HEADER]: manageToken } },
     );

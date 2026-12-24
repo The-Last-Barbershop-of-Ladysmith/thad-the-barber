@@ -88,6 +88,28 @@ test.describe(
     );
 
     test(
+      "shows the customer's note on a booking, and that the website made it",
+      async ({ page }: { page: Page; }): Promise<void> => {
+        await mockAdminBookings(page, [
+          bookingAt(
+            'bk_note-1',
+            1,
+            0,
+            MADE_UP_CUSTOMERS[2] ?? null,
+            'Left side shorter.\nBridge may be backed up.',
+          ),
+        ]);
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('booking-block').first().click();
+
+        await expect(page.getByTestId('booking-note')).toHaveText('Left side shorter.\nBridge may be backed up.');
+        await expect(page.getByTestId('booked-online')).toBeVisible();
+      },
+    );
+
+    test(
       'books a customer found by name into an open time, and a number that is no customer is added',
       async ({ page }: { page: Page; }): Promise<void> => {
         const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());

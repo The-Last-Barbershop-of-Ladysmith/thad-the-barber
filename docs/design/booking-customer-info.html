@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Booking customer info and note, mock</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap">
+<style>
+/* Tokens are the site's own (primitive.ts / semantic.ts). Mock controls sit outside the framed page. */
+:root {
+  --ink: #0d0805; --control: #140d08; --s800: #2a1a0e; --s700: #4a3a2d; --s500: #8a7a6c; --s400: #a8988a;
+  --s300: #cdbba8; --s200: #d8c3ad; --s100: #e6d6c4; --s50: #f4e6d8;
+  --copper: #e8904a; --copper-300: #f4b46e; --copper-950: #3d1d0e;
+  --hairline: rgb(244 230 216 / 0.12); --divider: rgb(232 144 74 / 0.15); --mint: #7fd18b; --amber: #f2c46d;
+  --font-sans: 'Plus Jakarta Sans', Helvetica, Arial, sans-serif; --font-display: 'Syne', 'Plus Jakarta Sans', Helvetica, Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 16px; background: #060403; color: var(--s100); font: 16px/1.5 var(--font-sans); }
+button, textarea, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.controls { max-width: 80rem; margin: 0 auto 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; }
+.controls h1 { margin: 0; font: 800 1rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--s50); }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.tab { min-height: 2.5rem; padding: 0 1rem; border: 1px solid var(--s700); border-radius: 99px; background: transparent; font-weight: 700; font-size: 0.875rem; cursor: pointer; }
+.tab[aria-selected='true'] { background: var(--s100); border-color: var(--s100); color: #0c0806; }
+.width { display: flex; gap: 0.5rem; font-size: 0.8125rem; color: var(--s300); align-items: center; }
+.stage { max-width: 80rem; margin: 0 auto; display: grid; gap: 1rem; }
+.frame { margin-inline: auto; width: 100%; container-type: inline-size; border: 1px solid var(--hairline); border-radius: 1.25rem; background: var(--ink); padding: 1.5rem 1rem 2rem; }
+.frame.is-phone { max-width: 24.375rem; }
+.page { display: none; }
+.page.is-on { display: block; }
+
+.eyebrow { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--copper-300); }
+h2.page-title { margin: 0.25rem 0 1.25rem; font: 800 clamp(1.5rem, 6cqw, 2.25rem)/1.1 var(--font-display); color: var(--s50); }
+.field-label { display: block; font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--s400); margin-bottom: 0.375rem; }
+.req { color: var(--copper-300); margin-left: 0.125rem; }
+.hint { font-size: 0.8125rem; color: var(--s400); }
+.stack { display: grid; gap: 1rem; }
+.grid2 { display: grid; gap: 0.75rem; }
+@container (min-width: 36rem) { .grid2 { grid-template-columns: 1fr 1fr; } }
+.input, .textarea { width: 100%; min-height: 2.75rem; padding: 0.625rem 0.875rem; border: 1px solid var(--s700); border-radius: 0.75rem; background: var(--control); }
+.textarea { min-height: 6rem; resize: vertical; }
+.count { display: flex; justify-content: space-between; gap: 1rem; margin-top: 0.375rem; }
+.consent { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; align-items: start; }
+.box { width: 1.25rem; height: 1.25rem; border: 1px solid var(--s500); border-radius: 0.375rem; margin-top: 0.125rem; }
+.small { font-size: 0.8125rem; color: var(--s400); }
+.panel { border: 1px solid var(--hairline); border-radius: 1rem; padding: 1.25rem; background: rgb(244 230 216 / 0.03); }
+.layout { display: grid; gap: 1.5rem; }
+@container (min-width: 48rem) { .layout { grid-template-columns: 17rem 1fr; align-items: start; } }
+dl { margin: 0; display: grid; gap: 1.25rem; }
+dd { margin: 0; color: var(--s100); }
+.btn { min-height: 2.75rem; padding: 0 1.25rem; border-radius: 99px; border: 1px solid transparent; font-weight: 700; cursor: pointer; background: var(--copper); color: #1a0d04; }
+.btn.is-outline { background: transparent; border-color: var(--s500); color: var(--s100); }
+.btn.is-quiet { background: transparent; color: var(--copper-300); padding-inline: 0.25rem; min-height: 2rem; text-decoration: underline; }
+.btn.is-full { width: 100%; }
+.stepper { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.step { padding: 0.25rem 0.75rem; border-radius: 99px; border: 1px solid var(--s700); font-size: 0.8125rem; color: var(--s400); }
+.step.is-on { border-color: var(--copper); color: var(--copper-300); }
+.summary { border-left: 3px solid var(--copper); padding-left: 1rem; }
+.summary .when { margin: 0.25rem 0; font-weight: 800; font-size: 1.125rem; color: var(--s50); }
+.note-text { white-space: pre-wrap; }
+.marker { display: inline-block; padding: 0.125rem 0.625rem; border-radius: 99px; background: var(--copper-950); color: var(--copper-300); font-size: 0.8125rem; font-weight: 700; }
+.editing { display: none; }
+.is-editing .editing { display: block; }
+.is-editing .viewing { display: none; }
+.rules { max-width: 80rem; margin: 1.5rem auto 0; display: grid; gap: 0.75rem; }
+.rules h3 { margin: 0; font: 800 0.875rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--s50); }
+.rules ul { margin: 0; padding-left: 1.25rem; color: var(--s300); font-size: 0.875rem; }
+.rules code { background: var(--control); padding: 0.0625rem 0.375rem; border-radius: 0.375rem; color: var(--copper-300); }
+</style>
+</head>
+<body>
+<div class="controls">
+  <h1>Customer info and note</h1>
+  <div class="tabs" role="tablist" aria-label="Page">
+    <button class="tab" role="tab" aria-selected="true" data-page="book">Booking page</button>
+    <button class="tab" role="tab" aria-selected="false" data-page="manage">Manage page</button>
+    <button class="tab" role="tab" aria-selected="false" data-page="admin">Admin booking</button>
+  </div>
+  <div class="width"><span>Width</span>
+    <button class="tab" aria-pressed="true" data-width="desktop" aria-selected="true">Desktop</button>
+    <button class="tab" aria-pressed="false" data-width="phone" aria-selected="false">Phone</button>
+  </div>
+</div>
+
+<div class="stage">
+<div class="frame" id="frame">
+
+  <!-- ===== Booking page: details step ===== -->
+  <section class="page is-on" id="page-book" aria-label="Booking page">
+    <span class="eyebrow">Book</span>
+    <h2 class="page-title">Your details</h2>
+    <div class="stepper" aria-hidden="true"><span class="step">1 Day</span><span class="step">2 Time</span><span class="step is-on">3 Details</span></div>
+    <div class="layout">
+      <aside class="summary" aria-label="Your appointment">
+        <span class="eyebrow">Your appointment</span>
+        <p class="when">Fri, Dec 25<br>10:30 AM</p>
+        <p class="small">O'Neil &amp; Søn Barbershop<br>12 Example Rd, Fredericksburg, VA</p>
+      </aside>
+      <div class="stack">
+        <p class="small"><span class="req" aria-hidden="true">*</span> marks a required field.</p>
+        <div class="grid2">
+          <div><label class="field-label" for="b-name">Name<span class="req" aria-hidden="true">*</span></label><input class="input" id="b-name" value="Lars O'Neil-Søn" aria-required="true"></div>
+          <div><label class="field-label" for="b-phone">Phone<span class="req" aria-hidden="true">*</span></label><input class="input" id="b-phone" value="(555) 010-0164" aria-required="true"></div>
+        </div>
+        <div>
+          <label class="field-label" for="b-note">Note for the barber (optional)</label>
+          <textarea class="textarea" id="b-note" maxlength="300" aria-describedby="b-note-hint">Left side shorter than the right, and I'll be 5 min late if the bridge is backed up.</textarea>
+          <div class="count"><span class="hint" id="b-note-hint">Anything we should know. Your name, phone and this note go to the shop's Square account; nothing here is shown to other customers.</span><span class="hint">82 / 300</span></div>
+        </div>
+        <div class="consent"><span class="box" aria-hidden="true"></span><span>Text me to confirm this appointment and send a reminder (optional).<br><span class="small">Message and data rates may apply. Reply STOP to opt out, HELP for help. Not needed to book.</span></span></div>
+        <div class="consent"><span class="box" aria-hidden="true"></span><span>Also text me shop news, like openings, closures and offers (optional).<br><span class="small">Up to 4 messages a month. We'll text you once to welcome you. Message and data rates may apply. Reply STOP to opt out, HELP for help. Not needed to book.</span></span></div>
+        <p class="small">By booking you agree to the Terms and conditions and the Privacy policy.</p>
+        <button class="btn is-full" type="button">Book appointment</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Manage page ===== -->
+  <section class="page" id="page-manage" aria-label="Manage page">
+    <span class="eyebrow">Booked</span>
+    <h2 class="page-title">Fri, Dec 25<br>10:30 AM</h2>
+    <div class="layout">
+      <aside class="stack panel" aria-label="Change this appointment">
+        <span class="field-label">Change or cancel</span>
+        <button class="btn is-full" type="button">Add to calendar</button>
+        <button class="btn is-outline is-full" type="button">Pick another time</button>
+        <button class="btn is-quiet" type="button">Cancel appointment</button>
+        <p class="small">You can move or cancel until it starts.</p>
+      </aside>
+      <section class="stack" aria-label="Appointment details" id="manage-details">
+        <span class="field-label">Details</span>
+        <dl>
+          <div><dt class="field-label">Duration</dt><dd>30 minutes</dd></div>
+          <div><dt class="field-label">Name</dt><dd>Lars O'Neil-Søn</dd></div>
+          <div><dt class="field-label">Phone</dt><dd>(555) 010-0164</dd></div>
+          <div><dt class="field-label">Where</dt><dd>O'Neil &amp; Søn Barbershop<br>12 Example Rd, Fredericksburg, VA</dd><dd><a href="#" style="color:var(--copper-300)">Get directions</a></dd></div>
+          <div id="note-block">
+            <dt class="field-label">Your note</dt>
+            <div class="viewing">
+              <dd class="note-text">Left side shorter than the right, and I'll be 5 min late if the bridge is backed up.</dd>
+              <dd><button class="btn is-quiet" type="button" id="edit-note">Edit note</button></dd>
+            </div>
+            <div class="editing stack">
+              <label class="sr-only" for="m-note" style="position:absolute;width:1px;height:1px;overflow:hidden">Your note</label>
+              <textarea class="textarea" id="m-note" maxlength="300">Left side shorter than the right, and I'll be 5 min late if the bridge is backed up.</textarea>
+              <div class="count"><span class="hint">Saved to your booking. The barber sees it on the day.</span><span class="hint">82 / 300</span></div>
+              <div style="display:flex;gap:0.75rem;flex-wrap:wrap"><button class="btn" type="button" id="save-note">Save note</button><button class="btn is-outline" type="button" id="cancel-note">Cancel</button></div>
+            </div>
+          </div>
+        </dl>
+        <p class="small">Before it starts you can edit the note; after, the page shows it read only.</p>
+      </section>
+    </div>
+  </section>
+
+  <!-- ===== Admin booking sheet ===== -->
+  <section class="page" id="page-admin" aria-label="Admin booking">
+    <span class="eyebrow">Bookings</span>
+    <h2 class="page-title">Fri, Dec 25 · 10:30 AM</h2>
+    <div class="stack" style="max-width:34rem">
+      <div class="panel stack">
+        <div><span class="field-label">Customer</span><div>Lars O'Neil-Søn</div><div class="small">(555) 010-0164 &nbsp;·&nbsp; Call &nbsp;·&nbsp; Text</div></div>
+        <div>
+          <span class="field-label">Note</span>
+          <p class="note-text" style="margin:0">Left side shorter than the right, and I'll be 5 min late if the bridge is backed up.</p>
+          <p style="margin:0.5rem 0 0"><span class="marker">Booked online</span> <span class="small">the site adds this line itself, so the booking shows it was made on the website. Customers never see it.</span></p>
+        </div>
+        <div class="small">Square's own copy of the note reads:</div>
+        <pre class="panel" style="margin:0;white-space:pre-wrap;font:0.8125rem var(--font-sans);color:var(--s300)">Booked online
+Left side shorter than the right, and I'll be 5 min late if the bridge is backed up.</pre>
+      </div>
+    </div>
+  </section>
+</div>
+</div>
+
+<div class="rules">
+  <h3>How it works</h3>
+  <ul>
+    <li>The booking's Square note holds two parts: the site's own line <code>Booked online</code> first, then the customer's text. Today the note is exactly <code>Booked online</code>, so the check becomes "first line is the marker", and nothing else in the app changes meaning.</li>
+    <li>The customer's page and API show only the part after the first line. The marker is never sent to the browser. The admin booking sheet shows the whole note, with the marker as a pill.</li>
+    <li>A customer can't forge or remove the marker: the site writes the first line itself and joins their text under it. A note typed on Square's side (not by the site) isn't a site booking and keeps its meaning.</li>
+    <li>The note is optional, up to 300 characters, plain text. Editing it from the manage page changes only the part under the marker, until the booking starts.</li>
+    <li>Time off keeps its own marker (<code>Time off</code> plus the placeholder customer), untouched.</li>
+    <li>BR-23: the note, like name and phone, is never written to logs or telemetry (the redacting processors would mask it too).</li>
+    <li>BR-20 (no customer information from a phone alone) is not in play: the manage page opens only with the booking's own signed link, which goes to the booker (their confirmation text and calendar event) or to the phone that passed the text-code check. So it shows the name and phone in full, and the note.</li>
+  </ul>
+</div>
+
+<script>
+  var pages = { book: 'page-book', manage: 'page-manage', admin: 'page-admin' };
+  document.querySelectorAll('[data-page]').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('[data-page]').forEach(function (t) { t.setAttribute('aria-selected', String(t === tab)); });
+      document.querySelectorAll('.page').forEach(function (p) { p.classList.toggle('is-on', p.id === pages[tab.dataset.page]); });
+    });
+  });
+  document.querySelectorAll('[data-width]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      document.querySelectorAll('[data-width]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === button)); b.setAttribute('aria-selected', String(b === button)); });
+      document.getElementById('frame').classList.toggle('is-phone', button.dataset.width === 'phone');
+    });
+  });
+  var block = document.getElementById('note-block');
+  function setEditing(on) { block.classList.toggle('is-editing', on); }
+  document.getElementById('edit-note').addEventListener('click', function () { setEditing(true); });
+  document.getElementById('save-note').addEventListener('click', function () { setEditing(false); });
+  document.getElementById('cancel-note').addEventListener('click', function () { setEditing(false); });
+</script>
+</body>
+</html>

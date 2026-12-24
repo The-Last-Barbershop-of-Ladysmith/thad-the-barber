@@ -25,6 +25,8 @@ function slot(
       canChange: true,
       customer: null,
       isTimeOff: true,
+      note: null,
+      isMadeOnThisSite: false,
     },
     minutes,
     durationMinutes,
@@ -44,6 +46,8 @@ function booking(
     canChange: true,
     customer: null,
     isTimeOff,
+    note: null,
+    isMadeOnThisSite: false,
   };
 }
 

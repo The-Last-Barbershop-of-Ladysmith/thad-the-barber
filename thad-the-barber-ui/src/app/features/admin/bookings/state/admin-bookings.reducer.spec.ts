@@ -17,6 +17,8 @@ const BOOKING: AdminBookingDto = {
     phone: '+15550100142',
   },
   isTimeOff: false,
+  note: null,
+  isMadeOnThisSite: false,
 };
 
 const LOADED: AdminBookingsState = {
@@ -136,12 +138,16 @@ describe('adminBookingsReducer', (): void => {
           {
             ...BOOKING,
             isTimeOff: true,
+            note: null,
+            isMadeOnThisSite: false,
             customer: null,
           },
           {
             ...BOOKING,
             id: 'bk_2',
             isTimeOff: true,
+            note: null,
+            isMadeOnThisSite: false,
             customer: null,
           },
         ],

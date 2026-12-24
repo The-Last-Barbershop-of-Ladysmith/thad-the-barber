@@ -290,9 +290,11 @@ public sealed class BookingEndpointsTests
     }
 
     [Fact]
-    public async Task AManagedBookingIs200WithOnlyItsTimeAndStatus()
+    public async Task AManagedBookingIs200WithItsTimeStatusAndTheBookersDetails()
     {
-        using ApiFactory api = Api();
+        FakeSquareService square = new();
+        square.Customers.Add(new SquareCustomer("CUSTOMER0TEST0000000000001", "Q Testperson-Example", "+15550100187"));
+        using ApiFactory api = Api(square);
         HttpClient client = api.CreateClient();
         (string id, string manageToken) = await BookAsync(client);
 
@@ -304,12 +306,66 @@ public sealed class BookingEndpointsTests
         Assert.Equal(
             [
                 "canChange",
+                "canEditNote",
                 "id",
                 "isCancelled",
+                "name",
+                "note",
+                "phone",
                 "startAt",
             ],
             booking.EnumerateObject().Select(property => property.Name).Order());
         Assert.True(booking.GetProperty("canChange").GetBoolean());
+        Assert.Equal("Q Testperson-Example", booking.GetProperty("name").GetString());
+        Assert.Equal("+15550100187", booking.GetProperty("phone").GetString());
+        Assert.Equal(JsonValueKind.Null, booking.GetProperty("note").ValueKind);
+    }
+
+    [Fact]
+    public async Task ANoteOnABookingShowsOnItsManagePageWithoutTheSitesMarkerAndCanBeChanged()
+    {
+        FakeSquareService square = new();
+        using ApiFactory api = Api(square);
+        HttpClient client = api.CreateClient();
+        Dictionary<string, object?> body = BookingBody();
+        body["note"] = "Left side shorter.";
+        using HttpResponseMessage created = await client.PostAsJsonAsync("/api/bookings", body, Cancellation);
+        JsonElement confirmation = await created.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
+        string id = confirmation.GetProperty("id").GetString()!;
+        string manageToken = confirmation.GetProperty("manageToken").GetString()!;
+
+        using HttpResponseMessage shown = await client.SendAsync(ManageRequest(HttpMethod.Get, $"/api/bookings/{id}", manageToken), Cancellation);
+        using HttpResponseMessage changed = await client.SendAsync(ManageRequest(HttpMethod.Put, $"/api/bookings/{id}/note", manageToken, new { note = "Quiet please" }), Cancellation);
+
+        Assert.Equal("Left side shorter.", (await shown.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("note").GetString());
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        Assert.Equal("Quiet please", (await changed.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("note").GetString());
+        Assert.Equal("Quiet please", Assert.Single(square.Bookings).Appointment.CustomerNote);
+    }
+
+    [Fact]
+    public async Task ANoteOverThe300CharacterLimitIs400()
+    {
+        using ApiFactory api = Api();
+        HttpClient client = api.CreateClient();
+        Dictionary<string, object?> body = BookingBody();
+        body["note"] = new string('x', 301);
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/bookings", body, Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ChangingTheNoteWithoutTheManageTokenIs404()
+    {
+        using ApiFactory api = Api();
+        HttpClient client = api.CreateClient();
+        (string id, _) = await BookAsync(client);
+
+        using HttpResponseMessage response = await client.SendAsync(ManageRequest(HttpMethod.Put, $"/api/bookings/{id}/note", "forged-token", new { note = "x" }), Cancellation);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     [Theory]

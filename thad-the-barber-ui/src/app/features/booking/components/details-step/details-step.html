@@ -28,6 +28,23 @@
       [phoneControl]="phoneControl()"
     />
   </div>
+  <div class="stack gap-1.5">
+    <label class="field-label" for="booking-note">Note for the barber (optional)</label>
+    <textarea
+      id="booking-note"
+      pTextarea
+      rows="3"
+      aria-describedby="booking-note-hint"
+      data-testid="booking-note"
+      [maxlength]="noteMaxLength"
+      [fluid]="true"
+      [formControl]="noteControl()"
+    ></textarea>
+    <p class="small-print" id="booking-note-hint">
+      Anything we should know. It goes to the shop with your name and phone, and you can change it from your booking link
+      until the appointment starts. {{ noteControl().value.length }} / {{ noteMaxLength }}
+    </p>
+  </div>
   <div class="stack gap-1.5 my-4">
     <div class="consent-row">
       <p-checkbox

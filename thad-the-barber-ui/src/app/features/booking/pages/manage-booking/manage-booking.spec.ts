@@ -27,6 +27,10 @@ const upcoming: ManagedBooking = {
   startAt: TOMORROW,
   isCancelled: false,
   canChange: true,
+  name: null,
+  phone: null,
+  note: null,
+  canEditNote: false,
 };
 
 const cancelled: ManagedBooking = {
@@ -151,6 +155,23 @@ describe(
     );
 
     it(
+      'shows the name of whoever booked and the phone the way the shop writes numbers',
+      async (): Promise<void> => {
+        await openPage();
+
+        responses[0]?.next({
+          ...upcoming,
+          name: 'Åsa Nilsen-Søn',
+          phone: '+15550100164',
+        });
+        fixture.detectChanges();
+
+        expect(byTestId('managed-name')?.textContent).toBe('Åsa Nilsen-Søn');
+        expect(byTestId('managed-phone')?.textContent).toBe('(555) 010-0164');
+      },
+    );
+
+    it(
       'uses the token kept in the navigation state after a reload',
       async (): Promise<void> => {
         await openPage({ fragment: null, navigationState: { manageToken: 'made-up-kept-token' } });
@@ -236,6 +257,10 @@ describe(
         ...upcoming,
         isCancelled: true,
         canChange: false,
+        name: null,
+        phone: null,
+        note: null,
+        canEditNote: false,
       },
     ]) {
       it(
