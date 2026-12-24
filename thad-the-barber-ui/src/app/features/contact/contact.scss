@@ -24,6 +24,10 @@
       text-decoration: none;
       color: var(--p-text-color);
 
+      .stack {
+        min-width: 0;
+      }
+
       .reach-icon {
         display: grid;
         place-items: center;
@@ -35,11 +39,12 @@
         color: var(--p-primary-300);
       }
 
+      // With the text enlarged the number may not fit beside the icon, so it wraps rather than scroll the page sideways.
       .reach-phone {
         font-size: 1.1875rem;
         font-weight: 800;
         font-variant-numeric: tabular-nums;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
       }
 
       .reach-hint {
