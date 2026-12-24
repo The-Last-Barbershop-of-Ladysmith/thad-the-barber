@@ -1,9 +1,11 @@
 import { Route, Routes } from '@angular/router';
+import { ConfirmationService } from 'primeng/api';
 import * as adminRoutes from './features/admin/admin.routes';
 import * as bookingRoutes from './features/booking/booking.routes';
 import { HOME_ROUTES } from './features/home/home.routes';
 import { RouteSeo } from './shared/models/route-seo.model';
 import * as contact from './features/contact/contact';
+import { leaveContactGuard } from './features/contact/guards/leave-contact.guard';
 import * as accessibility from './pages/accessibility/accessibility';
 import * as notFound from './pages/not-found/not-found';
 import * as privacy from './pages/privacy/privacy';
@@ -115,6 +117,8 @@ export const routes: Routes = [
   {
     path: 'contact',
     data: { seo: contactSeo },
+    providers: [ConfirmationService],
+    canDeactivate: [leaveContactGuard],
     loadComponent: (): Promise<typeof contact.Contact> =>
       import('./features/contact/contact').then((m: typeof contact): typeof contact.Contact => m.Contact),
   },

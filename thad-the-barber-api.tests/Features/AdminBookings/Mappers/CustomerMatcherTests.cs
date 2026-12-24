@@ -16,6 +16,7 @@ public sealed class CustomerMatcherTests
         new("C5", "Tomás Brandt", "5550100199"),
         new("C6", "Christine Alvarado", "+15550100143"),
         new("C7", "Cher", null),
+        new("C8", "Time off", null, true),
     ];
 
     [Fact]

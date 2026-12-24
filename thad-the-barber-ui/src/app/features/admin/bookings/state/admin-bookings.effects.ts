@@ -9,8 +9,10 @@ import {
   map,
   mergeMap,
   of,
+  retry,
   switchMap,
   throwError,
+  timer,
   withLatestFrom,
 } from 'rxjs';
 import { ProblemCode } from '../../../../shared/models/problem-code.model';
@@ -21,11 +23,22 @@ import { DayRange } from '../../../booking/models/day-range.model';
 import { AvailabilityService } from '../../../booking/services/availability.service';
 import { AdminBookingRequestDto } from '../dtos/admin-booking-request.dto';
 import { AdminBookingDto } from '../dtos/admin-booking.dto';
+import { TimeOffRequestDto } from '../dtos/time-off-request.dto';
 import { AdminBookingsError } from '../models/admin-bookings-error.model';
 import { AdminBookingsService } from '../services/admin-bookings.service';
-import { toAdminBookingsError } from '../utils/bookings-error.utils';
+import { toAdminBookingsError, toTimeOffConflicts } from '../utils/bookings-error.utils';
 import * as AdminBookingsActions from './admin-bookings.actions';
 import { adminBookingsFeature } from './admin-bookings.feature';
+
+/** Square can answer late right after hundreds of changes, as when a month of time off is opened again; a read it didn't answer is tried once more. */
+const READ_RETRY_DELAY_MS: number = 1500;
+
+function retryWhenSquareIsDown(error: unknown): Observable<number> {
+  if (toAdminBookingsError(error) === AdminBookingsError.Down) {
+    return timer(READ_RETRY_DELAY_MS);
+  }
+  return throwError((): unknown => error);
+}
 
 /** A range wholly outside the booking window has no open times; the bookings in it still show. */
 function loadOpenDays(availability: AvailabilityService, dayRange: DayRange): Observable<AvailableDay[]> {
@@ -56,6 +69,7 @@ export const loadAdminBookings: FunctionalEffect = createEffect(
           bookings: service.list(dayRange),
           openDays: loadOpenDays(availability, dayRange),
         }).pipe(
+          retry({ count: 1, delay: retryWhenSquareIsDown }),
           map(({ bookings, openDays }: { bookings: AdminBookingDto[]; openDays: AvailableDay[]; }): Action =>
             AdminBookingsActions.AdminBookingsRequestSuccess({ bookings, openDays })),
           catchError((error: unknown): Observable<Action> =>
@@ -122,6 +136,43 @@ export const cancelAdminBooking: FunctionalEffect = createEffect(
   { functional: true },
 );
 
+export const blockAdminTimeOff: FunctionalEffect = createEffect(
+  (
+    actions$: Actions = inject<Actions>(Actions),
+    service: AdminBookingsService = inject(AdminBookingsService),
+  ): Observable<Action> =>
+    actions$.pipe(
+      ofType(AdminBookingsActions.AdminTimeOffBlock),
+      switchMap(({ request }: { request: TimeOffRequestDto; }): Observable<Action> =>
+        service.block(request).pipe(
+          map((blocked: AdminBookingDto[]): Action => AdminBookingsActions.AdminTimeOffBlockSuccess({ blocked })),
+          catchError((error: unknown): Observable<Action> =>
+            of(AdminBookingsActions.AdminTimeOffBlockFailure({
+              error: toAdminBookingsError(error),
+              conflicts: toTimeOffConflicts(error),
+            }))),
+        )),
+    ),
+  { functional: true },
+);
+
+export const unblockAdminTimeOff: FunctionalEffect = createEffect(
+  (
+    actions$: Actions = inject<Actions>(Actions),
+    service: AdminBookingsService = inject(AdminBookingsService),
+  ): Observable<Action> =>
+    actions$.pipe(
+      ofType(AdminBookingsActions.AdminTimeOffUnblock),
+      switchMap(({ bookingIds }: { bookingIds: string[]; }): Observable<Action> =>
+        service.unblock({ bookingIds }).pipe(
+          map((): Action => AdminBookingsActions.AdminTimeOffUnblockSuccess({ count: bookingIds.length })),
+          catchError((error: unknown): Observable<Action> =>
+            of(AdminBookingsActions.AdminTimeOffUnblockFailure({ error: toAdminBookingsError(error) }))),
+        )),
+    ),
+  { functional: true },
+);
+
 /** After a booking, a move or a cancel the same days are read again, so the calendar shows what Square now holds. */
 export const reloadAfterChange: FunctionalEffect = createEffect(
   (
@@ -133,6 +184,9 @@ export const reloadAfterChange: FunctionalEffect = createEffect(
         AdminBookingsActions.AdminBookingCreateSuccess,
         AdminBookingsActions.AdminBookingMoveSuccess,
         AdminBookingsActions.AdminBookingCancelSuccess,
+        AdminBookingsActions.AdminTimeOffBlockSuccess,
+        AdminBookingsActions.AdminTimeOffBlockFailure,
+        AdminBookingsActions.AdminTimeOffUnblockSuccess,
       ),
 
       withLatestFrom(store.select(adminBookingsFeature.selectDayRange)),

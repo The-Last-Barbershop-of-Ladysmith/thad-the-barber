@@ -25,6 +25,7 @@ import { AdminBookingDto } from '../../dtos/admin-booking.dto';
 import { AdminCustomerDto } from '../../dtos/admin-customer.dto';
 import { AdminBookingsError } from '../../models/admin-bookings-error.model';
 import { CalendarView } from '../../models/calendar-view.model';
+import { SlotMode } from '../slot-mode/slot-mode';
 import { OpenSlotPick } from '../../models/open-slot-pick.model';
 import { PickedCustomer } from '../../models/picked-customer.model';
 import { BookingsCalendarState } from '../../services/bookings-calendar.state';
@@ -54,6 +55,7 @@ const DEFAULT_SLOT_MINUTES: number = 30;
     ButtonModule,
     CheckboxModule,
     InputTextModule,
+    SlotMode,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './book-customer.html',

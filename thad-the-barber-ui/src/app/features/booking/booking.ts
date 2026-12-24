@@ -49,6 +49,7 @@ import { BookingState } from './state/booking.state';
 import { BOOKING_NOT_FOUND_NOTICE, BOT_CHECK_FAILED_NOTICE } from './config/booking-notices';
 import { toLongDateTime, toTimeLabel } from './utils/booking-time.utils';
 import { toManagePath } from './utils/manage-link.utils';
+import { askBeforeUnloadWhile } from '../../shared/utils/before-unload.utils';
 import { scrollToElementStart } from '../../shared/utils/scroll.utils';
 import { NAME_VALIDATORS, PHONE_VALIDATORS } from '../../shared/validators/form.validators';
 
@@ -198,7 +199,7 @@ export class Booking implements LeaveConfirmable {
   constructor() {
     this.startOverForEachBooking();
     this.lockFormWhileSubmitting();
-    this.askBeforeUnloadWhileUnconfirmed();
+    askBeforeUnloadWhile(this.hasUnconfirmedPick);
     this.clearPicksNoLongerOpen();
     this.bookingForm.valueChanges
       .pipe(takeUntilDestroyed())
@@ -335,26 +336,6 @@ export class Booking implements LeaveConfirmable {
           this.showStep(BookingStep.Time);
         }
       });
-  }
-
-  // The browser asks before closing or reloading the tab. Only while there's a pick: an always-on listener keeps the
-  // page out of the back/forward cache.
-  private askBeforeUnloadWhileUnconfirmed(): void {
-    if (typeof window === 'undefined') {
-      return;
-    }
-    const onBeforeUnload: (event: BeforeUnloadEvent) => void = (event: BeforeUnloadEvent): void => {
-      event.preventDefault();
-    };
-    effect((onCleanup: (cleanup: () => void) => void): void => {
-      if (!this.hasUnconfirmedPick()) {
-        return;
-      }
-      window.addEventListener('beforeunload', onBeforeUnload);
-      onCleanup((): void => {
-        window.removeEventListener('beforeunload', onBeforeUnload);
-      });
-    });
   }
 
   // Focus follows the step that opens, since the one it was in collapses.

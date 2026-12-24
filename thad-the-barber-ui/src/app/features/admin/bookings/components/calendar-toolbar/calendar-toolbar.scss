@@ -71,14 +71,6 @@
     }
   }
 
-  .sync-btn .btn-label {
-    display: none;
-
-    @container cal (min-width: 40rem) {
-      display: inline;
-    }
-  }
-
   .legend {
     display: none;
     gap: 0.375rem 1rem;
@@ -113,6 +105,11 @@
 
       &.open {
         border: 1px dashed var(--p-surface-500);
+      }
+
+      &.timeoff {
+        border: 1px solid cream(30);
+        background: repeating-linear-gradient(135deg, cream(22) 0 3px, transparent 3px 6px);
       }
     }
 

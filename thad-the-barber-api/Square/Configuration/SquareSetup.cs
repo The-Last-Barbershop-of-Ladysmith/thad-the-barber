@@ -12,6 +12,10 @@ public static class SquareSetup
     public const string OAuthHttpClientName = "SquareOAuth";
     private static readonly TimeSpan httpClientTimeout = TimeSpan.FromSeconds(10);
 
+    // The SDK waits longer between each try and tries again on a 429, which blocking or opening a month of time off can
+    // bring on; its own default of 2 gave up inside one burst.
+    private const int maxRetries = 6;
+
     // The SDK clients live for the app's lifetime, so their connections are recycled instead of their handlers, which
     // still picks up DNS changes.
     private static readonly TimeSpan pooledConnectionLifetime = TimeSpan.FromMinutes(5);
@@ -53,6 +57,7 @@ public static class SquareSetup
         {
             BaseUrl = provider.GetRequiredService<IOptions<SquareSettings>>().Value.BaseUrl.ToString().TrimEnd('/'),
             HttpClient = provider.GetRequiredService<IHttpClientFactory>().CreateClient(httpClientName),
+            MaxRetries = maxRetries,
         });
 
     private static IHttpClientBuilder AddLongLivedHttpClient(IServiceCollection services, string name) =>

@@ -15,6 +15,7 @@
   </div>
 } @else {
   <div class="cal-stack">
+    <app-slot-mode />
     @if (state.openSlot(); as pick) {
       <div class="cal-slot-head" data-testid="slot-head">
         <b>{{ longDay(pick.day) }}</b>

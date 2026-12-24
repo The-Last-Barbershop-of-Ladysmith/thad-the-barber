@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using ThadTheBarber.Api.Common.Extensions;
 using ThadTheBarber.Api.Features.CalendarSync.Services;
 using ThadTheBarber.Api.Features.TextMessages.Services;
+using ThadTheBarber.Api.Square.Models;
 using ThadTheBarber.Api.Square.Services;
 
 namespace ThadTheBarber.Api.Square.Endpoints;
@@ -30,17 +31,25 @@ public static class SquareWebhookEndpoints
         HttpRequest request,
         [FromHeader(Name = SignatureHeader)] string? signature,
         SquareWebhookService webhooks,
+        ISquareService square,
         CalendarSyncService calendarSync,
         BookingTextService bookingTexts,
         CancellationToken cancellationToken)
     {
         string? bookingId = webhooks.Handle(await request.ReadWebhookBodyAsync(cancellationToken), signature);
-        if (bookingId is not null)
+        if (bookingId is not null && !await IsTimeOffAsync(square, bookingId, cancellationToken))
         {
             await calendarSync.SyncBookingAsync(bookingId, cancellationToken);
             await bookingTexts.AfterSquareNotificationAsync(bookingId, cancellationToken);
         }
 
         return TypedResults.Ok();
+    }
+
+    /// <summary>Blocking or opening a month of time off sends a notification for every placeholder; none has an event or a text, so each is answered after this one read.</summary>
+    private static async Task<bool> IsTimeOffAsync(ISquareService square, string bookingId, CancellationToken cancellationToken)
+    {
+        Appointment? appointment = await square.GetBookingAsync(bookingId, cancellationToken);
+        return appointment is { IsTimeOff: true };
     }
 }

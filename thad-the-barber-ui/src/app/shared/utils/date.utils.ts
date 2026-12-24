@@ -165,6 +165,24 @@ export function formatMonthDay(date: Date): string {
   );
 }
 
+/** Date → "12/2" */
+export function formatNumericDate(date: Date): string {
+  return formatDate(
+    date,
+    'M/d',
+    DATE_LOCALE,
+  );
+}
+
+/** Date → "Wed 12/2" */
+export function formatNumericDateWithWeekday(date: Date): string {
+  return formatDate(
+    date,
+    'EEE M/d',
+    DATE_LOCALE,
+  );
+}
+
 /** Date → "Nov" */
 export function formatShortMonth(date: Date): string {
   return formatDate(

@@ -23,7 +23,11 @@ public interface ISquareService
 
     Task<string> CreateCustomerAsync(string name, string phone, string idempotencyKey, CancellationToken cancellationToken);
 
-    Task<Appointment> CreateBookingAsync(string customerId, TimeSlot timeSlot, string idempotencyKey, CancellationToken cancellationToken);
+    /// <summary>The placeholder customer whose bookings block time off, made on first use. It has no phone or email, so Square never contacts it.</summary>
+    Task<string> GetTimeOffCustomerIdAsync(CancellationToken cancellationToken);
+
+    /// <summary>A time-off booking carries <see cref="Appointment.TimeOffMarker"/> in place of the site marker.</summary>
+    Task<Appointment> CreateBookingAsync(string customerId, TimeSlot timeSlot, string idempotencyKey, CancellationToken cancellationToken, bool isTimeOff = false);
 
     /// <summary>The time slot held by the customer's pending or accepted booking starting at <paramref name="startAt"/>, if any.</summary>
     Task<TimeSlot?> FindBookedTimeSlotAsync(string locationId, string customerId, DateTimeOffset startAt, CancellationToken cancellationToken);

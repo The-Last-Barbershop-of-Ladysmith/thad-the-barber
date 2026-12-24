@@ -1,6 +1,5 @@
-import { inject } from '@angular/core';
 import { CanDeactivateFn } from '@angular/router';
-import { ConfirmationService } from 'primeng/api';
+import { confirmLeave } from '../../../shared/utils/confirm-leave.utils';
 import { LeaveConfirmable } from '../models/leave-confirmable.model';
 
 interface LeaveQuestion {
@@ -33,27 +32,9 @@ export const leaveBookingGuard: CanDeactivateFn<LeaveConfirmable> =
     if (!bookingPage.hasUnconfirmedPick()) {
       return true;
     }
-    const confirmationService: ConfirmationService = inject(ConfirmationService);
     const leaveQuestion: LeaveQuestion = bookingPage.isRescheduling() ? LEAVE_RESCHEDULING : LEAVE_BOOKING;
-    return new Promise<boolean>((resolve: (canLeave: boolean) => void): void => {
-      confirmationService.confirm({
-        key: 'leave-booking',
-        header: leaveQuestion.header,
-        message: leaveQuestion.message,
-        rejectButtonProps: { label: leaveQuestion.stayLabel },
-        acceptButtonProps: {
-          label: 'Leave',
-          severity: 'secondary',
-          outlined: true,
-        },
-        defaultFocus: 'reject',
-        closeOnEscape: true,
-        accept: (): void => {
-          resolve(true);
-        },
-        reject: (): void => {
-          resolve(false);
-        },
-      });
+    return confirmLeave({
+      key: 'leave-booking',
+      ...leaveQuestion,
     });
   };

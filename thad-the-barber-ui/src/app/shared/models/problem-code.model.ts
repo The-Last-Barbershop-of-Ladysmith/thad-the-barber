@@ -28,4 +28,6 @@ export enum ProblemCode {
   CustomerHasNoPhone = 'customer_has_no_phone',
   CustomerOptedOut = 'customer_opted_out',
   TextUncertain = 'text_uncertain',
+  TimeOffConflict = 'time_off_conflict',
+  NotTimeOff = 'not_time_off',
 }

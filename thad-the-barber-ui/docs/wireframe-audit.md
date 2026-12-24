@@ -151,7 +151,7 @@ Rule applied: **if PrimeNG has the component, restyle it with tokens (`theme/tok
 | Component | Location | Why custom |
 | --- | --- | --- |
 | `SectionHeading` | `shared/components/section-heading` | Eyebrow + title pair used in 4 sections |
-| `HoursList` | `features/shop/components/hours-list` | One data source, 3 layouts: `table` (hours section: every weekday, today marked), `stacked` (unused since the Visit redo, #54), `compact` (footer: open days, then runs of closed days) |
+| `HoursList` | `features/shop/components/hours-list` | One data source, 2 layouts: `table` (hours section: every weekday, today marked) and `compact` (footer: every weekday Monday first, closed days in place) |
 | `Backdrop` | `shared/components/backdrop` | Fixed photo background: on the home page, frames play toward each section's keyframe once its title passes 70% of the screen (#166) |
 | `Header`, `Footer` | `layout/` | App shell |
 | Section components | `features/home/components/*` | Page composition only |
@@ -177,7 +177,7 @@ Rule applied: **if PrimeNG has the component, restyle it with tokens (`theme/tok
 | Wireframe logic (source) | App location | Notes |
 | --- | --- | --- |
 | Phone number, address, map/directions URLs, socials (hard-coded in 3 places) | `GET /api/shop` → `shop` slice (`shopFeature` selectors); `SHOP_FALLBACK` keeps the fallback name/phone/booking URL and site content | Square is the source of truth (#39) |
-| Hours rows repeated in schedule, visit, footer | `shopFeature.selectOpeningHours` + `ShopHoursService.businessHours` | Rows are built from Square's hours |
+| Hours rows repeated in schedule, footer | `shopFeature.selectOpeningHours` + `ShopHoursService.weekHours` | Rows are built from Square's hours |
 | `openLabel` / `openColor` (`index.html` `renderVals`) | `ShopHoursService.getShopCurrentStatus()` / `currentOpenStatus` signal, on the shop's clock | Refreshes every minute; unit tested, including Pacific-browser, DST-Sunday and split-shift cases. The open label names the closing time ("Open now · closes 7 PM", the Shopfront mock's wording); a shift that closes at or before it opens never counts as open (#49) |
 | `ANNS` | `GET /api/announcements` via `AnnouncementsService` (#30, #204): the API reads the private `announcements.json` | The seed announcements and the text-alerts slide are dropped (BR-35) |
 | Testimonials and rating | `GET /api/reviews` via `ReviewsService` in `features/reviews/` (#245); the API reads `reviews.json` from the content container | Google's reviews API replaces the file as the API's source in #37 |
@@ -238,7 +238,7 @@ Rule applied: **if PrimeNG has the component, restyle it with tokens (`theme/tok
 | Booking API, SMS provider, content API | Mocked services | Swap each service body for `HttpClient` calls (`environment.apiBaseUrl`) |
 | SSR / prerender | Not set up | Add `@angular/ssr` when hosting is decided |
 | Gallery images | The wireframe's 720–960px photos, served as uploaded, cropped to a fixed 4:5 ratio in staggered columns (#168) | Thad uploads his own in the portal |
-| Visit section (card with hours, "Questions? Text this number.", map iframe) | Shopfront redo (#54): no card, address as the heading, themed static map image linking to directions, "Get directions" and "Call / Text (number)" buttons; hours live only in the Hours section and footer, and the "Questions?" line is dropped | Client-approved mockups (Shopfront boards); remove the unused `stacked` hours layout in the pre-prod unused audit |
+| Visit section (card with hours, "Questions? Text this number.", map iframe) | Shopfront redo (#54): no card, address as the heading, themed static map image linking to directions, "Get directions" and "Call / Text (number)" buttons; hours live only in the Hours section and footer, and the "Questions?" line is dropped | Client-approved mockups (Shopfront boards) |
 | Hero (shop-name wordmark, tagline, "Book a cut") | Shopfront redo (#51): an open-now pill ("Open now · closes 7 PM", from the shop's hours on its own clock), the heading "Precision cuts. Timeless craft." and one line of copy (fixed UI wording, not the shop name or a store tagline), "Book a cut" and "Call / Text (number)" buttons (the phone number is hidden below `md`), and a "Next open chair" fact. While the shop and open times load, the pill reads "Loading hours" (red dot) and the fact is a skeleton of the same size, so the heading doesn't move | Client-approved mockups. The mock's Google rating fact waits for #37 (needs #36); the mobile mock's sticky call/book bar isn't built, so phones keep both buttons in the hero |
 
 ---

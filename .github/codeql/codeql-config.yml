@@ -1,0 +1,4 @@
+name: thad-the-barber
+# The design mockups in docs/design are static pages that never ship; they are not scanned.
+paths-ignore:
+  - docs/design

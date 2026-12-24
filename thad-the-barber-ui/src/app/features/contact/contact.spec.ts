@@ -9,6 +9,7 @@ import { AppState } from '../../store/app.state';
 import * as ShopActions from '../shop/state/shop.actions';
 import { shopFeature } from '../shop/state/shop.feature';
 import { By } from '@angular/platform-browser';
+import { ConfirmationService } from 'primeng/api';
 import { PhotoUpload } from '../../shared/components/photo-upload/photo-upload';
 import { Contact } from './contact';
 import { MAX_PHOTOS } from './config/contact-limits';
@@ -36,6 +37,7 @@ describe(
         providers: [
           provideStore({ [shopFeature.name]: shopFeature.reducer }),
           provideRouter([]),
+          ConfirmationService,
           {
             provide: ContactService,
             useValue: {
@@ -243,6 +245,47 @@ describe(
     );
 
     describe(
+      'an unsent draft',
+      (): void => {
+        function draft(): boolean {
+          fixture.detectChanges();
+          return fixture.componentInstance.hasUnsentDraft();
+        }
+
+        it(
+          'is nothing while the form is untouched, even with a prefilled message',
+          (): void => {
+            openPage({ page: '/made-up-page' });
+
+            expect(draft()).toBe(false);
+          },
+        );
+
+        it(
+          'is typed text or a chosen photo, but not blank space',
+          (): void => {
+            openPage();
+            type(textareaByTestId('contact-message'), '   ');
+            expect(draft()).toBe(false);
+
+            type(textareaByTestId('contact-message'), 'Made-up feedback');
+            expect(draft()).toBe(true);
+
+            type(textareaByTestId('contact-message'), '');
+            choosePhotos([
+              new File(
+                ['x'],
+                'made-up.png',
+                { type: 'image/png' },
+              ),
+            ]);
+            expect(draft()).toBe(true);
+          },
+        );
+      },
+    );
+
+    describe(
       'sending',
       (): void => {
         beforeEach((): void => {
@@ -270,6 +313,20 @@ describe(
 
             expect(byTestId('contact-sent')).not.toBeNull();
             expect(byTestId('contact-form')).toBeNull();
+          },
+        );
+
+        it(
+          'offers a blank form for another message once one is sent',
+          (): void => {
+            answer({ id: 'made-up-receipt' });
+
+            buttonByTestId('contact-write-another')?.click();
+
+            expect(byTestId('contact-sent')).toBeNull();
+            expect(textareaByTestId('contact-message')?.value).toBe('');
+            expect(textareaByTestId('contact-message')?.disabled).toBe(false);
+            expect(isSendDisabled()).toBe(true);
           },
         );
 

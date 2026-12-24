@@ -19,7 +19,8 @@ public static class AdminBookingMapper
             appointment.StartAt,
             appointment.StartAt + duration,
             appointment.IsUpcomingAt(now),
-            customer?.ToAdminCustomer()
+            customer?.ToAdminCustomer(),
+            appointment.IsTimeOff
         );
     }
 }

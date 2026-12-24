@@ -15,7 +15,7 @@ public sealed record MarketingOptIn(
 )
 {
     /// <summary>The wording of the sign-up consent as of this version; change it with the text on the form and the Terms page.</summary>
-    public const string CurrentConsentTextVersion = "2026-12-05";
+    public const string CurrentConsentTextVersion = "2026-12-22";
 
     public bool IsActive => OptedOutAt is null;
 }

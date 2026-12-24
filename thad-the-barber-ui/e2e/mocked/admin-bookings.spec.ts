@@ -1,4 +1,4 @@
-import { Page, Route } from '@playwright/test';
+import { Locator, Page, Route } from '@playwright/test';
 import { ADMIN_SESSION_URL, adminSession, goToAdminSection, mockGoogleSignIn } from '../support/admin';
 import {
   MADE_UP_CUSTOMERS,
@@ -35,6 +35,12 @@ async function openWeek(page: Page, daysAhead: number = 1): Promise<void> {
   await expect(page.getByTestId('time-grid')).toBeVisible();
 }
 
+/** Opens the Through calendar and picks the day `daysAfterFirst` days after the first open day. */
+async function pickThroughDay(page: Page, daysAfterFirst: number): Promise<void> {
+  await page.locator('#block-to').click();
+  await page.getByTestId('block-time').locator('.p-datepicker-day:not(.p-disabled)').nth(daysAfterFirst).click();
+}
+
 function seed(): ReturnType<typeof bookingAt>[] {
   return [
     bookingAt(
@@ -68,6 +74,20 @@ test.describe(
     );
 
     test(
+      'keeps the hours inside the card and scrolls them',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        const isScrollable: boolean = await page
+          .getByTestId('time-grid')
+          .evaluate((grid: HTMLElement): boolean => grid.scrollHeight > grid.clientHeight);
+        expect(isScrollable).toBe(true);
+      },
+    );
+
+    test(
       'books a customer found by name into an open time, and a number that is no customer is added',
       async ({ page }: { page: Page; }): Promise<void> => {
         const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());
@@ -83,6 +103,93 @@ test.describe(
         await expect(page.getByTestId('book-done')).toBeVisible();
         expect(mocked.created).toHaveLength(1);
         expect(mocked.created[0]?.customerId).toBe('C2');
+      },
+    );
+
+    test(
+      'blocks an open time from the same sheet, shows it as time off, and opens it again',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('open-slot').first().click();
+        await page.getByTestId('slot-mode').getByRole('button').nth(1).click();
+        await expect(page.getByTestId('block-time')).toBeVisible();
+        await page.getByTestId('block-submit').click();
+
+        await expect(page.getByTestId('time-off-result')).toBeVisible();
+        expect(mocked.blocks).toHaveLength(1);
+        await page.getByTestId('sheet-close').click();
+        await expect(page.getByTestId('time-off-block')).toHaveCount(1);
+
+        await page.getByTestId('time-off-block').click();
+        await page.getByTestId('unblock').click();
+
+        await expect(page.getByTestId('time-off-result')).toBeVisible();
+        expect(mocked.unblocks).toHaveLength(1);
+        await page.getByTestId('sheet-close').click();
+        await expect(page.getByTestId('time-off-block')).toHaveCount(0);
+      },
+    );
+
+    test(
+      'ticks All day when the dates change to several days, and leaves the choice to the owner after that',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('open-slot').first().click();
+        await page.getByTestId('slot-mode').getByRole('button').nth(1).click();
+        await expect(page.locator('#block-all-day')).not.toBeChecked();
+
+        await pickThroughDay(page, 1);
+        await expect(page.locator('#block-all-day')).toBeChecked();
+
+        await page.locator('#block-all-day').uncheck();
+        await pickThroughDay(page, 2);
+        await expect(page.locator('#block-all-day')).not.toBeChecked();
+      },
+    );
+
+    test(
+      'opens the time-off calendars from the keyboard and closes them with Escape',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('open-slot').first().click();
+        await page.getByTestId('slot-mode').getByRole('button').nth(1).click();
+        const calendar: Locator = page.getByTestId('block-time').locator('p-datepicker');
+
+        await page.locator('#block-from').focus();
+        await page.keyboard.press('Enter');
+        await expect(calendar).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(calendar).toBeHidden();
+
+        await page.locator('#block-to').focus();
+        await page.keyboard.press('Space');
+        await expect(calendar).toBeVisible();
+      },
+    );
+
+    test(
+      'refuses a whole day that has a booking in it, and lists the booking',
+      async ({ page }: { page: Page; }): Promise<void> => {
+        const mocked: MockedAdminBookings = await mockAdminBookings(page, seed());
+        await signInAndOpenBookings(page);
+        await openWeek(page);
+
+        await page.getByTestId('booking-block').first().locator('xpath=..').getByTestId('open-slot').first().click();
+        await page.getByTestId('slot-mode').getByRole('button').nth(1).click();
+        await page.locator('#block-all-day').check();
+
+        await expect(page.getByTestId('block-conflicts')).toBeVisible();
+        await expect(page.getByTestId('block-submit')).toBeDisabled();
+        expect(mocked.blocks).toHaveLength(0);
       },
     );
 

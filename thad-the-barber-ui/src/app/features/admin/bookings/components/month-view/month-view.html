@@ -13,13 +13,16 @@
         data-testid="month-day"
         [class.is-today]="day === state.today()"
         [class.is-filling]="isFilling(day)"
+        [class.is-timeoff]="isBlocked(day)"
         [attr.aria-pressed]="state.selectedDay() === day"
         [attr.aria-label]="ariaLabel(day)"
         [disabled]="isClosed(day)"
         (click)="state.pickMonthDay(day)"
       >
         <span class="mo-num">{{ dayNumber(day) }}</span>
-        @if (!isClosed(day)) {
+        @if (isBlocked(day)) {
+          <span class="mo-bk">Time off</span>
+        } @else if (!isClosed(day)) {
           <span class="mo-bk">{{ summary(day).bookings.length }} booked</span>
           <span class="mo-op">{{ summary(day).openSlots.length }} open</span>
           <span class="mo-dots">
@@ -58,6 +61,19 @@
                   <small><a class="cal-tel" [href]="link.tel" >{{ link.display }}</a></small>
                 }
               </span>
+            </div>
+          </div>
+        } @else if (row.timeOff; as run) {
+          <div class="dl-row is-off-row" data-testid="day-time-off">
+            <div class="dl-line">
+              <span class="dl-time">{{ time(run.minutes) }}</span>
+              <span class="dl-who">
+                Time off
+                <small>until {{ timeOffEnd(run) }}</small>
+              </span>
+              <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" (click)="seeTimeOff(run)">
+                Unblock
+              </button>
             </div>
           </div>
         } @else if (row.open; as open) {

@@ -35,9 +35,20 @@ public sealed class AppointmentMapperTests
     {
         SquareBooking booking = ReadBooking();
 
-        Assert.True((booking with { SellerNote = Appointment.SiteMarker }).ToAppointment().IsMadeOnThisSite);
-        Assert.False((booking with { SellerNote = "Walk-in, paid cash" }).ToAppointment().IsMadeOnThisSite);
-        Assert.False((booking with { SellerNote = null }).ToAppointment().IsMadeOnThisSite);
+        Assert.True((booking with { CustomerNote = Appointment.SiteMarker }).ToAppointment().IsMadeOnThisSite);
+        Assert.False((booking with { CustomerNote = "Walk-in, paid cash" }).ToAppointment().IsMadeOnThisSite);
+        Assert.False((booking with { CustomerNote = null }).ToAppointment().IsMadeOnThisSite);
+    }
+
+    [Fact]
+    public void OnlyTheTimeOffCustomerWithTheMarkerIsATimeOff()
+    {
+        SquareBooking booking = ReadBooking() with { CustomerNote = Appointment.TimeOffMarker, CustomerId = "C-TIME-OFF" };
+
+        Assert.True(booking.ToAppointment("C-TIME-OFF").IsTimeOff);
+        Assert.False(booking.ToAppointment("C-SOMEONE-ELSE").IsTimeOff);
+        Assert.False(booking.ToAppointment().IsTimeOff);
+        Assert.False((booking with { CustomerNote = "Walk-in, paid cash" }).ToAppointment("C-TIME-OFF").IsTimeOff);
     }
 
     [Fact]
@@ -95,7 +106,7 @@ public sealed class AppointmentMapperTests
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "No such Square booking field."),
         };
 
-        Assert.Throws<InvalidOperationException>(incomplete.ToAppointment);
+        Assert.Throws<InvalidOperationException>(() => incomplete.ToAppointment());
     }
 
     private static SquareBooking ReadBooking() => SquareFixture.ReadAs<CreateBookingResponse>("create-booking.json").Booking!;

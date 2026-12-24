@@ -10,6 +10,22 @@
   }
 }
 
+.cal-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+
+  .cal-pill {
+    flex: 1 1 0;
+  }
+
+  @media (min-width: 48rem) {
+    .cal-pill {
+      flex: none;
+    }
+  }
+}
+
 .cal-app {
   --k: #{$scale};
 
@@ -34,6 +50,13 @@
     &:not(.is-month) {
       height: 44rem;
     }
+  }
+
+  app-time-grid {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
   }
 
   .cal-load-error {

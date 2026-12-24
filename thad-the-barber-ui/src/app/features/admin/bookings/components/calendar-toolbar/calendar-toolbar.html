@@ -50,24 +50,11 @@
   <button pButton type="button" size="small" class="cal-pill" severity="secondary" [outlined]="true" data-testid="today" (click)="state.goTo(state.today())">
     Today
   </button>
-  <button
-    pButton
-    type="button"
-    size="small"
-    class="cal-pill sync-btn"
-    severity="secondary"
-    [outlined]="true"
-    aria-label="Link calendar"
-    data-testid="link-calendar-button"
-    (click)="state.showLinkCalendar()"
-  >
-    <i class="pi pi-calendar" aria-hidden="true"></i>
-    <span class="btn-label">Link calendar</span>
-  </button>
   <div class="legend">
     <span><i class="sw booked"></i>Booked</span>
     <span><i class="sw mine"></i>Booked just now</span>
     <span><i class="sw open"></i>Open</span>
+    <span><i class="sw timeoff"></i>Time off</span>
   </div>
 </div>
 

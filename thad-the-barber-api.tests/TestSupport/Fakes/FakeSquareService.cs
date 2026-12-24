@@ -146,7 +146,17 @@ public sealed class FakeSquareService : ISquareService
         return Task.FromResult(CreatedCustomerId);
     }
 
-    public Task<Appointment> CreateBookingAsync(string customerId, TimeSlot timeSlot, string idempotencyKey, CancellationToken cancellationToken)
+    public string TimeOffCustomerId { get; init; } = "C-TIME-OFF";
+
+    public int TimeOffCustomerLookups { get; private set; }
+
+    public Task<string> GetTimeOffCustomerIdAsync(CancellationToken cancellationToken)
+    {
+        TimeOffCustomerLookups++;
+        return Task.FromResult(TimeOffCustomerId);
+    }
+
+    public Task<Appointment> CreateBookingAsync(string customerId, TimeSlot timeSlot, string idempotencyKey, CancellationToken cancellationToken, bool isTimeOff = false)
     {
         FakeBooking? replayed = Bookings.Find(booking => booking.IdempotencyKey == idempotencyKey);
         if (replayed is not null)
@@ -169,6 +179,7 @@ public sealed class FakeSquareService : ISquareService
             Id = $"bk_test-{Bookings.Count + 1:D4}fk",
             StartAt = timeSlot.StartAt,
             CustomerId = customerId,
+            IsTimeOff = isTimeOff,
         };
         Bookings.Add(new FakeBooking(
             customerId,

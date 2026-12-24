@@ -4,10 +4,9 @@ import { HoursRow } from '../../models/hours-row.model';
 import { ShopHoursService } from '../../services/shop-hours.service';
 
 /**
- * Opening hours in the three shapes the wireframe uses:
+ * Opening hours in the two shapes the site uses:
  * - `table`:   one ruled row per weekday, today marked and closed days dimmed (schedule section)
- * - `stacked`: "Saturday · 10 AM – 7 PM" lines (visit section)
- * - `compact`: short labels in the footer
+ * - `compact`: every weekday Monday first with short labels, closed days in place, in the footer
  */
 @Component({
   selector: 'app-hours-list',
@@ -19,6 +18,5 @@ export class HoursList {
   protected readonly HoursListVariant: typeof HoursListVariant = HoursListVariant;
   readonly variant: InputSignal<HoursListVariant> = input<HoursListVariant>(HoursListVariant.Table);
   private readonly shopHoursService: ShopHoursService = inject(ShopHoursService);
-  protected readonly shopHoursEntries: Signal<HoursRow[]> = this.shopHoursService.businessHours;
   protected readonly weekHoursEntries: Signal<HoursRow[]> = this.shopHoursService.weekHours;
 }
