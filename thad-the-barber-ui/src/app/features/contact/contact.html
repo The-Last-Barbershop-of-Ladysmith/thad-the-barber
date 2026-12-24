@@ -7,20 +7,37 @@
   <div class="contact-layout">
     <aside class="reach-options stack gap-3" data-testid="contact-reach-options">
       <h2 class="field-label">Just want to reach the shop?</h2>
-      <a class="inline-link font-semibold" data-testid="contact-call" [href]="phoneLinks().tel"
-        >Call {{ phoneLinks().display }}</a
-      >
-      <a class="inline-link font-semibold" data-testid="contact-text" [href]="phoneLinks().sms"
-        >Text {{ phoneLinks().display }}</a
-      >
-      <a
-        class="inline-link external-link font-semibold"
-        data-testid="contact-booking-site"
-        target="_blank"
-        rel="noopener"
-        [href]="bookingUrl()"
-        >Book on Square<span class="sr-only"> (opens in a new tab)</span></a
-      >
+      <a class="reach-number" data-testid="contact-call" [href]="phoneLinks().tel">
+        <span class="reach-icon"><i class="pi pi-phone" aria-hidden="true"></i></span>
+        <span class="stack">
+          <span class="reach-phone"><span class="sr-only">Call </span>{{ phoneLinks().display }}</span>
+          <span class="reach-hint" aria-hidden="true">Tap to call</span>
+        </span>
+      </a>
+      <div class="reach-pair">
+        <a
+          pButton
+          severity="secondary"
+          data-testid="contact-text"
+          [outlined]="true"
+          [href]="phoneLinks().sms"
+        >
+          <i class="pi pi-comment" aria-hidden="true"></i>
+          Text<span class="sr-only"> {{ phoneLinks().display }}</span>
+        </a>
+        <a
+          pButton
+          severity="secondary"
+          target="_blank"
+          rel="noopener"
+          data-testid="contact-booking-site"
+          [outlined]="true"
+          [href]="bookingUrl()"
+        >
+          <i class="pi pi-calendar" aria-hidden="true"></i>
+          Book<span class="sr-only"> on Square (opens in a new tab)</span>
+        </a>
+      </div>
     </aside>
 
     @if (isSent()) {

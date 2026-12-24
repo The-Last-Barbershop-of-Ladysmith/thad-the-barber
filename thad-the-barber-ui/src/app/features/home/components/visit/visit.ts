@@ -4,7 +4,7 @@ import { ButtonModule } from 'primeng/button';
 import { environment } from '../../../../../environments/environment';
 import { PhoneLinks } from '../../../../shared/models/phone-links.model';
 import { ShopAddress } from '../../../shop/models/shop-address.model';
-import { toStaticMapUrl } from '../../utils/static-map.utils';
+import { toStaticMapUrl } from '../../../../shared/utils/static-map.utils';
 import { AppState } from '../../../../store/app.state';
 import { shopFeature } from '../../../shop/state/shop.feature';
 
