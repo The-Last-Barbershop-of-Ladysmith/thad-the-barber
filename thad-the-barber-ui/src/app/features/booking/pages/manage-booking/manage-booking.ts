@@ -34,6 +34,7 @@ import { BookingSettings } from '../../../shop/models/booking-settings.model';
 import { shopFeature } from '../../../shop/state/shop.feature';
 import { ManagedBooking } from '../../dtos/managed-booking.dto';
 import { ManageNote } from '../../components/manage-note/manage-note';
+import { ShopMap } from '../../components/shop-map/shop-map';
 import { ManagePageState } from '../../models/manage-page-state.model';
 import { ReschedulePageState } from '../../models/reschedule-page-state.model';
 import { BookingService } from '../../services/booking.service';
@@ -70,6 +71,7 @@ interface AppointmentStart {
     TitledPage,
     NoticeMessage,
     ManageNote,
+    ShopMap,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './manage-booking.html',
@@ -122,6 +124,11 @@ export class ManageBooking implements OnInit {
   protected readonly bookerPhone: Signal<string | null> = computed((): string | null => {
     const phone: string | null | undefined = this.managedBooking()?.phone;
     return phone ? toPhoneLinks(phone).display : null;
+  });
+
+  protected readonly phoneHref: Signal<string | null> = computed((): string | null => {
+    const phone: string | null | undefined = this.managedBooking()?.phone;
+    return phone ? toPhoneLinks(phone).tel : null;
   });
 
   protected readonly statusNotice: Signal<Notice | null> = computed((): Notice | null => {
