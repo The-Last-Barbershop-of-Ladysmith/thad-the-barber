@@ -189,3 +189,21 @@
   background: cream(7);
   color: var(--p-surface-200);
 }
+
+// The customer's own note on a booking, with a small tag when the website made the booking.
+.cal-detail .note-text {
+  font-weight: 400;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cal-detail .note-source {
+  margin-left: 0.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 99px;
+  background: var(--p-primary-950);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--p-primary-300);
+}

@@ -128,6 +128,7 @@ function toBooking(
   id: string,
   startAt: string,
   customer: AdminCustomerDto | null,
+  note: string | null = null,
 ): AdminBookingDto {
   return {
     id,
@@ -136,6 +137,8 @@ function toBooking(
     canChange: true,
     customer,
     isTimeOff: false,
+    note,
+    isMadeOnThisSite: note !== null,
   };
 }
 
@@ -154,12 +157,14 @@ export function bookingAt(
   daysAhead: number,
   slot: number,
   customer: AdminCustomerDto | null,
+  note: string | null = null,
 ): AdminBookingDto {
   const day: string = dayIn(new Date(now() + daysAhead * DAY_MS).toISOString());
   return toBooking(
     id,
     new Date(Date.parse(`${day}T20:00:00Z`) + slot * SLOT_MS).toISOString(),
     customer,
+    note,
   );
 }
 
