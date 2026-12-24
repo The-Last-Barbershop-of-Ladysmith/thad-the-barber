@@ -13,6 +13,12 @@ public static class AppointmentMapper
     public static Appointment ToAppointment(this Booking booking, string? timeOffCustomerId = null)
     {
         string status = booking.Status?.Value ?? throw MissingField(booking, "status");
+        bool isTimeOff = booking.CustomerNote == Appointment.TimeOffMarker && timeOffCustomerId is not null && booking.CustomerId == timeOffCustomerId;
+        string? customerNote = null;
+        if (!isTimeOff)
+        {
+            customerNote = SiteNote.ToCustomerText(booking.CustomerNote);
+        }
 
         return new Appointment(
             booking.Id ?? throw new InvalidOperationException("A Square booking has no id."),
@@ -22,8 +28,9 @@ public static class AppointmentMapper
             booking.CustomerId,
             ToDurationMinutes(booking),
             ToCreatedAt(booking),
-            booking.CustomerNote == Appointment.SiteMarker,
-            booking.CustomerNote == Appointment.TimeOffMarker && timeOffCustomerId is not null && booking.CustomerId == timeOffCustomerId
+            SiteNote.IsSiteNote(booking.CustomerNote),
+            isTimeOff,
+            customerNote
         );
     }
 

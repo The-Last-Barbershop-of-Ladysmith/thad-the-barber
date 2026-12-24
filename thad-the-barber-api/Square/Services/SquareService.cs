@@ -224,13 +224,13 @@ public sealed class SquareService : ISquareService
         return timeOffCustomerId;
     }
 
-    public async Task<Appointment> CreateBookingAsync(string customerId, TimeSlot timeSlot, string idempotencyKey, CancellationToken cancellationToken, bool isTimeOff = false)
+    public async Task<Appointment> CreateBookingAsync(string customerId, TimeSlot timeSlot, string idempotencyKey, CancellationToken cancellationToken, bool isTimeOff = false, string? customerNote = null)
     {
-        string customerNote = Appointment.SiteMarker;
+        string squareNote = SiteNote.ToSquareNote(customerNote);
         string? timeOffBookingCustomerId = null;
         if (isTimeOff)
         {
-            customerNote = Appointment.TimeOffMarker;
+            squareNote = Appointment.TimeOffMarker;
             timeOffBookingCustomerId = customerId;
         }
 
@@ -240,7 +240,7 @@ public sealed class SquareService : ISquareService
             Booking = new Booking
             {
                 CustomerId = customerId,
-                CustomerNote = customerNote,
+                CustomerNote = squareNote,
                 LocationId = timeSlot.LocationId,
                 StartAt = ToSquareTime(timeSlot.StartAt),
                 AppointmentSegments =
@@ -423,6 +423,26 @@ public sealed class SquareService : ISquareService
         Booking rescheduledBooking = updateBookingResponse.Booking ?? throw new InvalidOperationException("Square returned no booking.");
 
         return rescheduledBooking.ToAppointment();
+    }
+
+    public async Task<Appointment> UpdateBookingNoteAsync(string bookingId, int bookingVersion, string? customerNote, CancellationToken cancellationToken)
+    {
+        UpdateBookingRequest updateBookingRequest = new()
+        {
+            BookingId = bookingId,
+            IdempotencyKey = Guid.NewGuid().ToString(),
+            Booking = new Booking
+            {
+                Version = bookingVersion,
+                CustomerNote = SiteNote.ToSquareNote(customerNote),
+            },
+        };
+
+        UpdateBookingResponse updateBookingResponse = await CallSquareAsync(async () =>
+            await squareClient.Bookings.UpdateAsync(updateBookingRequest, cancellationToken: cancellationToken));
+        Booking updatedBooking = updateBookingResponse.Booking ?? throw new InvalidOperationException("Square returned no booking.");
+
+        return updatedBooking.ToAppointment();
     }
 
     private async Task<ShopDetails> FetchShopDetailsAsync(CancellationToken cancellationToken)

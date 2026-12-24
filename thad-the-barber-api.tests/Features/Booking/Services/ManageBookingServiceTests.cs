@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+using ThadTheBarber.Api.Features.AdminBookings.Services;
 using ThadTheBarber.Api.Features.Booking.Exceptions;
 using ThadTheBarber.Api.Features.Booking.Models;
 using ThadTheBarber.Api.Features.Booking.Services;
@@ -29,8 +30,9 @@ public sealed class ManageBookingServiceTests
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task AnUpcomingBookingShowsItsTimeAndCanChange()
+    public async Task AnUpcomingBookingShowsItsTimeTheBookersDetailsAndCanChange()
     {
+        _square.Customers.Add(new SquareCustomer("CUSTOMER0TEST0000000000001", "Åsa O'Neil-Søn", "+15550100164"));
         Appointment appointment = await BookAsync(bookedTime);
 
         ManagedBooking booking = await Service().GetAsync(appointment.Id, ManageTokens.Signer.Sign(appointment.Id), Cancellation);
@@ -40,6 +42,10 @@ public sealed class ManageBookingServiceTests
                 appointment.Id,
                 bookedTime,
                 false,
+                true,
+                "Åsa O'Neil-Søn",
+                "+15550100164",
+                null,
                 true
             ),
             booking);
@@ -204,12 +210,82 @@ public sealed class ManageBookingServiceTests
             () => service.RescheduleAsync(appointment.Id, ManageTokens.Signer.Sign(appointment.Id), new RescheduleRequest(newTime), Cancellation));
     }
 
-    private async Task<Appointment> BookAsync(DateTimeOffset startAt) =>
+    [Fact]
+    public async Task TheNoteShownIsOnlyTheCustomersWords()
+    {
+        Appointment appointment = await BookAsync(bookedTime, "Left side shorter.\nBridge may be backed up.");
+
+        ManagedBooking booking = await Service().GetAsync(appointment.Id, ManageTokens.Signer.Sign(appointment.Id), Cancellation);
+
+        Assert.Equal("Left side shorter.\nBridge may be backed up.", booking.Note);
+        Assert.DoesNotContain(Appointment.SiteMarker, booking.Note, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ANoteIsSavedChangedAndClearedUntilTheBookingStarts()
+    {
+        Appointment appointment = await BookAsync(bookedTime);
+        ManageBookingService service = Service();
+        string token = ManageTokens.Signer.Sign(appointment.Id);
+
+        ManagedBooking saved = await service.UpdateNoteAsync(appointment.Id, token, new NoteRequest("  Quiet please  "), Cancellation);
+        ManagedBooking cleared = await service.UpdateNoteAsync(appointment.Id, token, new NoteRequest("   "), Cancellation);
+
+        Assert.Equal("Quiet please", saved.Note);
+        Assert.True(saved.CanEditNote);
+        Assert.Null(cleared.Note);
+    }
+
+    [Fact]
+    public async Task SavingTheSameNoteAgainChangesNothing()
+    {
+        Appointment appointment = await BookAsync(bookedTime, "Quiet please");
+        int version = Assert.Single(_square.Bookings).Appointment.Version;
+
+        await Service().UpdateNoteAsync(appointment.Id, ManageTokens.Signer.Sign(appointment.Id), new NoteRequest("Quiet please"), Cancellation);
+
+        Assert.Equal(version, Assert.Single(_square.Bookings).Appointment.Version);
+    }
+
+    [Fact]
+    public async Task ANoteCantBeChangedOnceTheBookingStartedOrWasCancelledOrMadeElsewhere()
+    {
+        Appointment appointment = await BookAsync(bookedTime);
+        ManageBookingService service = Service();
+        string token = ManageTokens.Signer.Sign(appointment.Id);
+
+        _square.Bookings[0] = _square.Bookings[0] with
+        {
+            Appointment = _square.Bookings[0].Appointment with
+            {
+                IsMadeOnThisSite = false,
+            },
+        };
+        await Assert.ThrowsAsync<NoteNotEditableException>(() => service.UpdateNoteAsync(appointment.Id, token, new NoteRequest("x"), Cancellation));
+        Assert.False((await service.GetAsync(appointment.Id, token, Cancellation)).CanEditNote);
+
+        _time.Advance(TimeSpan.FromDays(2));
+        await Assert.ThrowsAsync<BookingStartedException>(() => service.UpdateNoteAsync(appointment.Id, token, new NoteRequest("x"), Cancellation));
+    }
+
+    [Fact]
+    public async Task ACancelledBookingsNoteCantBeChanged()
+    {
+        Appointment appointment = await BookAsync(bookedTime);
+        ManageBookingService service = Service();
+        string token = ManageTokens.Signer.Sign(appointment.Id);
+        await service.CancelAsync(appointment.Id, token, Cancellation);
+
+        await Assert.ThrowsAsync<BookingCancelledException>(() => service.UpdateNoteAsync(appointment.Id, token, new NoteRequest("x"), Cancellation));
+    }
+
+    private async Task<Appointment> BookAsync(DateTimeOffset startAt, string? customerNote = null) =>
         await _square.CreateBookingAsync(
             "CUSTOMER0TEST0000000000001",
             _square.TimeSlots.Single(timeSlot => timeSlot.StartAt == startAt),
             Guid.NewGuid().ToString(),
-            Cancellation);
+            Cancellation,
+            customerNote: customerNote);
 
     private ManageBookingService Service() => new(
         _square,
@@ -220,6 +296,7 @@ public sealed class ManageBookingServiceTests
         ),
         ManageTokens.Signer,
         TextHarness.Disabled(_square, time: _time).Bookings,
+        new CustomerDirectory(_square, _time),
         _time
     );
 

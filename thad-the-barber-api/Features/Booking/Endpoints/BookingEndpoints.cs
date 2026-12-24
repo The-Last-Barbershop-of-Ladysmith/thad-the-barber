@@ -43,6 +43,9 @@ public static class BookingEndpoints
         bookings.MapPost("/{id}/reschedule", RescheduleBookingAsync)
             .WithName("RescheduleBooking")
             .RequireRateLimiting(RateLimitSetup.ManagePolicy);
+        bookings.MapPut("/{id}/note", UpdateNoteAsync)
+            .WithName("UpdateBookingNote")
+            .RequireRateLimiting(RateLimitSetup.ManagePolicy);
         return api;
     }
 
@@ -177,4 +180,13 @@ public static class BookingEndpoints
         ManageBookingService manageBooking,
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await manageBooking.RescheduleAsync(id, manageToken, request, cancellationToken));
+
+    /// <summary>Saves the customer's note: 409 <c>note_not_editable</c>, <c>booking_started</c> or <c>booking_cancelled</c>; the note is up to 300 characters.</summary>
+    internal static async Task<Ok<ManagedBooking>> UpdateNoteAsync(
+        string id,
+        [FromHeader(Name = ManageTokenHeader)] string? manageToken,
+        NoteRequest request,
+        ManageBookingService manageBooking,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await manageBooking.UpdateNoteAsync(id, manageToken, request, cancellationToken));
 }

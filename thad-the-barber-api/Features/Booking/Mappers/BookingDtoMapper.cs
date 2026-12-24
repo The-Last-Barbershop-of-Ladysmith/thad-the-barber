@@ -1,3 +1,4 @@
+using ThadTheBarber.Api.Common.Extensions;
 using ThadTheBarber.Api.Features.Booking.Models;
 using ThadTheBarber.Api.Square.Models;
 
@@ -17,10 +18,14 @@ public static class BookingDtoMapper
         manageToken
     );
 
-    public static ManagedBooking ToManagedBookingDto(this Appointment appointment, bool canChange) => new(
+    public static ManagedBooking ToManagedBookingDto(this Appointment appointment, bool canChange, SquareCustomer? customer) => new(
         appointment.Id,
         appointment.StartAt,
         appointment.IsCancelled,
-        canChange
+        canChange,
+        customer?.Name,
+        PhoneNumbers.ToE164(customer?.Phone) ?? customer?.Phone,
+        appointment.CustomerNote,
+        canChange && appointment.IsMadeOnThisSite
     );
 }

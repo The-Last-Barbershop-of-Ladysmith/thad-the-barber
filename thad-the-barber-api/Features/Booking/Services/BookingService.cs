@@ -107,7 +107,7 @@ public sealed class BookingService(
 
         string customerId = customerIds.FirstOrDefault()
             ?? await square.CreateCustomerAsync(request.Name, request.Phone, idempotencyKey, cancellationToken);
-        Appointment appointment = await square.CreateBookingAsync(customerId, openTimeSlot, idempotencyKey, cancellationToken);
+        Appointment appointment = await square.CreateBookingAsync(customerId, openTimeSlot, idempotencyKey, cancellationToken, customerNote: request.Note);
         await RecordTextChoicesAsync(appointment, request, cancellationToken);
 
         return appointment.ToBookingConfirmationDto(manageTokens.Sign(appointment.Id));
@@ -204,7 +204,7 @@ public sealed class BookingService(
         ShopDetails shopDetails = await square.GetShopDetailsAsync(cancellationToken);
         TimeSlot bookedTimeSlot = await square.FindBookedTimeSlotAsync(shopDetails.LocationId, customerId, request.StartAt, cancellationToken)
             ?? throw new SlotUnavailableException("The time is taken or outside the booking window.");
-        Appointment appointment = await square.CreateBookingAsync(customerId, bookedTimeSlot, idempotencyKey, cancellationToken);
+        Appointment appointment = await square.CreateBookingAsync(customerId, bookedTimeSlot, idempotencyKey, cancellationToken, customerNote: request.Note);
         await RecordTextChoicesAsync(appointment, request, cancellationToken);
 
         return appointment.ToBookingConfirmationDto(manageTokens.Sign(appointment.Id));
